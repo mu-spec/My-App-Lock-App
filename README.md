@@ -1,3 +1,4 @@
+
 # Smart App Lock 🔒
 
 Privacy-first Android app locker built with **Flutter**.
@@ -1437,3 +1438,6 @@ production wiring:
 C1/Phase 6 must not begin until the C0 physical-device matrix passes. The
 current capability and enforcement contract is defined in
 `docs/capabilities.md`.
+
+# My-App-Lock-App
+ 3d4fdf7cbefc88bede3fc7afa0d378896b3420e6
