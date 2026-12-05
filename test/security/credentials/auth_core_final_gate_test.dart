@@ -270,12 +270,14 @@ const String _managerPath =
 
 /// Member name -> member source text, for the DefaultCredentialManager class.
 Map<String, String> _managerMembers() =>
-    _membersOf(File(_managerPath).readAsStringSync());
+    _membersOf(File(_managerPath).readAsStringSync().replaceAll('\r\n', '\n'));
 
 /// Member name -> member source text, for a DefaultCredentialManager source.
 Map<String, String> _membersOf(String src) {
   final int start = src.indexOf('class DefaultCredentialManager');
+  if (start < 0) throw StateError('DefaultCredentialManager class not found');
   final int end = src.indexOf('\n}\n', start);
+  if (end < 0) throw StateError('DefaultCredentialManager end not found');
   final String body = src.substring(start, end);
   final RegExp header = RegExp(
     r'^  (?:static )?(?:Future<[^\n]*>|[A-Z]\w*(?:<[^\n]*>)?\??|void|bool|int)'
@@ -371,7 +373,9 @@ RegExp _callOf(String name) => RegExp('(?<![\\w.])${RegExp.escape(name)}\\(');
 /// parsed twice fails closed (no member can shadow another).
 Map<String, String> _membersStrict(String src) {
   final int start = src.indexOf('class DefaultCredentialManager');
+  if (start < 0) throw StateError('DefaultCredentialManager class not found');
   final int end = src.indexOf('\n}\n', start);
+  if (end < 0) throw StateError('DefaultCredentialManager end not found');
   final String body = src.substring(start, end);
   final RegExp header = RegExp(
     r'^  (?:static |external )?'
@@ -1533,7 +1537,16 @@ void main() {
   // -------------------------------------------------------------------------
   group('Gate A.1/A.5 — NF-NS-1 call graph (owner decision 2)', () {
     late String src;
-    setUpAll(() => src = File(_managerPath).readAsStringSync());
+    setUpAll(() =>
+        src = File(_managerPath).readAsStringSync().replaceAll('\r\n', '\n'));
+
+    test('manager source CRLF normalization preserves both parsers', () {
+      final String windows = src.replaceAll('\n', '\r\n');
+      final String normalized = windows.replaceAll('\r\n', '\n');
+      expect(_membersOf(normalized), _membersOf(src));
+      expect(_membersStrict(normalized), _membersStrict(src));
+      expect(_lockViolations(_membersStrict(normalized)), isEmpty);
+    });
 
     String variant(String from, String to) {
       expect(from.allMatches(src).length, 1,
@@ -1543,7 +1556,11 @@ void main() {
 
     String withMember(String member) {
       final int start = src.indexOf('class DefaultCredentialManager');
+      if (start < 0) {
+        throw StateError('DefaultCredentialManager class not found');
+      }
       final int end = src.indexOf('\n}\n', start);
+      if (end < 0) throw StateError('DefaultCredentialManager end not found');
       return '${src.substring(0, end)}\n$member${src.substring(end)}';
     }
 

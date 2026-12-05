@@ -47,37 +47,35 @@ const Set<String> _devDeps = <String>{
   'flutter_test', 'flutter_lints', 'sqflite_common_ffi', //
 };
 
-final RegExp _bannedPackage = RegExp(
-    r'^(http|http2|dio|web_socket|web_socket_channel|grpc|graphql\w*|'
-    r'firebase\w*|cloud_\w+|sentry\w*|url_launcher\w*|webview\w*|'
-    r'flutter_inappwebview\w*|connectivity\w*|google_\w+|amplitude\w*|'
-    r'mixpanel\w*|appsflyer\w*|datadog\w*|posthog\w*|onesignal\w*|'
-    r'flutter_local_notifications|chopper|retrofit|socket_io\w*)$');
+final RegExp _bannedPackage =
+    RegExp(r'^(http|http2|dio|web_socket|web_socket_channel|grpc|graphql\w*|'
+        r'firebase\w*|cloud_\w+|sentry\w*|url_launcher\w*|webview\w*|'
+        r'flutter_inappwebview\w*|connectivity\w*|google_\w+|amplitude\w*|'
+        r'mixpanel\w*|appsflyer\w*|datadog\w*|posthog\w*|onesignal\w*|'
+        r'flutter_local_notifications|chopper|retrofit|socket_io\w*)$');
 
 String _norm(String p) => p.replaceAll(r'\', '/');
 
-String _code(String src) => src
-    .replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '')
-    .split('\n')
-    .map((String l) {
+String _code(String src) =>
+    src.replaceAll(RegExp(r'/\*[\s\S]*?\*/'), '').split('\n').map((String l) {
       final int i = l.indexOf('//');
       return i < 0 ? l : l.substring(0, i);
-    })
-    .join('\n');
+    }).join('\n');
 
 String _xml(String src) => src.replaceAll(RegExp(r'<!--[\s\S]*?-->'), '');
 
 Set<String> _permissions(String manifest) => <String>{
-      for (final RegExpMatch m in RegExp(
-              r'<uses-permission(?:-sdk-23)?[^>]*android:name="([^"]+)"')
-          .allMatches(_xml(manifest)))
+      for (final RegExpMatch m
+          in RegExp(r'<uses-permission(?:-sdk-23)?[^>]*android:name="([^"]+)"')
+              .allMatches(_xml(manifest)))
         m[1]!,
     };
 
 /// Names under a top-level YAML section (two-space indented keys).
 Set<String> _section(String yaml, String name) {
+  yaml = yaml.replaceAll('\r\n', '\n');
   final int start = yaml.indexOf('\n$name:\n');
-  if (start < 0) return <String>{};
+  if (start < 0) throw StateError('Missing required YAML section: $name');
   final String rest = yaml.substring(start + name.length + 3);
   final int end = rest.indexOf(RegExp(r'^\S', multiLine: true));
   final String body = end < 0 ? rest : rest.substring(0, end);
@@ -89,6 +87,16 @@ Set<String> _section(String yaml, String name) {
 }
 
 void main() {
+  test('dependency sections parse LF and CRLF and reject missing sections', () {
+    const String lf =
+        'name: example\ndependencies:\n  flutter:\n    sdk: flutter\n  crypto: any\ndev_dependencies:\n  flutter_test: any\n';
+    for (final String yaml in <String>[lf, lf.replaceAll('\n', '\r\n')]) {
+      expect(_section(yaml, 'dependencies'), <String>{'flutter', 'crypto'});
+      expect(_section(yaml, 'dev_dependencies'), <String>{'flutter_test'});
+      expect(() => _section(yaml, 'packages'), throwsStateError);
+    }
+  });
+
   test('NW-01 release manifest is offline; debug/profile add only INTERNET',
       () {
     final String main =
@@ -98,8 +106,8 @@ void main() {
     expect(code.contains('usesCleartextTraffic'), isFalse);
     expect(code.contains('networkSecurityConfig'), isFalse);
     for (final String v in <String>['debug', 'profile']) {
-      final String m = File('android/app/src/$v/AndroidManifest.xml')
-          .readAsStringSync();
+      final String m =
+          File('android/app/src/$v/AndroidManifest.xml').readAsStringSync();
       expect(_permissions(m), <String>{'android.permission.INTERNET'},
           reason: '$v manifest');
       expect(_xml(m).contains('<application'), isFalse, reason: v);
@@ -109,11 +117,11 @@ void main() {
   });
 
   test('NW-02 lib/ has no network API or networking package', () {
-    final RegExp banned = RegExp(
-        r"import\s+'(dart:io|dart:html|dart:js\w*|package:web/)|"
-        r"import\s+'package:([a-z0-9_]+)/|"
-        r'\b(HttpClient|HttpRequest|WebSocket|RawSocket|SecureSocket|'
-        r'Socket|Uri\.https?|NetworkImage|Image\.network)\b');
+    final RegExp banned =
+        RegExp(r"import\s+'(dart:io|dart:html|dart:js\w*|package:web/)|"
+            r"import\s+'package:([a-z0-9_]+)/|"
+            r'\b(HttpClient|HttpRequest|WebSocket|RawSocket|SecureSocket|'
+            r'Socket|Uri\.https?|NetworkImage|Image\.network)\b');
     final List<String> offenders = <String>[];
     for (final File f in Directory('lib')
         .listSync(recursive: true)
@@ -169,18 +177,16 @@ void main() {
     final String app =
         _code(File('android/app/build.gradle.kts').readAsStringSync());
     final String deps = app.substring(app.lastIndexOf('dependencies {'));
-    expect(
-        <String>{
-          for (final RegExpMatch m in RegExp(
-                  r'(implementation|api|testImplementation|runtimeOnly|'
+    expect(<String>{
+      for (final RegExpMatch m
+          in RegExp(r'(implementation|api|testImplementation|runtimeOnly|'
                   r'compileOnly)\("([^"]+)"\)')
               .allMatches(deps))
-            '${m[1]} ${m[2]}',
-        },
-        <String>{
-          'testImplementation junit:junit:4.13.2',
-          'implementation androidx.biometric:biometric:1.1.0',
-        });
+        '${m[1]} ${m[2]}',
+    }, <String>{
+      'testImplementation junit:junit:4.13.2',
+      'implementation androidx.biometric:biometric:1.1.0',
+    });
     for (final String p in <String>[
       'android/app/build.gradle.kts',
       'android/build.gradle.kts',
@@ -195,24 +201,22 @@ void main() {
     }
   });
 
-  test('NW-07 no resolved plugin manifest requests a network permission',
-      () {
-    final Map<String, Object?> config = jsonDecode(
-            File('.dart_tool/package_config.json').readAsStringSync())
-        as Map<String, Object?>;
+  test('NW-07 no resolved plugin manifest requests a network permission', () {
+    final Map<String, Object?> config =
+        jsonDecode(File('.dart_tool/package_config.json').readAsStringSync())
+            as Map<String, Object?>;
     final Uri base = File('.dart_tool/package_config.json').absolute.uri;
     final List<String> offenders = <String>[];
     int manifests = 0;
     for (final Object? p in config['packages']! as List<Object?>) {
       final Map<String, Object?> pkg = p! as Map<String, Object?>;
-      final String root =
-          base.resolve(pkg['rootUri']! as String).toFilePath();
+      final String root = base.resolve(pkg['rootUri']! as String).toFilePath();
       final File m = File('${root.endsWith('/') ? root : '$root/'}'
           'android/src/main/AndroidManifest.xml');
       if (!m.existsSync()) continue;
       manifests++;
-      final Set<String> hits = _permissions(m.readAsStringSync())
-          .intersection(_networkPermissions);
+      final Set<String> hits =
+          _permissions(m.readAsStringSync()).intersection(_networkPermissions);
       if (hits.isNotEmpty) offenders.add('${pkg['name']}: $hits');
     }
     expect(manifests, greaterThanOrEqualTo(4),

@@ -730,6 +730,30 @@ flutter test               # unit + widget tests
 flutter build apk --debug  # or: flutter build apk --release
 ```
 
+### Windows host-test prerequisites
+
+The real-SQLite FFI tests use the system SQLite library configured in
+`pubspec.yaml`, not the SQLite CLI. Download a Windows DLL archive from the
+[official SQLite download page](https://www.sqlite.org/download.html), select
+x64, x86, or ARM64 to match the **Dart test process** (`dart --version`), and
+verify the archive's published SHA3-256 checksum. Extract `sqlite3.dll` to a
+trusted directory and add that directory to the test shell's `PATH` before
+starting Flutter (do not put downloaded DLLs in Windows system directories):
+
+```powershell
+$env:PATH = "C:\path-to-your-verified-sqlite-dll;$env:PATH"
+flutter test --concurrency=1
+```
+
+Replace the example path with your actual directory. Windows loader error 126
+can also mean a DLL dependency is missing; error 193 commonly indicates an
+architecture mismatch. Verify which DLL the process loads if multiple copies
+are on the search path. `T-NS-12` additionally invokes `python3` as a separate
+process, so ensure `python3` is on that shell's `PATH` and that
+`python3 -c "import sqlite3; print(sqlite3.sqlite_version)"` works. Installing
+Python with only the `py` launcher does not satisfy the test's `python3`
+command by itself. These are host-test prerequisites, not Android build steps.
+
 APK output: `build/app/outputs/flutter-apk/app-{debug,release}.apk`
 
 > Updating after a new phase is pushed: `git pull && flutter pub get`

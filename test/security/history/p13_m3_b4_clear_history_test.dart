@@ -1146,14 +1146,26 @@ void main() {
         final List<String> p = l.split('  ');
         String src = await File('test/security/history/legacy_b3/${p[1]}')
             .readAsString();
-        src = src
+        String canonical(String input) => input
+            .replaceAll('\r\n', '\n')
             .replaceAll(
                 "import 'package:smart_app_lock/data/storage/local_database.dart';",
                 "import '../../data/storage/local_database.dart';")
             .replaceAll(
                 "import 'package:smart_app_lock/security/encryption/settings_cipher.dart';",
                 "import '../encryption/settings_cipher.dart';");
-        expect(sha256.convert(utf8.encode(src)).toString(), p[0], reason: p[1]);
+        final String lf = src.replaceAll('\r\n', '\n');
+        for (final String input in <String>[lf, lf.replaceAll('\n', '\r\n')]) {
+          final String original = canonical(input);
+          expect(sha256.convert(utf8.encode(original)).toString(), p[0],
+              reason: p[1]);
+          expect(
+              sha256
+                  .convert(utf8.encode(canonical('$input changed')))
+                  .toString(),
+              isNot(p[0]),
+              reason: '${p[1]} content mutation');
+        }
       }
       expect(lines.where((String l) => l.contains('  ')), hasLength(2));
     });

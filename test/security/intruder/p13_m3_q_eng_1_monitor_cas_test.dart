@@ -297,6 +297,10 @@ void main() {
         'committed + dropped = 400, no duplicate seq, notify = committed',
         () async {
       for (int seed = 0; seed < 20; seed++) {
+        final Stopwatch elapsed = Stopwatch()..start();
+        // Progress identifies a slow or stuck seed without changing the workload.
+        // ignore: avoid_print
+        print('T-Q4b seed=$seed start');
         final _QDb db = _QDb(random: Random(seed));
         final List<_Listener> ls = <_Listener>[];
         final List<IntruderMonitor> ms = <IntruderMonitor>[];
@@ -340,6 +344,10 @@ void main() {
         }
         expect(ms.every((IntruderMonitor m) => m.status.unknownOutcomes == 0),
             isTrue);
+        // ignore: avoid_print
+        print('T-Q4b seed=$seed done ms=${elapsed.elapsedMilliseconds} '
+            'reads=${db.logReads} cas=${db.casCalls} '
+            'commits=${db.commits} conflicts=${db.conflicts}');
       }
     }, timeout: const Timeout(Duration(minutes: 5)));
   });

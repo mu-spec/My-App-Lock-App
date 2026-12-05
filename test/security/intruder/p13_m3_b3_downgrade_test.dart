@@ -170,16 +170,34 @@ void main() {
       final String want = l.split('sha256=').last.trim();
       String src =
           File('test/security/intruder/legacy_t3/$name').readAsStringSync();
-      src = src.substring(src.indexOf('// ignore_for_file: type=lint\n\n') +
-          '// ignore_for_file: type=lint\n\n'.length);
-      src = src
-          .replaceAll("import 'package:smart_app_lock/security/credentials/",
-              "import '../credentials/")
-          .replaceAll("import 'package:smart_app_lock/data/storage/",
-              "import '../../data/storage/")
-          .replaceAll("import 'package:smart_app_lock/security/encryption/",
-              "import '../encryption/");
-      expect(sha256.convert(utf8.encode(src)).toString(), want, reason: name);
+      String canonical(String input) {
+        input = input.replaceAll('\r\n', '\n');
+        const String marker = '// ignore_for_file: type=lint\n\n';
+        final int at = input.indexOf(marker);
+        if (at < 0 || input.indexOf(marker, at + marker.length) >= 0) {
+          throw StateError('Missing or ambiguous legacy fixture marker: $name');
+        }
+        return input
+            .substring(at + marker.length)
+            .replaceAll("import 'package:smart_app_lock/security/credentials/",
+                "import '../credentials/")
+            .replaceAll("import 'package:smart_app_lock/data/storage/",
+                "import '../../data/storage/")
+            .replaceAll("import 'package:smart_app_lock/security/encryption/",
+                "import '../encryption/");
+      }
+
+      final String lf = src.replaceAll('\r\n', '\n');
+      for (final String input in <String>[lf, lf.replaceAll('\n', '\r\n')]) {
+        final String original = canonical(input);
+        expect(sha256.convert(utf8.encode(original)).toString(), want,
+            reason: name);
+        expect(
+            sha256.convert(utf8.encode(canonical('$input changed'))).toString(),
+            isNot(want),
+            reason: '$name content mutation');
+      }
+      src = canonical(src);
       if (name == 'failed_attempt_event.dart') {
         expect(src, contains('static const int version = 1;'),
             reason: 'the old build knows only v1');
