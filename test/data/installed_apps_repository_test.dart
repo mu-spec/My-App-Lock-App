@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -95,6 +96,126 @@ void main() {
       expect(service.getInstalledAppsCalls, 3); // refresh warmed default cache
     });
 
+    test('older read finishing after refresh cannot replace refreshed cache',
+        () async {
+      final service = _GatedAppsService();
+      final repo = InstalledAppsRepositoryImpl(service);
+      final oldRead = repo.getInstalledApps();
+      final refresh = repo.refresh();
+      service
+          .complete(1, const [AppEntry(packageName: 'com.new', label: 'New')]);
+      expect((await refresh).isSuccess, isTrue);
+      service
+          .complete(0, const [AppEntry(packageName: 'com.old', label: 'Old')]);
+      expect((await oldRead).isSuccess, isTrue);
+      expect((await repo.getInstalledApps()).valueOrNull!.single.packageName,
+          'com.new');
+      expect(service.requests, hasLength(2));
+    });
+
+    test(
+        'newer concurrent reads and refreshes win regardless of completion order',
+        () async {
+      final service = _GatedAppsService();
+      final repo = InstalledAppsRepositoryImpl(service);
+      final first = repo.getInstalledApps();
+      final second = repo.getInstalledApps();
+      service
+          .complete(1, const [AppEntry(packageName: 'com.new', label: 'New')]);
+      await second;
+      service
+          .complete(0, const [AppEntry(packageName: 'com.old', label: 'Old')]);
+      await first;
+      expect((await repo.getInstalledApps()).valueOrNull!.single.packageName,
+          'com.new');
+      final refreshOne = repo.refresh();
+      final refreshTwo = repo.refresh();
+      service.complete(
+          3, const [AppEntry(packageName: 'com.latest', label: 'Latest')]);
+      await refreshTwo;
+      service.complete(
+          2, const [AppEntry(packageName: 'com.obsolete', label: 'Obsolete')]);
+      await refreshOne;
+      expect((await repo.getInstalledApps()).valueOrNull!.single.packageName,
+          'com.latest');
+    });
+
+    test('refresh invalidates old in-flight requests for both catalog flags',
+        () async {
+      final service = _GatedAppsService();
+      final repo = InstalledAppsRepositoryImpl(service);
+      final oldUser = repo.getInstalledApps();
+      final oldAll = repo.getInstalledApps(includeSystemApps: true);
+      final refresh = repo.refresh();
+      service.complete(
+          2, const [AppEntry(packageName: 'com.fresh', label: 'Fresh')]);
+      await refresh;
+      service.complete(
+          0, const [AppEntry(packageName: 'com.stale', label: 'Stale')]);
+      service.complete(
+          1, const [AppEntry(packageName: 'com.stalesystem', label: 'Stale')]);
+      await oldUser;
+      await oldAll;
+      expect((await repo.getInstalledApps()).valueOrNull!.single.packageName,
+          'com.fresh');
+      final newAll = repo.getInstalledApps(includeSystemApps: true);
+      expect(service.requests, hasLength(4));
+      expect(service.flags, [false, true, false, true]);
+      service.complete(
+          3, const [AppEntry(packageName: 'com.freshsystem', label: 'Fresh')]);
+      expect((await newAll).valueOrNull!.single.packageName, 'com.freshsystem');
+    });
+
+    test('failed refresh does not resurrect a prior in-flight result',
+        () async {
+      final service = _GatedAppsService();
+      final repo = InstalledAppsRepositoryImpl(service);
+      final oldRead = repo.getInstalledApps();
+      final refresh = repo.refresh();
+      service.requests[1].complete(Result.failure(StateError('scan failed')));
+      expect((await refresh).isFailure, isTrue);
+      service
+          .complete(0, const [AppEntry(packageName: 'com.old', label: 'Old')]);
+      await oldRead;
+      final next = repo.getInstalledApps();
+      expect(service.requests, hasLength(3));
+      service.complete(
+          2, const [AppEntry(packageName: 'com.fresh', label: 'Fresh')]);
+      expect((await next).valueOrNull!.single.packageName, 'com.fresh');
+    });
+
+    test('a newer read cannot be overwritten by an older refresh', () async {
+      final service = _GatedAppsService();
+      final repo = InstalledAppsRepositoryImpl(service);
+      final refresh = repo.refresh();
+      final laterRead = repo.getInstalledApps();
+      service
+          .complete(1, const [AppEntry(packageName: 'com.new', label: 'New')]);
+      expect((await laterRead).valueOrNull!.single.packageName, 'com.new');
+      service
+          .complete(0, const [AppEntry(packageName: 'com.old', label: 'Old')]);
+      expect((await refresh).isSuccess, isTrue);
+      expect((await repo.getInstalledApps()).valueOrNull!.single.packageName,
+          'com.new');
+    });
+
+    test('older success is not cached after a newer read fails', () async {
+      final service = _GatedAppsService();
+      final repo = InstalledAppsRepositoryImpl(service);
+      final oldRead = repo.getInstalledApps();
+      final newerRead = repo.getInstalledApps();
+      service.requests[1].complete(Result.failure(StateError('scan failed')));
+      expect((await newerRead).isFailure, isTrue);
+      service
+          .complete(0, const [AppEntry(packageName: 'com.old', label: 'Old')]);
+      expect((await oldRead).isSuccess, isTrue);
+      final retry = repo.getInstalledApps();
+      expect(service.requests, hasLength(3));
+      service
+          .complete(2, const [AppEntry(packageName: 'com.new', label: 'New')]);
+      expect((await retry).valueOrNull!.single.packageName, 'com.new');
+    });
+
     test('service failures propagate as Failures', () async {
       final InstalledAppsRepository repo =
           InstalledAppsRepositoryImpl(_FailingAppsService());
@@ -147,4 +268,22 @@ class _FailingAppsService implements InstalledAppsService {
   @override
   Future<Result<void>> launchApp(String packageName) async =>
       Result.failure(StateError('n/a'));
+}
+
+class _GatedAppsService extends StaticInstalledAppsService {
+  _GatedAppsService() : super(const []);
+  final requests = <Completer<Result<List<AppEntry>>>>[];
+  final flags = <bool>[];
+
+  @override
+  Future<Result<List<AppEntry>>> getInstalledApps(
+      {bool includeSystemApps = false}) {
+    flags.add(includeSystemApps);
+    final pending = Completer<Result<List<AppEntry>>>();
+    requests.add(pending);
+    return pending.future;
+  }
+
+  void complete(int i, List<AppEntry> apps) =>
+      requests[i].complete(Result.success(apps));
 }

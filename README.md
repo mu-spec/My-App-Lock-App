@@ -676,29 +676,29 @@ Structural checks: `python3 tool/verify_structure.py` (no SDK needed).
 
 ## Apps: new-app review and saved-level filters
 
-The Apps tab offers an additional filter alongside search and the existing
-All / Protected / Unprotected controls. Choose **New apps to review** to
-see launchable user apps first discovered after the review baseline, or
-filter protected apps by their saved **Standard**, **Sensitive**, or
-**Critical** level. Level filters show the saved per-app level, not temporary
-raises from active profiles or rules. The existing level picker and
-credential checks are unchanged.
+The Apps tab offers saved **Standard**, **Sensitive**, and **Critical**
+filters alongside search and the existing All / Protected / Unprotected
+controls. Level filters show the saved per-app level, not temporary raises
+from active profiles or rules. The existing level picker and credential
+checks are unchanged.
 
-On the first successful catalog read after this feature is installed, the
-current catalog becomes the baseline; older installations cannot be dated
-retroactively. Later discoveries remain in the review list until the user
-selects **Mark shown reviewed**. That button only acknowledges the visible
-rows after search and filters; it does not protect or unprotect them. To
-protect apps, use the existing switch or bulk-select flow. A previously
-reviewed package stays reviewed if it is reinstalled. The catalog refreshes
-on return to the Apps tab or app resume, and also has a manual refresh button.
-Discovery is limited to launchable apps visible to the existing Android
-package query. There is no background monitoring or new notification.
+**New apps to review is currently paused on Android.** Android's package query
+does not attest that a returned catalog is complete, even when the reply looks
+valid. To avoid treating an uncertain catalog as a baseline, the app neither
+initializes nor updates review data from Android scans. Existing review data
+is preserved. The ordinary app list, saved-level filters, and manual and bulk
+protection remain available; scanning never automatically protects an app.
+A controlled in-memory catalog can exercise the review flow in tests, but is
+not evidence of Android catalog completeness.
 
-The review baseline and acknowledgements are stored as app-private,
-plaintext package names (excluded from Android backup), not credentials.
-If review state cannot be read or saved, the normal app list and protection
-remain independent, and the UI reports that review is unavailable.
+The normal catalog is limited to user apps visible to the current profile's
+existing MAIN/LAUNCHER query. Apps without that launcher activity, other
+profiles, and packages hidden by Android or device policy may be absent;
+the list must not be interpreted as an inventory of all installed apps.
+Previously reviewed package names are stored app-private and excluded from
+Android backup; no credentials are stored in review data. Once a reliable
+completeness source is available, resuming the review feature requires an
+explicitly verified per-scan strategy and device testing.
 
 ## Key configuration
 

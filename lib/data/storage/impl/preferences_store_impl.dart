@@ -160,10 +160,21 @@ class PreferencesStoreImpl implements PreferencesStore {
     }
   }
 
+  /// Cancellation can prevent a write from starting, but cannot revoke a
+  /// key-value write once it has been handed to the underlying store.
+  void _requireReviewCurrent(bool Function()? isCurrent) {
+    if (isCurrent != null && !isCurrent()) {
+      throw StateError('Review request is no longer current');
+    }
+  }
+
   @override
-  Future<Set<String>> reviewedApps(Set<String> initialCatalog) =>
+  Future<Set<String>> reviewedApps(Set<String> initialCatalog,
+          {bool Function()? isCurrent}) =>
       _reviewSerial(() async {
+        _requireReviewCurrent(isCurrent);
         final String? raw = await _store.getString(AppPrefKeys.reviewedApps);
+        _requireReviewCurrent(isCurrent);
         if (raw != null) return _decodeReviewed(raw);
         final Set<String> initial = Set<String>.of(initialCatalog);
         await _saveReviewed(initial, null);
@@ -171,9 +182,12 @@ class PreferencesStoreImpl implements PreferencesStore {
       });
 
   @override
-  Future<void> markAppsReviewed(Set<String> packages) =>
+  Future<void> markAppsReviewed(Set<String> packages,
+          {bool Function()? isCurrent}) =>
       _reviewSerial(() async {
+        _requireReviewCurrent(isCurrent);
         final String? raw = await _store.getString(AppPrefKeys.reviewedApps);
+        _requireReviewCurrent(isCurrent);
         if (raw == null) throw StateError('Review baseline is unavailable');
         final Set<String> reviewed = _decodeReviewed(raw)..addAll(packages);
         await _saveReviewed(reviewed, raw);

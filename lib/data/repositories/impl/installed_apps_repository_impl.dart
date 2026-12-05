@@ -33,6 +33,17 @@ class InstalledAppsRepositoryImpl implements InstalledAppsRepository {
   /// answer).
   final Map<bool, List<AppEntry>> _cache = <bool, List<AppEntry>>{};
 
+  // Tokens belong to each flag's cache; refresh invalidates both flag scopes.
+  // A newer request always owns the right to populate its scope's cache,
+  // including when an earlier request completes after it.
+  final Map<bool, int> _requestTokens = <bool, int>{false: 0, true: 0};
+
+  int _nextRequest(bool includeSystemApps) {
+    final int token = _requestTokens[includeSystemApps]! + 1;
+    _requestTokens[includeSystemApps] = token;
+    return token;
+  }
+
   @override
   Future<Result<List<AppEntry>>> getInstalledApps({
     bool includeSystemApps = false,
@@ -42,6 +53,7 @@ class InstalledAppsRepositoryImpl implements InstalledAppsRepository {
       return Result.success(cached);
     }
 
+    final int token = _nextRequest(includeSystemApps);
     final Result<List<AppEntry>> fetched = await _service.getInstalledApps(
       includeSystemApps: includeSystemApps,
     );
@@ -50,7 +62,9 @@ class InstalledAppsRepositoryImpl implements InstalledAppsRepository {
     }
 
     final List<AppEntry> apps = _normalize(fetched.valueOrNull!);
-    _cache[includeSystemApps] = apps;
+    if (_requestTokens[includeSystemApps] == token) {
+      _cache[includeSystemApps] = apps;
+    }
     return Result.success(apps);
   }
 
@@ -61,6 +75,8 @@ class InstalledAppsRepositoryImpl implements InstalledAppsRepository {
   @override
   Future<Result<void>> refresh() async {
     _cache.clear();
+    _nextRequest(true); // A refresh invalidates both cached scopes.
+    final int token = _nextRequest(false);
     // Refresh the user-app catalog (the Apps screen's default view) and
     // actually warm the cache with the normalized result. The previous
     // implementation fetched and discarded this list, forcing the next
@@ -69,7 +85,9 @@ class InstalledAppsRepositoryImpl implements InstalledAppsRepository {
     if (fetched.isFailure) {
       return Result.failure(fetched.errorOrNull!);
     }
-    _cache[false] = _normalize(fetched.valueOrNull!);
+    if (_requestTokens[false] == token) {
+      _cache[false] = _normalize(fetched.valueOrNull!);
+    }
     return Result.success(null);
   }
 

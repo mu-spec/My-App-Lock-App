@@ -27,16 +27,21 @@ void main() {
     await tester.pumpWidget(AppScope(
       container: c,
       child: MaterialApp(
-        home: MediaQuery(
-          data: MediaQueryData(textScaler: TextScaler.linear(textScale)),
-          child: Scaffold(body: AppsScreen(isActive: active)),
-        ),
+        home: Builder(
+            builder: (context) => MediaQuery(
+                  data: MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(textScale),
+                  ),
+                  child: Scaffold(body: AppsScreen(isActive: active)),
+                )),
       ),
     ));
     await tester.pumpAndSettle();
   }
 
   Future<void> openNew(WidgetTester tester) async {
+    await tester.ensureVisible(find.byKey(const Key('apps_extra_filter')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('apps_extra_filter')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New apps to review').last);
@@ -99,6 +104,27 @@ void main() {
     final c = AppContainer.inMemory(apps: apps);
     await pumpScreen(tester, c, textScale: 1.5);
     apps.add(added);
+    await tester.ensureVisible(find.byKey(const Key('apps_refresh')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('apps_refresh')));
+    await tester.pumpAndSettle();
+    await openNew(tester);
+    expect(find.byKey(const Key('apps_mark_reviewed')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('320dp phone supports review controls at 2x text',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final apps = <AppEntry>[old];
+    final c = AppContainer.inMemory(apps: apps);
+    await pumpScreen(tester, c, textScale: 2);
+    apps.add(added);
+    await tester.ensureVisible(find.byKey(const Key('apps_refresh')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('apps_refresh')));
     await tester.pumpAndSettle();
     await openNew(tester);

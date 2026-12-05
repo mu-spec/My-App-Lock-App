@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,8 +13,7 @@ import 'package:smart_app_lock/utilities/result.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const MethodChannel channel =
-      MethodChannel('smart_app_lock/accessibility');
+  const MethodChannel channel = MethodChannel('smart_app_lock/accessibility');
   const EventChannel eventsChannel =
       EventChannel('smart_app_lock/accessibility_events');
   final TestDefaultBinaryMessenger messenger =
@@ -37,7 +38,8 @@ void main() {
     });
 
     test('a null native result is treated as disabled', () async {
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => null);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => null);
       final AccessibilityLockService service =
           MethodChannelAccessibilityLockService();
       final result = await service.isServiceEnabled();
@@ -54,7 +56,8 @@ void main() {
           MethodChannelAccessibilityLockService();
       expect((await service.requestServiceEnable()).isSuccess, isTrue);
 
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => false);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => false);
       final result = await service.requestServiceEnable();
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull.toString(),
@@ -85,8 +88,14 @@ void main() {
       final AccessibilityLockService service =
           MethodChannelAccessibilityLockService();
       final List<Result<String>> events = <Result<String>>[];
-      service.foregroundPackages.listen(events.add);
-      await pumpEventQueue();
+      final Completer<void> received = Completer<void>();
+      final StreamSubscription<Result<String>> subscription =
+          service.foregroundPackages.listen((Result<String> event) {
+        events.add(event);
+        if (events.length == 2 && !received.isCompleted) received.complete();
+      });
+      addTearDown(subscription.cancel);
+      await received.future.timeout(const Duration(seconds: 5));
 
       expect(events, hasLength(2));
       expect(events[0].isSuccess, isTrue);
@@ -94,7 +103,8 @@ void main() {
       expect(events[1].valueOrNull, 'com.example.maps');
     });
 
-    test('foreground channel errors surface as failures (fail-quiet '
+    test(
+        'foreground channel errors surface as failures (fail-quiet '
         'surface)', () async {
       messenger.setMockStreamHandler(
         eventsChannel,
@@ -107,23 +117,77 @@ void main() {
       final AccessibilityLockService service =
           MethodChannelAccessibilityLockService();
       final List<Result<String>> events = <Result<String>>[];
-      service.foregroundPackages.listen(events.add);
+      final Completer<void> received = Completer<void>();
+      final StreamSubscription<Result<String>> subscription =
+          service.foregroundPackages.listen((Result<String> event) {
+        events.add(event);
+        if (!received.isCompleted) received.complete();
+      });
+      addTearDown(subscription.cancel);
+      await received.future.timeout(const Duration(seconds: 5));
       await pumpEventQueue();
 
       expect(events, hasLength(1));
       expect(events.single.isFailure, isTrue);
     });
 
-    test('no native handler: the stream emits a failure, never data',
-        () async {
+    test('no native handler: the stream emits a failure, never data', () async {
       final AccessibilityLockService service =
           MethodChannelAccessibilityLockService();
       final List<Result<String>> events = <Result<String>>[];
-      service.foregroundPackages.listen(events.add);
+      final Completer<void> received = Completer<void>();
+      final StreamSubscription<Result<String>> subscription =
+          service.foregroundPackages.listen((Result<String> event) {
+        events.add(event);
+        if (!received.isCompleted) received.complete();
+      });
+      addTearDown(subscription.cancel);
+      // Await the actual asynchronous activation result, not an arbitrary
+      // number of event-queue turns (which varies with system load).
+      await received.future.timeout(const Duration(seconds: 5));
       await pumpEventQueue();
 
-      expect(events, isNotEmpty);
-      expect(events.every((Result<String> e) => e.isFailure), isTrue);
+      expect(events, hasLength(1));
+      expect(events.single.isFailure, isTrue);
+      expect(events.single.errorOrNull, isA<MissingPluginException>());
+    });
+
+    test(
+        'activation may finish after event-queue pumping; failure is delivered',
+        () async {
+      const MethodChannel activation =
+          MethodChannel('smart_app_lock/accessibility_events');
+      final Completer<void> started = Completer<void>();
+      final Completer<void> release = Completer<void>();
+      messenger.setMockMethodCallHandler(activation, (MethodCall call) async {
+        if (call.method == 'listen') {
+          started.complete();
+          await release.future;
+          throw MissingPluginException('delayed native handler');
+        }
+        return null;
+      });
+      addTearDown(() {
+        if (!release.isCompleted) release.complete();
+        messenger.setMockMethodCallHandler(activation, null);
+      });
+      final service = MethodChannelAccessibilityLockService();
+      final List<Result<String>> events = <Result<String>>[];
+      final Completer<void> received = Completer<void>();
+      final subscription = service.foregroundPackages.listen((event) {
+        events.add(event);
+        if (!received.isCompleted) received.complete();
+      });
+      addTearDown(subscription.cancel);
+      await started.future.timeout(const Duration(seconds: 5));
+      await pumpEventQueue();
+      expect(events, isEmpty,
+          reason: 'queue pumping cannot complete a pending activation');
+      release.complete();
+      await received.future.timeout(const Duration(seconds: 5));
+      expect(events, hasLength(1));
+      expect(events.single.isFailure, isTrue);
+      expect(events.single.errorOrNull, isA<MissingPluginException>());
     });
   });
 

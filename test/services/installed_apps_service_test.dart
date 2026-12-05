@@ -28,7 +28,8 @@ void main() {
       final List<Map<String, dynamic>> calls = <Map<String, dynamic>>[];
       messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
         expect(call.method, 'getInstalledApps');
-        calls.add((call.arguments as Map<dynamic, dynamic>).cast<String, dynamic>());
+        calls.add(
+            (call.arguments as Map<dynamic, dynamic>).cast<String, dynamic>());
         return <Map<String, dynamic>>[
           <String, dynamic>{
             'packageName': 'com.whatsapp',
@@ -77,12 +78,83 @@ void main() {
       expect(result.valueOrNull, isEmpty);
     });
 
-    test('null result is treated as an empty list', () async {
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => null);
+    test('null catalog is a failed scan, not an empty baseline', () async {
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => null);
       final InstalledAppsService service = MethodChannelInstalledAppsService();
       final result = await service.getInstalledApps();
-      expect(result.isSuccess, isTrue);
-      expect(result.valueOrNull, isEmpty);
+      expect(result.isFailure, isTrue);
+    });
+
+    test('malformed or duplicate rows fail the entire scan', () async {
+      final InstalledAppsService service = MethodChannelInstalledAppsService();
+      final valid = <String, dynamic>{
+        'packageName': 'com.good',
+        'label': 'Good',
+        'isSystemApp': false,
+      };
+      for (final reply in <Object>[
+        <Object>[valid, 'not a map'],
+        <Object>[
+          valid,
+          <String, dynamic>{
+            'packageName': '',
+            'label': 'Bad',
+            'isSystemApp': false
+          }
+        ],
+        <Object>[
+          valid,
+          <String, dynamic>{'packageName': 'com.bad', 'isSystemApp': false}
+        ],
+        <Object>[
+          valid,
+          <String, dynamic>{
+            'packageName': 'com.bad',
+            'label': 'Bad',
+            'isSystemApp': 'false'
+          }
+        ],
+        <Object>[valid, valid],
+        'not a list',
+      ]) {
+        messenger.setMockMethodCallHandler(channel, (_) async => reply);
+        final result = await service.getInstalledApps();
+        expect(result.isFailure, isTrue, reason: 'reply: $reply');
+        expect(result.valueOrNull, isNull);
+      }
+    });
+
+    test('system-app flag must be present and a non-null boolean', () async {
+      final service = MethodChannelInstalledAppsService();
+      for (final row in <Map<String, dynamic>>[
+        {'packageName': 'com.example', 'label': 'Example'},
+        {'packageName': 'com.example', 'label': 'Example', 'isSystemApp': null},
+        {
+          'packageName': 'com.example',
+          'label': 'Example',
+          'isSystemApp': 'false'
+        },
+      ]) {
+        messenger.setMockMethodCallHandler(channel, (_) async => [row]);
+        final result = await service.getInstalledApps();
+        expect(result.isFailure, isTrue, reason: '$row');
+        expect(result.valueOrNull, isNull);
+      }
+      for (final value in <bool>[true, false]) {
+        messenger.setMockMethodCallHandler(
+            channel,
+            (_) async => [
+                  {
+                    'packageName': 'com.example',
+                    'label': 'Example',
+                    'isSystemApp': value
+                  },
+                ]);
+        final result = await service.getInstalledApps();
+        expect(result.isSuccess, isTrue);
+        expect(result.valueOrNull!.single.isSystemApp, value);
+      }
     });
 
     test('platform errors fail closed as Failures', () async {
@@ -107,9 +179,11 @@ void main() {
       expect(result.valueOrNull, 'com.example.chat');
     });
 
-    test('getForegroundPackage treats a null native result as unknown '
+    test(
+        'getForegroundPackage treats a null native result as unknown '
         '(fail-closed)', () async {
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => null);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => null);
       final InstalledAppsService service = MethodChannelInstalledAppsService();
       final result = await service.getForegroundPackage();
       expect(result.isSuccess, isTrue);
@@ -139,7 +213,8 @@ void main() {
 
     test('launchApp reports failure when the native side cannot launch',
         () async {
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => false);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => false);
       final InstalledAppsService service = MethodChannelInstalledAppsService();
       final result = await service.launchApp('com.whatsapp');
       expect(result.isFailure, isTrue);
@@ -166,7 +241,8 @@ void main() {
     });
 
     test('hasUsageAccess treats a null native result as denied', () async {
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => null);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => null);
       final InstalledAppsService service = MethodChannelInstalledAppsService();
       final result = await service.hasUsageAccess();
       expect(result.isSuccess, isTrue);
@@ -181,7 +257,8 @@ void main() {
       final InstalledAppsService service = MethodChannelInstalledAppsService();
       expect((await service.requestUsageAccess()).isSuccess, isTrue);
 
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => false);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => false);
       final result = await service.requestUsageAccess();
       expect(result.isFailure, isTrue);
       expect(result.errorOrNull.toString(),
@@ -234,7 +311,8 @@ void main() {
     });
 
     test('getAppIcon maps a null native result to a null icon', () async {
-      messenger.setMockMethodCallHandler(channel, (MethodCall call) async => null);
+      messenger.setMockMethodCallHandler(
+          channel, (MethodCall call) async => null);
       final InstalledAppsService service = MethodChannelInstalledAppsService();
       final result = await service.getAppIcon('com.whatsapp');
       expect(result.isSuccess, isTrue);
@@ -276,7 +354,8 @@ void main() {
     ];
 
     test('filters system apps by default and counts calls', () async {
-      final StaticInstalledAppsService service = StaticInstalledAppsService(apps);
+      final StaticInstalledAppsService service =
+          StaticInstalledAppsService(apps);
 
       final Result<List<AppEntry>> user = await service.getInstalledApps();
       expect(user.valueOrNull, hasLength(1));
@@ -291,25 +370,28 @@ void main() {
 
     test('recently used caps at the limit; usage access reports granted',
         () async {
-      final StaticInstalledAppsService service = StaticInstalledAppsService(apps);
+      final StaticInstalledAppsService service =
+          StaticInstalledAppsService(apps);
       expect((await service.getRecentlyUsedApps(limit: 1)).valueOrNull,
           hasLength(1));
       expect((await service.hasUsageAccess()).valueOrNull, isTrue);
       expect((await service.requestUsageAccess()).isSuccess, isTrue);
     });
 
-    test('foreground package is mutable and counted (Phase 5A)',
-        () async {
-      final StaticInstalledAppsService service = StaticInstalledAppsService(apps);
+    test('foreground package is mutable and counted (Phase 5A)', () async {
+      final StaticInstalledAppsService service =
+          StaticInstalledAppsService(apps);
 
       expect((await service.getForegroundPackage()).valueOrNull, isNull);
       service.foregroundPackage = 'com.whatsapp';
-      expect((await service.getForegroundPackage()).valueOrNull, 'com.whatsapp');
+      expect(
+          (await service.getForegroundPackage()).valueOrNull, 'com.whatsapp');
       expect(service.getForegroundPackageCalls, 2);
     });
 
     test('launchApp is counted and recorded (Phase 5E)', () async {
-      final StaticInstalledAppsService service = StaticInstalledAppsService(apps);
+      final StaticInstalledAppsService service =
+          StaticInstalledAppsService(apps);
 
       expect((await service.launchApp('com.whatsapp')).isSuccess, isTrue);
       expect(service.launchAppCalls, 1);

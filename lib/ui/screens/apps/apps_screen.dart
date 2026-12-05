@@ -188,6 +188,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
   _ExtraFilter _extraFilter = _ExtraFilter.all;
   Set<String> _reviewedApps = <String>{};
   bool _reviewAvailable = false;
+  bool _reviewCatalogUnverified = true;
   bool _reviewBusy = false;
 
   // Phase 3G — bulk selection state.
@@ -984,15 +985,24 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     final Set<String> protected =
         protectedResult.valueOrNull!.map((app) => app.packageName).toSet();
     final Set<String> dismissed = await _readDismissedSuggestions();
+    if (!mounted || generation != _fetchGeneration) return;
     Set<String> reviewed = <String>{};
     bool reviewAvailable = false;
-    try {
-      reviewed = await container.preferences.reviewedApps(
-        appsResult.valueOrNull!.map((AppEntry app) => app.packageName).toSet(),
-      );
-      reviewAvailable = true;
-    } on Object {
-      // Review is advisory: leave protection and the normal app list usable.
+    // No Android package query can attest completeness, including when it
+    // returns a valid-looking list. Only the controlled in-memory test source
+    // is verified; never initialize or modify review state for unknown scans.
+    final bool reviewCatalogUnverified =
+        !container.reviewCatalogIsVerifiedForTesting;
+    if (!reviewCatalogUnverified) {
+      try {
+        reviewed = await container.preferences.reviewedApps(
+          appsResult.valueOrNull!.map((AppEntry app) => app.packageName).toSet(),
+          isCurrent: () => mounted && generation == _fetchGeneration,
+        );
+        reviewAvailable = true;
+      } on Object {
+        // Review is advisory: leave protection and the normal app list usable.
+      }
     }
     if (!mounted || generation != _fetchGeneration) {
       return;
@@ -1002,6 +1012,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       _dismissedSuggestions = dismissed;
       _reviewedApps = reviewed;
       _reviewAvailable = reviewAvailable;
+      _reviewCatalogUnverified = reviewCatalogUnverified;
       _apps = appsResult.valueOrNull!;
       _protected = protected;
       _levels = _levelsOf(protectedResult.valueOrNull!);
@@ -1014,6 +1025,8 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     final container = AppScope.read(context);
     if (container == null ||
         !_reviewAvailable ||
+        !container.reviewCatalogIsVerifiedForTesting ||
+        _state != _LoadState.ready ||
         _reviewBusy ||
         _extraFilter != _ExtraFilter.newApps) {
       return;
@@ -1022,10 +1035,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     final Set<String> packages =
         _visible.map((AppEntry a) => a.packageName).toSet();
     if (packages.isEmpty) return;
+    final int generation = _fetchGeneration;
     setState(() => _reviewBusy = true);
     try {
-      await container.preferences.markAppsReviewed(packages);
-      if (!mounted) return;
+      await container.preferences.markAppsReviewed(
+        packages,
+        isCurrent: () => mounted && generation == _fetchGeneration,
+      );
+      if (!mounted || generation != _fetchGeneration) return;
       setState(() {
         _reviewedApps = <String>{..._reviewedApps, ...packages};
         _recomputeVisible();
@@ -1034,7 +1051,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         SnackBar(content: Text('${packages.length} apps marked as reviewed.')),
       );
     } on Object {
-      if (!mounted) return;
+      if (!mounted || generation != _fetchGeneration) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Could not save review status. Please try again.'),
       ));
@@ -1049,205 +1066,285 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     final String countLabel = _isFiltered
         ? '$visibleCount / ${_apps.length}'
         : '${_apps.length} apps';
+    // On large accessibility text the controls can exceed the viewport.
+    // Keep them in their own vertical scroll area while retaining a lazy,
+    // independently scrollable app list and never shrinking system text.
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) >= 20;
+    final List<Widget> controls = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          DsSpacing.lg,
+          DsSpacing.sm + 2,
+          DsSpacing.lg,
+          0,
+        ),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints constraints) {
+            final bool stacked = constraints.maxWidth < 360 &&
+                MediaQuery.textScalerOf(context).scale(14) > 17;
+            final Widget title = Text(
+              AppsScreen.title,
+              style: Theme.of(context).textTheme.headlineSmall,
+            );
+            final List<Widget> actions = <Widget>[
+              if (_state == _LoadState.ready) ...<Widget>[
+                TextButton(
+                  key: const Key('apps_select_button'),
+                  onPressed:
+                      _selectionMode ? _exitSelectionMode : _enterSelectionMode,
+                  child: Text(_selectionMode
+                      ? AppsScreen.cancelLabel
+                      : AppsScreen.selectLabel),
+                ),
+                const SizedBox(width: DsSpacing.xs),
+                DsStatusPill(label: countLabel, showDot: false),
+              ],
+            ];
+            if (stacked && actions.isNotEmpty) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  title,
+                  if (largeText)
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: actions,
+                    )
+                  else
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: actions,
+                    ),
+                ],
+              );
+            }
+            return Row(children: <Widget>[Expanded(child: title), ...actions]);
+          },
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          DsSpacing.lg,
+          DsSpacing.xs,
+          DsSpacing.lg,
+          DsSpacing.sm,
+        ),
+        child: Text(
+          AppsScreen.description,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.dsColors.textSecondary,
+              ),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          DsSpacing.lg,
+          DsSpacing.sm,
+          DsSpacing.lg,
+          DsSpacing.sm,
+        ),
+        child: DsTextField(
+          key: const Key('apps_search_field'),
+          controller: _searchController,
+          hint: AppsScreen.searchHint,
+          leadingIcon: const Icon(Icons.search),
+          trailingIcon: _query.isEmpty
+              ? null
+              : IconButton(
+                  key: const Key('apps_search_clear'),
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close),
+                  onPressed: _clearSearch,
+                ),
+          onChanged: _onSearchChanged,
+        ),
+      ),
+      if (_state == _LoadState.ready)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            DsSpacing.lg,
+            0,
+            DsSpacing.lg,
+            DsSpacing.sm,
+          ),
+          child: largeText
+              ? Wrap(
+                  spacing: DsSpacing.xs,
+                  runSpacing: DsSpacing.xs,
+                  children: <Widget>[
+                    for (final AppsFilter filter in AppsFilter.values)
+                      ChoiceChip(
+                        key: Key('apps_status_${filter.name}'),
+                        label: Text(filter.label),
+                        selected: _filter == filter,
+                        onSelected: (_) => _setFilter(filter),
+                      ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: DsSegmented<AppsFilter>(
+                    segments: <DsSegment<AppsFilter>>[
+                      for (final AppsFilter filter in AppsFilter.values)
+                        DsSegment<AppsFilter>(
+                          value: filter,
+                          label: filter.label,
+                        ),
+                    ],
+                    selected: _filter,
+                    onSelected: _setFilter,
+                  ),
+                ),
+        ),
+      if (_state == _LoadState.ready)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: DropdownButton<_ExtraFilter>(
+                  key: const Key('apps_extra_filter'),
+                  isExpanded: true,
+                  itemHeight: largeText ? null : kMinInteractiveDimension,
+                  value: _extraFilter,
+                  items: <DropdownMenuItem<_ExtraFilter>>[
+                    for (final _ExtraFilter filter in _ExtraFilter.values)
+                      DropdownMenuItem<_ExtraFilter>(
+                        value: filter,
+                        child: Text(
+                          filter.label,
+                          overflow: largeText ? null : TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _selectionMode
+                      ? null
+                      : (filter) {
+                          if (filter == null) return;
+                          setState(() {
+                            _extraFilter = filter;
+                            _recomputeVisible();
+                          });
+                        },
+                ),
+              ),
+              if (_newAppCount > 0 && _extraFilter != _ExtraFilter.newApps)
+                IconButton(
+                  key: const Key('apps_new_badge'),
+                  tooltip: 'Review $_newAppCount new apps',
+                  onPressed: _selectionMode
+                      ? null
+                      : () {
+                          setState(() {
+                            _extraFilter = _ExtraFilter.newApps;
+                            _filter = AppsFilter.all;
+                            _searchController.clear();
+                            _query = '';
+                            _recomputeVisible();
+                          });
+                        },
+                  icon: Badge(
+                    label: Text('$_newAppCount'),
+                    child: const Icon(Icons.new_releases_outlined),
+                  ),
+                ),
+              IconButton(
+                key: const Key('apps_refresh'),
+                tooltip: 'Refresh installed apps',
+                onPressed: _canRefreshCatalog
+                    ? () => _load(refreshCatalog: true)
+                    : null,
+                icon: const Icon(Icons.refresh),
+              ),
+            ],
+          ),
+        ),
+      if (_state == _LoadState.ready &&
+          _extraFilter == _ExtraFilter.newApps &&
+          _reviewAvailable &&
+          _visible.isNotEmpty &&
+          !_selectionMode)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: largeText
+                ? TextButton(
+                    key: const Key('apps_mark_reviewed'),
+                    onPressed: _reviewBusy ? null : _markVisibleReviewed,
+                    child: const Text('Mark shown reviewed',
+                        textAlign: TextAlign.end),
+                  )
+                : TextButton.icon(
+                    key: const Key('apps_mark_reviewed'),
+                    onPressed: _reviewBusy ? null : _markVisibleReviewed,
+                    icon: const Icon(Icons.done_all),
+                    label: const Text('Mark shown reviewed'),
+                  ),
+          ),
+        ),
+      if (largeText && _selectionMode && _state == _LoadState.ready)
+        _buildBulkBar(largeText: true),
+    ];
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DsSpacing.lg,
-              DsSpacing.sm + 2,
-              DsSpacing.lg,
-              0,
-            ),
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                final bool stacked = constraints.maxWidth < 360 &&
-                    MediaQuery.textScalerOf(context).scale(14) > 17;
-                final Widget title = Text(
-                  AppsScreen.title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                );
-                final List<Widget> actions = <Widget>[
-                  if (_state == _LoadState.ready) ...<Widget>[
-                    TextButton(
-                      key: const Key('apps_select_button'),
-                      onPressed: _selectionMode
-                          ? _exitSelectionMode
-                          : _enterSelectionMode,
-                      child: Text(_selectionMode
-                          ? AppsScreen.cancelLabel
-                          : AppsScreen.selectLabel),
-                    ),
-                    const SizedBox(width: DsSpacing.xs),
-                    DsStatusPill(label: countLabel, showDot: false),
-                  ],
-                ];
-                if (stacked && actions.isNotEmpty) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      title,
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: actions,
-                      ),
-                    ],
-                  );
-                }
-                return Row(
-                    children: <Widget>[Expanded(child: title), ...actions]);
-              },
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DsSpacing.lg,
-              DsSpacing.xs,
-              DsSpacing.lg,
-              DsSpacing.sm,
-            ),
-            child: Text(
-              AppsScreen.description,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: context.dsColors.textSecondary,
-                  ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              DsSpacing.lg,
-              DsSpacing.sm,
-              DsSpacing.lg,
-              DsSpacing.sm,
-            ),
-            child: DsTextField(
-              key: const Key('apps_search_field'),
-              controller: _searchController,
-              hint: AppsScreen.searchHint,
-              leadingIcon: const Icon(Icons.search),
-              trailingIcon: _query.isEmpty
-                  ? null
-                  : IconButton(
-                      key: const Key('apps_search_clear'),
-                      tooltip: 'Clear search',
-                      icon: const Icon(Icons.close),
-                      onPressed: _clearSearch,
-                    ),
-              onChanged: _onSearchChanged,
-            ),
-          ),
-          if (_state == _LoadState.ready)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                DsSpacing.lg,
-                0,
-                DsSpacing.lg,
-                DsSpacing.sm,
-              ),
+          if (largeText)
+            Flexible(
+              flex: 3,
               child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: DsSegmented<AppsFilter>(
-                  segments: <DsSegment<AppsFilter>>[
-                    for (final AppsFilter filter in AppsFilter.values)
-                      DsSegment<AppsFilter>(
-                        value: filter,
-                        label: filter.label,
-                      ),
-                  ],
-                  selected: _filter,
-                  onSelected: _setFilter,
+                key: const Key('apps_controls_scroll'),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: controls,
                 ),
               ),
-            ),
-          if (_state == _LoadState.ready)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
-              child: Row(
-                children: <Widget>[
-                  Expanded(
-                    child: DropdownButton<_ExtraFilter>(
-                      key: const Key('apps_extra_filter'),
-                      isExpanded: true,
-                      value: _extraFilter,
-                      items: <DropdownMenuItem<_ExtraFilter>>[
-                        for (final _ExtraFilter filter in _ExtraFilter.values)
-                          DropdownMenuItem<_ExtraFilter>(
-                            value: filter,
-                            child: Text(filter.label,
-                                overflow: TextOverflow.ellipsis),
-                          ),
-                      ],
-                      onChanged: _selectionMode
-                          ? null
-                          : (filter) {
-                              if (filter == null) return;
-                              setState(() {
-                                _extraFilter = filter;
-                                _recomputeVisible();
-                              });
-                            },
-                    ),
-                  ),
-                  if (_newAppCount > 0 && _extraFilter != _ExtraFilter.newApps)
-                    IconButton(
-                      key: const Key('apps_new_badge'),
-                      tooltip: 'Review $_newAppCount new apps',
-                      onPressed: _selectionMode
-                          ? null
-                          : () {
-                              setState(() {
-                                _extraFilter = _ExtraFilter.newApps;
-                                _filter = AppsFilter.all;
-                                _searchController.clear();
-                                _query = '';
-                                _recomputeVisible();
-                              });
-                            },
-                      icon: Badge(
-                        label: Text('$_newAppCount'),
-                        child: const Icon(Icons.new_releases_outlined),
-                      ),
-                    ),
-                  IconButton(
-                    key: const Key('apps_refresh'),
-                    tooltip: 'Refresh installed apps',
-                    onPressed: _canRefreshCatalog
-                        ? () => _load(refreshCatalog: true)
-                        : null,
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
-              ),
-            ),
-          if (_state == _LoadState.ready &&
-              _extraFilter == _ExtraFilter.newApps &&
-              _reviewAvailable &&
-              _visible.isNotEmpty &&
-              !_selectionMode)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: TextButton.icon(
-                  key: const Key('apps_mark_reviewed'),
-                  onPressed: _reviewBusy ? null : _markVisibleReviewed,
-                  icon: const Icon(Icons.done_all),
-                  label: const Text('Mark shown reviewed'),
-                ),
-              ),
-            ),
-          Expanded(child: _buildBody()),
-          if (_selectionMode && _state == _LoadState.ready) _buildBulkBar(),
+            )
+          else
+            ...controls,
+          Expanded(flex: largeText ? 2 : 1, child: _buildBody(largeText)),
+          if (!largeText && _selectionMode && _state == _LoadState.ready)
+            _buildBulkBar(),
         ],
       ),
     );
   }
 
   /// Bottom action bar shown only in selection mode (Phase 3G).
-  Widget _buildBulkBar() {
+  Widget _buildBulkBar({bool largeText = false}) {
     final DsPalette palette = context.dsColors;
     final bool nothingSelected = _selected.isEmpty;
+    if (largeText) {
+      return Padding(
+        padding: const EdgeInsets.all(DsSpacing.lg),
+        child: Wrap(
+          spacing: DsSpacing.sm,
+          runSpacing: DsSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: <Widget>[
+            Text(AppsScreen.selectedCount(_selected.length)),
+            TextButton(
+              key: const Key('apps_select_all'),
+              onPressed: _bulkBusy ? null : _selectAllVisible,
+              child: const Text(AppsScreen.selectAllLabel),
+            ),
+            OutlinedButton(
+              key: const Key('apps_bulk_unprotect'),
+              onPressed: (nothingSelected || _bulkBusy) ? null : _bulkUnprotect,
+              child: const Text(AppsScreen.unprotectBulkLabel),
+            ),
+            FilledButton(
+              key: const Key('apps_bulk_protect'),
+              onPressed: (nothingSelected || _bulkBusy) ? null : _bulkProtect,
+              child: const Text(AppsScreen.protectBulkLabel),
+            ),
+          ],
+        ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         color: palette.surface,
@@ -1308,7 +1405,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(bool largeText) {
     switch (_state) {
       case _LoadState.loading:
         return const Center(
@@ -1323,6 +1420,9 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           onAction: _load,
         );
       case _LoadState.ready:
+        if (_extraFilter == _ExtraFilter.newApps && !_reviewAvailable) {
+          return _buildFilterEmptyState();
+        }
         if (_apps.isEmpty) {
           return _MessageCard(
             icon: Icons.apps_outage,
@@ -1342,7 +1442,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.only(bottom: DsSpacing.xl),
           // Uniform two-line ListTile rows: a fixed extent lets the
           // list skip per-row layout during fast scrolls (Phase 3H).
-          itemExtent: 72,
+          itemExtent: largeText ? null : 72,
           itemCount: visible.length,
           itemBuilder: (BuildContext context, int index) {
             final AppEntry app = visible[index];
@@ -1361,8 +1461,8 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                 ),
                 title: Text(
                   app.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: largeText ? null : 1,
+                  overflow: largeText ? null : TextOverflow.ellipsis,
                 ),
                 subtitle: Text(
                   isProtected
@@ -1402,67 +1502,118 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       ),
                 title: Text(
                   app.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: largeText ? null : 1,
+                  overflow: largeText ? null : TextOverflow.ellipsis,
                 ),
                 // Status text sits under the name; the trailing switch is
                 // the explicit Protected/Unprotected toggle (Phase 3E).
-                subtitle: Row(
-                  children: <Widget>[
-                    Text(
-                      isProtected
-                          ? AppsScreen.protectedLabel
-                          : AppsScreen.unlockedLabel,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: isProtected
-                                ? context.dsColors.success
-                                : context.dsColors.textSecondary,
+                subtitle: largeText
+                    ? Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          Text(
+                            isProtected
+                                ? AppsScreen.protectedLabel
+                                : AppsScreen.unlockedLabel,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: isProtected
+                                          ? context.dsColors.success
+                                          : context.dsColors.textSecondary,
+                                    ),
                           ),
-                    ),
-                    if (isProtected && (levelSaving || level != null))
-                      Flexible(
-                        child: Text(
-                          levelSaving
-                              ? AppsScreen.levelSavingSuffix
-                              : AppsScreen.levelSuffix(level!),
-                          key: Key('app_level_${app.packageName}'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: context.dsColors.textSecondary),
-                        ),
-                      ),
-                    if (isProtected && !levelSaving && held != null)
-                      Flexible(
-                        child: Text(
-                          AppsScreen.levelHeldSuffix(held),
-                          key: Key('app_level_held_${app.packageName}'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: context.dsColors.warning),
-                        ),
-                      ),
-                    if (isProtected && !levelSaving && suggestion != null)
-                      Padding(
-                        padding: const EdgeInsets.only(left: DsSpacing.xs),
-                        child: Semantics(
-                          label:
-                              AppsScreen.suggestionSemantics(suggestion.level),
-                          child: Icon(
-                            Icons.tips_and_updates_outlined,
-                            key: Key('app_suggestion_${app.packageName}'),
-                            size: 16,
-                            color: context.dsColors.primary,
+                          if (isProtected && (levelSaving || level != null))
+                            Text(
+                              levelSaving
+                                  ? AppsScreen.levelSavingSuffix
+                                  : AppsScreen.levelSuffix(level!),
+                              key: Key('app_level_${app.packageName}'),
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: context.dsColors.textSecondary,
+                                  ),
+                            ),
+                          if (isProtected && !levelSaving && held != null)
+                            Text(AppsScreen.levelHeldSuffix(held),
+                                key: Key('app_level_held_${app.packageName}'),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: context.dsColors.warning,
+                                    )),
+                          if (isProtected && !levelSaving && suggestion != null)
+                            Semantics(
+                              label: AppsScreen.suggestionSemantics(
+                                  suggestion.level),
+                              child: Icon(Icons.tips_and_updates_outlined,
+                                  key: Key('app_suggestion_${app.packageName}'),
+                                  size: 16,
+                                  color: context.dsColors.primary),
+                            ),
+                        ],
+                      )
+                    : Row(
+                        children: <Widget>[
+                          Text(
+                            isProtected
+                                ? AppsScreen.protectedLabel
+                                : AppsScreen.unlockedLabel,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: isProtected
+                                          ? context.dsColors.success
+                                          : context.dsColors.textSecondary,
+                                    ),
                           ),
-                        ),
+                          if (isProtected && (levelSaving || level != null))
+                            Flexible(
+                              child: Text(
+                                levelSaving
+                                    ? AppsScreen.levelSavingSuffix
+                                    : AppsScreen.levelSuffix(level!),
+                                key: Key('app_level_${app.packageName}'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                        color: context.dsColors.textSecondary),
+                              ),
+                            ),
+                          if (isProtected && !levelSaving && held != null)
+                            Flexible(
+                              child: Text(
+                                AppsScreen.levelHeldSuffix(held),
+                                key: Key('app_level_held_${app.packageName}'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(color: context.dsColors.warning),
+                              ),
+                            ),
+                          if (isProtected && !levelSaving && suggestion != null)
+                            Padding(
+                              padding:
+                                  const EdgeInsets.only(left: DsSpacing.xs),
+                              child: Semantics(
+                                label: AppsScreen.suggestionSemantics(
+                                    suggestion.level),
+                                child: Icon(
+                                  Icons.tips_and_updates_outlined,
+                                  key: Key('app_suggestion_${app.packageName}'),
+                                  size: 16,
+                                  color: context.dsColors.primary,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                  ],
-                ),
                 trailing: Switch(
                   key: Key('app_toggle_${app.packageName}'),
                   value: isProtected,
@@ -1485,10 +1636,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       return _MessageCard(
         icon: Icons.error_outline,
         title: 'New apps unavailable',
-        message:
-            'Could not read or save the review list. Protection is unchanged.',
-        actionLabel: AppsScreen.retryLabel,
-        onAction: () => _load(refreshCatalog: true),
+        message: _reviewCatalogUnverified
+            ? 'The app list cannot be verified as complete, so review is paused. '
+                'Saved review data and protection are unchanged.'
+            : 'Could not read or save the review list. Protection is unchanged.',
+        actionLabel: _reviewCatalogUnverified ? null : AppsScreen.retryLabel,
+        onAction: _reviewCatalogUnverified
+            ? null
+            : () => _load(refreshCatalog: true),
       );
     }
     if (_query.isNotEmpty && _nameFiltered.isEmpty) {
@@ -1558,44 +1713,52 @@ class _MessageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(DsSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: palette.textSecondary.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
+      child: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(DsSpacing.xl),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: palette.textSecondary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 30, color: palette.textSecondary),
               ),
-              child: Icon(icon, size: 30, color: palette.textSecondary),
-            ),
-            const SizedBox(height: DsSpacing.lg),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: DsSpacing.xs),
-            Text(
-              message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: palette.textSecondary,
-                  ),
-              textAlign: TextAlign.center,
-            ),
-            if (actionLabel != null) ...<Widget>[
               const SizedBox(height: DsSpacing.lg),
-              DsButton(
-                label: actionLabel!,
-                variant: DsButtonVariant.outline,
-                size: DsButtonSize.small,
-                onPressed: onAction,
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+                textAlign: TextAlign.center,
               ),
+              const SizedBox(height: DsSpacing.xs),
+              Text(
+                message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                textAlign: TextAlign.center,
+              ),
+              if (actionLabel != null) ...<Widget>[
+                const SizedBox(height: DsSpacing.lg),
+                if (MediaQuery.textScalerOf(context).scale(14) >= 20)
+                  OutlinedButton(
+                    onPressed: onAction,
+                    child: Text(actionLabel!, textAlign: TextAlign.center),
+                  )
+                else
+                  DsButton(
+                    label: actionLabel!,
+                    variant: DsButtonVariant.outline,
+                    size: DsButtonSize.small,
+                    onPressed: onAction,
+                  ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

@@ -64,12 +64,20 @@ abstract interface class PreferencesStore {
   Future<Set<String>> getDismissedSecurityRecommendations();
   Future<void> dismissSecurityRecommendation(String key);
 
-  /// Returns the reviewed baseline, initializing it from the first successful
-  /// catalog. Newly discovered packages stay new until explicitly reviewed.
-  Future<Set<String>> reviewedApps(Set<String> initialCatalog);
+  /// Returns the reviewed baseline, initializing it from [initialCatalog].
+  /// The caller must first verify the catalog is complete; a successful read
+  /// alone does not establish this. Newly discovered packages stay new until
+  /// explicitly reviewed.
+  /// [isCurrent], when supplied, is checked after asynchronous waits and
+  /// immediately before starting a baseline write.
+  Future<Set<String>> reviewedApps(Set<String> initialCatalog,
+      {bool Function()? isCurrent});
 
-  /// Records the packages explicitly reviewed. Does not change protection.
-  Future<void> markAppsReviewed(Set<String> packages);
+  /// Records packages explicitly reviewed from a verified complete catalog.
+  /// The caller must enforce catalog verification. Does not change protection.
+  /// [isCurrent] prevents starting a write after the caller becomes stale.
+  Future<void> markAppsReviewed(Set<String> packages,
+      {bool Function()? isCurrent});
 
   Future<void> clearAll();
 }

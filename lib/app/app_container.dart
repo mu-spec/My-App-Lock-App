@@ -99,6 +99,9 @@ class AppContainer {
     required LocalDatabase database,
     required SecretStore secretStore,
     required InstalledAppsService installedAppsService,
+    // Only the in-memory, fully controlled test catalog is certified today.
+    // Android's PackageManager does not attest catalog completeness.
+    this.reviewCatalogIsVerifiedForTesting = false,
     required AccessibilityLockService accessibilityService,
     required OverlayLockService overlayService,
     required ScreenStateService screenStateService,
@@ -386,6 +389,8 @@ class AppContainer {
     BiometricService? biometrics,
     List<AppEntry> apps = const <AppEntry>[],
     Map<String, Uint8List> appIcons = const <String, Uint8List>{},
+    // Optional test seam for exercising discovery failures and partial replies.
+    InstalledAppsService? installedAppsService,
     bool usageAccessGranted = true,
     bool accessibilityEnabled = false,
     bool overlayGranted = false,
@@ -412,7 +417,7 @@ class AppContainer {
     // wall-clock rule).
     MonotonicClock? lockoutClock,
   }) {
-    final InstalledAppsService installedAppsService =
+    final InstalledAppsService appsService = installedAppsService ??
         StaticInstalledAppsService(
       apps,
       iconBytesFor: appIcons,
@@ -433,7 +438,8 @@ class AppContainer {
       secretStore: secretStore ?? InMemorySecretStore(),
       keyWrapper: keyWrapper ?? const NoKeyWrapper(),
       lockoutClock: lockoutClock,
-      installedAppsService: installedAppsService,
+      installedAppsService: appsService,
+      reviewCatalogIsVerifiedForTesting: installedAppsService == null,
       accessibilityService: accessibilityService,
       overlayService: overlayService,
       screenStateService: screenState ?? StaticScreenStateService(),
@@ -443,7 +449,7 @@ class AppContainer {
       notificationPrivacyOverride:
           notificationPrivacy ?? StaticNotificationPrivacyService(),
       capabilityMonitor: CapabilityMonitor(
-        hasUsageAccess: installedAppsService.hasUsageAccess,
+        hasUsageAccess: appsService.hasUsageAccess,
         isAccessibilityEnabled: accessibilityService.isServiceEnabled,
         canDrawOverlays: overlayService.canDrawOverlays,
         markEverGranted: (CapabilityKind kind) =>
@@ -572,6 +578,11 @@ class AppContainer {
   /// UI reads usage-access capability state from here — one instance,
   /// never recreated per screen).
   final InstalledAppsService installedAppsService;
+
+  /// True only for the controlled in-memory catalog used by tests/previews.
+  /// Production Android catalogs have no completeness attestation, so review
+  /// state must not be initialized or acknowledged from them.
+  final bool reviewCatalogIsVerifiedForTesting;
 
   /// Phase 5A: foreground-app detection (usage-stats polls +
   /// accessibility fallback), shared app-wide. Started/stopped by the

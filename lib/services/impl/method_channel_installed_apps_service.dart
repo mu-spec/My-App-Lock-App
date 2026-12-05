@@ -38,12 +38,11 @@ class MethodChannelInstalledAppsService implements InstalledAppsService {
       return Result.success(_iconCache[packageName]);
     }
     try {
-      final String? base64 = await _channel
-          .invokeMethod<String>('getAppIcon', <String, dynamic>{
+      final String? base64 =
+          await _channel.invokeMethod<String>('getAppIcon', <String, dynamic>{
         'packageName': packageName,
       });
-      final Uint8List? bytes =
-          base64 == null ? null : base64Decode(base64);
+      final Uint8List? bytes = base64 == null ? null : base64Decode(base64);
       _iconCache[packageName] = bytes;
       return Result.success(bytes);
     } on PlatformException catch (e) {
@@ -62,21 +61,38 @@ class MethodChannelInstalledAppsService implements InstalledAppsService {
           .invokeMethod<List<dynamic>>('getInstalledApps', <String, dynamic>{
         'includeSystemApps': includeSystemApps,
       });
+      // A null or malformed reply is not a complete scan. In particular,
+      // never silently drop an invalid row and establish a partial baseline.
       if (raw == null) {
-        return Result.success(const <AppEntry>[]);
+        return Result.failure(const FormatException('Missing app catalog'));
       }
-      final List<AppEntry> apps = raw
-          .whereType<Map<dynamic, dynamic>>()
-          .map((Map<dynamic, dynamic> map) => AppEntry.fromJson(
-                map.cast<String, dynamic>(),
-              ))
-          .toList();
+      final List<AppEntry> apps = <AppEntry>[];
+      final Set<String> packages = <String>{};
+      for (final dynamic item in raw) {
+        if (item is! Map ||
+            item['packageName'] is! String ||
+            (item['packageName'] as String).isEmpty ||
+            item['label'] is! String ||
+            item['isSystemApp'] is! bool ||
+            (item['versionName'] != null && item['versionName'] is! String)) {
+          throw const FormatException('Invalid app catalog entry');
+        }
+        final AppEntry app = AppEntry.fromJson(item.cast<String, dynamic>());
+        if (!packages.add(app.packageName)) {
+          throw const FormatException('Duplicate app catalog entry');
+        }
+        apps.add(app);
+      }
       return Result.success(apps);
     } on PlatformException catch (e) {
       return Result.failure(e);
     } on MissingPluginException catch (e) {
       // No native handler (e.g. running on a host without the plugin) —
       // fail closed, never fabricate an app list.
+      return Result.failure(e);
+    } on FormatException catch (e) {
+      return Result.failure(e);
+    } on TypeError catch (e) {
       return Result.failure(e);
     }
   }
