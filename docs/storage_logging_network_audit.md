@@ -23,6 +23,7 @@ writes no files, media or external storage (ST-07).
 | `pref.profile.last_active_id` | profile id |
 | `pref.capability.ever_granted.` | prefix; one bool per permission kind |
 | `pref.security_recommendation.dismissed` | dismissed suggestions, `package@level` per line (**package names**) |
+| `pref.apps.reviewed` | versioned list of previously reviewed launchable app package names; advisory only |
 
 ### 1.2 Secret tier (`flutter_secure_storage`, Keystore/Tink-encrypted)
 
@@ -85,12 +86,13 @@ These values stay plaintext. All of them are app-private and excluded from backu
 - **Notification-privacy modes:** native `modes`.
 - **Lock-path state:** `pending_challenge`, `wake_reauth_package`.
 - **Dismissed suggestions:** the dismissed-recommendation preference (package names).
+- **New-app review:** the reviewed-app baseline (installed/reviewed package names).
 
 These values contain no PIN, pattern, credential hash, salt, encryption key, biometric secret or intruder evidence. ST-08 checks this in the source: none of these stores references credential, cipher, Keystore, biometric or intruder code. P18/M1 CP1–CP3 check that a raw credential is never written anywhere.
 
 No database or native-preference encryption was added. The native lock path reads these values without Dart, so encrypting them would need a separate design and separate approval.
 
-**Residual privacy risk (accepted, D-M2-1 A):** someone with root access, a debuggable build or physical forensic access to app-private storage can read which apps are protected. They can also read the levels, rules, profile names and notification modes. They cannot read any credential, key or evidence. Android file-based encryption protects this data while the device is locked after boot.
+**Residual privacy risk (accepted, D-M2-1 A):** someone with root access, a debuggable build or physical forensic access to app-private storage can read which apps are protected and the reviewed installed-app package list. They can also read the levels, rules, profile names and notification modes. They cannot read any credential, key or evidence. Android file-based encryption protects this data while the device is locked after boot.
 
 ## 3. Logging
 

@@ -674,6 +674,32 @@ Structural checks: `python3 tool/verify_structure.py` (no SDK needed).
 
 ---
 
+## Apps: new-app review and saved-level filters
+
+The Apps tab offers an additional filter alongside search and the existing
+All / Protected / Unprotected controls. Choose **New apps to review** to
+see launchable user apps first discovered after the review baseline, or
+filter protected apps by their saved **Standard**, **Sensitive**, or
+**Critical** level. Level filters show the saved per-app level, not temporary
+raises from active profiles or rules. The existing level picker and
+credential checks are unchanged.
+
+On the first successful catalog read after this feature is installed, the
+current catalog becomes the baseline; older installations cannot be dated
+retroactively. Later discoveries remain in the review list until the user
+selects **Mark shown reviewed**. That button only acknowledges the visible
+rows after search and filters; it does not protect or unprotect them. To
+protect apps, use the existing switch or bulk-select flow. A previously
+reviewed package stays reviewed if it is reinstalled. The catalog refreshes
+on return to the Apps tab or app resume, and also has a manual refresh button.
+Discovery is limited to launchable apps visible to the existing Android
+package query. There is no background monitoring or new notification.
+
+The review baseline and acknowledgements are stored as app-private,
+plaintext package names (excluded from Android backup), not credentials.
+If review state cannot be read or saved, the normal app list and protection
+remain independent, and the UI reports that review is unavailable.
+
 ## Key configuration
 
 | Setting | Value |

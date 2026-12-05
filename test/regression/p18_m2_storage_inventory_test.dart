@@ -43,6 +43,7 @@ const Set<String> _prefKeys = <String>{
   'pref.profile.last_active_id',
   'pref.capability.ever_granted.',
   'pref.security_recommendation.dismissed',
+  'pref.apps.reviewed',
 };
 
 /// ST-02: secret tier (Keystore/Tink-encrypted by flutter_secure_storage).

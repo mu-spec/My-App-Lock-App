@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+
 import '../key_value_store.dart';
 import '../preferences_store.dart';
 
@@ -92,6 +96,88 @@ class PreferencesStoreImpl implements PreferencesStore {
       rethrow;
     }
   }
+
+  // Both operations are serialized on the single preferences instance. A
+  // damaged or newer document is never silently replaced with a baseline.
+  bool _reviewHeld = false;
+  final Queue<Completer<void>> _reviewWaiters = Queue<Completer<void>>();
+
+  Future<T> _reviewSerial<T>(Future<T> Function() action) async {
+    if (_reviewHeld) {
+      final Completer<void> waiter = Completer<void>();
+      _reviewWaiters.add(waiter);
+      await waiter.future;
+    } else {
+      _reviewHeld = true;
+    }
+    try {
+      return await action();
+    } finally {
+      if (_reviewWaiters.isEmpty) {
+        _reviewHeld = false;
+      } else {
+        _reviewWaiters.removeFirst().complete();
+      }
+    }
+  }
+
+  Set<String> _decodeReviewed(String raw) {
+    final Object? decoded = jsonDecode(raw);
+    if (decoded is! Map || decoded['v'] != 1 || decoded['apps'] is! List) {
+      throw const FormatException('Invalid reviewed-apps record');
+    }
+    final List<dynamic> list = decoded['apps'] as List<dynamic>;
+    if (list.length > 10000 ||
+        list.any((dynamic p) => p is! String || p.isEmpty || p.length > 255)) {
+      throw const FormatException('Invalid reviewed-apps list');
+    }
+    return list.cast<String>().toSet();
+  }
+
+  Future<void> _saveReviewed(Set<String> packages, String? previous) async {
+    if (packages.length > 10000 ||
+        packages.any((String p) => p.isEmpty || p.length > 255)) {
+      throw const FormatException('Invalid reviewed-apps list');
+    }
+    final String value = jsonEncode(<String, Object>{
+      'v': 1,
+      'apps': packages.toList()..sort(),
+    });
+    try {
+      await _store.setString(AppPrefKeys.reviewedApps, value);
+    } catch (_) {
+      // Some stores update their in-memory cache even on a failed disk write.
+      try {
+        if (previous == null) {
+          await _store.remove(AppPrefKeys.reviewedApps);
+        } else {
+          await _store.setString(AppPrefKeys.reviewedApps, previous);
+        }
+      } catch (_) {
+        // Preserve the original error.
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<Set<String>> reviewedApps(Set<String> initialCatalog) =>
+      _reviewSerial(() async {
+        final String? raw = await _store.getString(AppPrefKeys.reviewedApps);
+        if (raw != null) return _decodeReviewed(raw);
+        final Set<String> initial = Set<String>.of(initialCatalog);
+        await _saveReviewed(initial, null);
+        return initial;
+      });
+
+  @override
+  Future<void> markAppsReviewed(Set<String> packages) =>
+      _reviewSerial(() async {
+        final String? raw = await _store.getString(AppPrefKeys.reviewedApps);
+        if (raw == null) throw StateError('Review baseline is unavailable');
+        final Set<String> reviewed = _decodeReviewed(raw)..addAll(packages);
+        await _saveReviewed(reviewed, raw);
+      });
 
   @override
   Future<void> clearAll() => _store.clear();

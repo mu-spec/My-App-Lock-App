@@ -150,6 +150,19 @@ class AppsScreen extends StatefulWidget {
 
 enum _LoadState { loading, ready, error }
 
+/// Additional filters combine with search and the existing status filter.
+/// Levels describe the saved per-app level, not temporary profile/rule raises.
+enum _ExtraFilter {
+  all('All apps'),
+  newApps('New apps to review'),
+  standard('Saved level: Standard'),
+  sensitive('Saved level: Sensitive'),
+  critical('Saved level: Critical');
+
+  const _ExtraFilter(this.label);
+  final String label;
+}
+
 class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
   _LoadState _state = _LoadState.loading;
   List<AppEntry> _apps = <AppEntry>[];
@@ -172,6 +185,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   AppsFilter _filter = AppsFilter.all;
+  _ExtraFilter _extraFilter = _ExtraFilter.all;
+  Set<String> _reviewedApps = <String>{};
+  bool _reviewAvailable = false;
+  bool _reviewBusy = false;
 
   // Phase 3G — bulk selection state.
   bool _selectionMode = false;
@@ -199,6 +216,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
     if (widget.isActive && !oldWidget.isActive) {
       _refreshDismissedSuggestions();
+      if (_canRefreshCatalog) _load(refreshCatalog: true);
     }
   }
 
@@ -267,8 +285,20 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshProtection();
+      if (widget.isActive && _canRefreshCatalog) {
+        _load(refreshCatalog: true);
+      }
     }
   }
+
+  bool get _canRefreshCatalog =>
+      _state == _LoadState.ready &&
+      !_selectionMode &&
+      !_bulkBusy &&
+      !_reviewBusy &&
+      !_levelSheetOpen &&
+      !_unprotectConfirming &&
+      _levelSaving.isEmpty;
 
   /// Re-reads ONLY the protection set (the catalog itself changes rarely
   /// and is cached by the repository).
@@ -465,6 +495,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     setState(() {
       _levelSaving.remove(pkg);
       _levels = <String, AppSecurityLevel>{..._levels, pkg: chosen};
+      _recomputeVisible();
     });
     final String message;
     if (confirmed) {
@@ -510,6 +541,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     setState(() {
       _query = '';
       _filter = AppsFilter.all;
+      _extraFilter = _ExtraFilter.all;
       _recomputeVisible();
     });
   }
@@ -865,6 +897,22 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
             .where((AppEntry a) => !_protected.contains(a.packageName))
             .toList(growable: false);
     }
+    if (_extraFilter != _ExtraFilter.all) {
+      _visible = _visible.where((AppEntry app) {
+        final String pkg = app.packageName;
+        return switch (_extraFilter) {
+          _ExtraFilter.all => true,
+          _ExtraFilter.newApps =>
+            _reviewAvailable && !_reviewedApps.contains(pkg),
+          _ExtraFilter.standard => _protected.contains(pkg) &&
+              _levels[pkg] == AppSecurityLevel.standard,
+          _ExtraFilter.sensitive => _protected.contains(pkg) &&
+              _levels[pkg] == AppSecurityLevel.sensitive,
+          _ExtraFilter.critical => _protected.contains(pkg) &&
+              _levels[pkg] == AppSecurityLevel.critical,
+        };
+      }).toList(growable: false);
+    }
   }
 
   /// Name-only filtered list — used solely by the filter-empty state to
@@ -881,9 +929,18 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         .toList(growable: false);
   }
 
-  bool get _isFiltered => _query.isNotEmpty || _filter != AppsFilter.all;
+  bool get _isFiltered =>
+      _query.isNotEmpty ||
+      _filter != AppsFilter.all ||
+      _extraFilter != _ExtraFilter.all;
 
-  Future<void> _load() async {
+  int get _newAppCount => _reviewAvailable
+      ? _apps
+          .where((AppEntry app) => !_reviewedApps.contains(app.packageName))
+          .length
+      : 0;
+
+  Future<void> _load({bool refreshCatalog = false}) async {
     final int generation = ++_fetchGeneration;
     setState(() => _state = _LoadState.loading);
 
@@ -896,6 +953,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       return;
     }
 
+    if (refreshCatalog) {
+      final refreshed = await container.installedApps.refresh();
+      if (!mounted || generation != _fetchGeneration) return;
+      if (refreshed.isFailure) {
+        setState(() => _state = _LoadState.error);
+        return;
+      }
+    }
     final appsResult = await container.installedApps.getInstalledApps();
     if (!mounted || generation != _fetchGeneration) {
       return;
@@ -919,18 +984,63 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     final Set<String> protected =
         protectedResult.valueOrNull!.map((app) => app.packageName).toSet();
     final Set<String> dismissed = await _readDismissedSuggestions();
+    Set<String> reviewed = <String>{};
+    bool reviewAvailable = false;
+    try {
+      reviewed = await container.preferences.reviewedApps(
+        appsResult.valueOrNull!.map((AppEntry app) => app.packageName).toSet(),
+      );
+      reviewAvailable = true;
+    } on Object {
+      // Review is advisory: leave protection and the normal app list usable.
+    }
     if (!mounted || generation != _fetchGeneration) {
       return;
     }
 
     setState(() {
       _dismissedSuggestions = dismissed;
+      _reviewedApps = reviewed;
+      _reviewAvailable = reviewAvailable;
       _apps = appsResult.valueOrNull!;
       _protected = protected;
       _levels = _levelsOf(protectedResult.valueOrNull!);
       _recomputeVisible();
       _state = _LoadState.ready;
     });
+  }
+
+  Future<void> _markVisibleReviewed() async {
+    final container = AppScope.read(context);
+    if (container == null ||
+        !_reviewAvailable ||
+        _reviewBusy ||
+        _extraFilter != _ExtraFilter.newApps) {
+      return;
+    }
+    // Acknowledge only the visible rows, never hidden search/filter results.
+    final Set<String> packages =
+        _visible.map((AppEntry a) => a.packageName).toSet();
+    if (packages.isEmpty) return;
+    setState(() => _reviewBusy = true);
+    try {
+      await container.preferences.markAppsReviewed(packages);
+      if (!mounted) return;
+      setState(() {
+        _reviewedApps = <String>{..._reviewedApps, ...packages};
+        _recomputeVisible();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${packages.length} apps marked as reviewed.')),
+      );
+    } on Object {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Could not save review status. Please try again.'),
+      ));
+    } finally {
+      if (mounted) setState(() => _reviewBusy = false);
+    }
   }
 
   @override
@@ -950,30 +1060,44 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
               DsSpacing.lg,
               0,
             ),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    AppsScreen.title,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-                if (_state == _LoadState.ready) ...<Widget>[
-                  TextButton(
-                    key: const Key('apps_select_button'),
-                    onPressed: _selectionMode
-                        ? _exitSelectionMode
-                        : _enterSelectionMode,
-                    child: Text(
-                      _selectionMode
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final bool stacked = constraints.maxWidth < 360 &&
+                    MediaQuery.textScalerOf(context).scale(14) > 17;
+                final Widget title = Text(
+                  AppsScreen.title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                );
+                final List<Widget> actions = <Widget>[
+                  if (_state == _LoadState.ready) ...<Widget>[
+                    TextButton(
+                      key: const Key('apps_select_button'),
+                      onPressed: _selectionMode
+                          ? _exitSelectionMode
+                          : _enterSelectionMode,
+                      child: Text(_selectionMode
                           ? AppsScreen.cancelLabel
-                          : AppsScreen.selectLabel,
+                          : AppsScreen.selectLabel),
                     ),
-                  ),
-                  const SizedBox(width: DsSpacing.xs),
-                  DsStatusPill(label: countLabel, showDot: false),
-                ],
-              ],
+                    const SizedBox(width: DsSpacing.xs),
+                    DsStatusPill(label: countLabel, showDot: false),
+                  ],
+                ];
+                if (stacked && actions.isNotEmpty) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      title,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: actions,
+                      ),
+                    ],
+                  );
+                }
+                return Row(
+                    children: <Widget>[Expanded(child: title), ...actions]);
+              },
             ),
           ),
           Padding(
@@ -1021,16 +1145,96 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                 DsSpacing.lg,
                 DsSpacing.sm,
               ),
-              child: DsSegmented<AppsFilter>(
-                segments: <DsSegment<AppsFilter>>[
-                  for (final AppsFilter filter in AppsFilter.values)
-                    DsSegment<AppsFilter>(
-                      value: filter,
-                      label: filter.label,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: DsSegmented<AppsFilter>(
+                  segments: <DsSegment<AppsFilter>>[
+                    for (final AppsFilter filter in AppsFilter.values)
+                      DsSegment<AppsFilter>(
+                        value: filter,
+                        label: filter.label,
+                      ),
+                  ],
+                  selected: _filter,
+                  onSelected: _setFilter,
+                ),
+              ),
+            ),
+          if (_state == _LoadState.ready)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: DropdownButton<_ExtraFilter>(
+                      key: const Key('apps_extra_filter'),
+                      isExpanded: true,
+                      value: _extraFilter,
+                      items: <DropdownMenuItem<_ExtraFilter>>[
+                        for (final _ExtraFilter filter in _ExtraFilter.values)
+                          DropdownMenuItem<_ExtraFilter>(
+                            value: filter,
+                            child: Text(filter.label,
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                      ],
+                      onChanged: _selectionMode
+                          ? null
+                          : (filter) {
+                              if (filter == null) return;
+                              setState(() {
+                                _extraFilter = filter;
+                                _recomputeVisible();
+                              });
+                            },
                     ),
+                  ),
+                  if (_newAppCount > 0 && _extraFilter != _ExtraFilter.newApps)
+                    IconButton(
+                      key: const Key('apps_new_badge'),
+                      tooltip: 'Review $_newAppCount new apps',
+                      onPressed: _selectionMode
+                          ? null
+                          : () {
+                              setState(() {
+                                _extraFilter = _ExtraFilter.newApps;
+                                _filter = AppsFilter.all;
+                                _searchController.clear();
+                                _query = '';
+                                _recomputeVisible();
+                              });
+                            },
+                      icon: Badge(
+                        label: Text('$_newAppCount'),
+                        child: const Icon(Icons.new_releases_outlined),
+                      ),
+                    ),
+                  IconButton(
+                    key: const Key('apps_refresh'),
+                    tooltip: 'Refresh installed apps',
+                    onPressed: _canRefreshCatalog
+                        ? () => _load(refreshCatalog: true)
+                        : null,
+                    icon: const Icon(Icons.refresh),
+                  ),
                 ],
-                selected: _filter,
-                onSelected: _setFilter,
+              ),
+            ),
+          if (_state == _LoadState.ready &&
+              _extraFilter == _ExtraFilter.newApps &&
+              _reviewAvailable &&
+              _visible.isNotEmpty &&
+              !_selectionMode)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  key: const Key('apps_mark_reviewed'),
+                  onPressed: _reviewBusy ? null : _markVisibleReviewed,
+                  icon: const Icon(Icons.done_all),
+                  label: const Text('Mark shown reviewed'),
+                ),
               ),
             ),
           Expanded(child: _buildBody()),
@@ -1277,6 +1481,16 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
   /// nothing, the query matches something but the group filter has no
   /// members, or the group filter is empty globally.
   Widget _buildFilterEmptyState() {
+    if (_extraFilter == _ExtraFilter.newApps && !_reviewAvailable) {
+      return _MessageCard(
+        icon: Icons.error_outline,
+        title: 'New apps unavailable',
+        message:
+            'Could not read or save the review list. Protection is unchanged.',
+        actionLabel: AppsScreen.retryLabel,
+        onAction: () => _load(refreshCatalog: true),
+      );
+    }
     if (_query.isNotEmpty && _nameFiltered.isEmpty) {
       return _MessageCard(
         icon: Icons.search_off,
@@ -1295,6 +1509,18 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         message: AppsScreen.noMatchMessage,
         actionLabel: AppsScreen.clearSearchLabel,
         onAction: _clearSearch,
+      );
+    }
+    if (_extraFilter != _ExtraFilter.all) {
+      final bool isNew = _extraFilter == _ExtraFilter.newApps;
+      return _MessageCard(
+        icon: isNew ? Icons.new_releases_outlined : Icons.filter_alt_off,
+        title: isNew ? 'No new apps to review' : 'No apps at this saved level',
+        message: isNew
+            ? 'Newly discovered apps appear here until you mark them reviewed.'
+            : 'Only protected apps with the selected saved level are shown.',
+        actionLabel: AppsScreen.showAllLabel,
+        onAction: _showAll,
       );
     }
     final bool protectedFilter = _filter == AppsFilter.protected;

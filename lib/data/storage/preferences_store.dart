@@ -18,6 +18,10 @@ abstract final class AppPrefKeys {
   /// one `package@level` entry per line. Local only; never uploaded.
   static const String dismissedSecurityRecommendations =
       'pref.security_recommendation.dismissed';
+
+  /// Package names already reviewed by the user, or present at first setup.
+  /// Advisory, app-private plaintext; never used for protection decisions.
+  static const String reviewedApps = 'pref.apps.reviewed';
 }
 
 /// Typed, app-level preferences facade.
@@ -59,6 +63,13 @@ abstract interface class PreferencesStore {
   /// Advisory UI state only; it never affects how an app is locked.
   Future<Set<String>> getDismissedSecurityRecommendations();
   Future<void> dismissSecurityRecommendation(String key);
+
+  /// Returns the reviewed baseline, initializing it from the first successful
+  /// catalog. Newly discovered packages stay new until explicitly reviewed.
+  Future<Set<String>> reviewedApps(Set<String> initialCatalog);
+
+  /// Records the packages explicitly reviewed. Does not change protection.
+  Future<void> markAppsReviewed(Set<String> packages);
 
   Future<void> clearAll();
 }
