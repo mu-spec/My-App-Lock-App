@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../design_system/design_system.dart';
+import '../../widgets/premium_icon_tile.dart';
 
 /// Decorative icon tile used by first-run setup cards.
 class OnboardingIcon extends StatelessWidget {
@@ -16,31 +16,8 @@ class OnboardingIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) {
-    final Color accent = color ?? context.dsColors.primary;
-    return ExcludeSemantics(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              accent.withValues(alpha: 0.24),
-              accent.withValues(alpha: 0.08),
-            ],
-          ),
-          border: Border.all(color: accent.withValues(alpha: 0.28)),
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: <BoxShadow>[
-            BoxShadow(color: accent.withValues(alpha: 0.08), blurRadius: 12),
-          ],
-        ),
-        child: Icon(icon, color: accent, size: size * 0.54),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      PremiumIconTile(icon: icon, size: size, accent: color);
 }
 
 /// A status-coloured, non-interactive illustration, not a health indicator.

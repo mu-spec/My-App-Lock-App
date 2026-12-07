@@ -9,6 +9,7 @@ import '../../../app/developer_tools_gate.dart';
 import '../../../app/router.dart';
 import '../../../design_system/design_system.dart';
 import '../../../protection/health/protection_health_engine.dart';
+import '../../widgets/premium_icon_tile.dart';
 import '../health/health_presentation.dart';
 import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
@@ -594,40 +595,12 @@ class _QuickTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(15),
           onTap: onTap,
           child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
-            Container(
+            SizedBox(
               width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(16),
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: dark
-                        ? const <Color>[Color(0xFF183D56), Color(0xFF0D2438)]
-                        : const <Color>[Colors.white, Color(0xFFE5F3F5)]),
-                border: Border.all(color: iconColor.withValues(alpha: .33)),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                      color: iconColor.withValues(alpha: .1), blurRadius: 12)
-                ],
-              ),
-              child: ShaderMask(
-                blendMode: BlendMode.srcIn,
-                shaderCallback: (bounds) => LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[
-                    Color.lerp(iconColor, Colors.white, .35)!,
-                    iconColor,
-                    Color.lerp(iconColor, Colors.black, .12)!,
-                  ],
-                ).createShader(bounds),
-                child:
-                    Icon(icon, color: Colors.white, size: 31, shadows: <Shadow>[
-                  Shadow(
-                      color: iconColor.withValues(alpha: .5), blurRadius: 12),
-                ]),
-              ),
+              height: 68,
+              child: Center(
+                  child:
+                      PremiumIconTile(icon: icon, size: 62, accent: iconColor)),
             ),
             const SizedBox(height: 7),
             Text(label,

@@ -30,9 +30,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.getTopLeft(find.text(SettingsScreen.description)).dy,
           greaterThanOrEqualTo(24));
+      await tester.scrollUntilVisible(find.text('Notifications'), 120,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
       expect(find.text('Notifications'), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.scrollUntilVisible(
+          find.byKey(const Key('settings_theme_toggle')), -120,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('settings_theme_toggle')));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Dark'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(controller.value, AppThemePreference.dark);

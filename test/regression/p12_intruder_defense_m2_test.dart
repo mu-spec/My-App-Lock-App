@@ -185,6 +185,8 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('security_shortcut_advanced')));
+      await tester.pumpAndSettle();
     }
 
     Finder switchOf(String key) => find.descendant(

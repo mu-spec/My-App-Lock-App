@@ -12,6 +12,7 @@ import '../../../security/credentials/credential_state.dart';
 import '../../../services/biometric_service.dart';
 import '../../../utilities/result.dart';
 import '../../widgets/secure_storage_unavailable.dart';
+import '../../widgets/premium_icon_tile.dart';
 import '../pattern/pattern_setup_screen.dart';
 import '../pin/pin_setup_screen.dart';
 import '../security/app_credential_verification.dart';
@@ -460,35 +461,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           onTap: _busy ? null : () => _setUp(AuthType.pattern),
         ),
         const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: const Color(0xFF10263A),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFF254457)),
-          ),
+        // This is information, not a third selectable unlock method.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
           child: Row(
-            children: <Widget>[
-              const OnboardingIcon(icon: Icons.fingerprint_rounded, size: 46),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('Biometrics',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 3),
-                    Text(
-                      'You can also set up biometrics next, if available.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                          color: const Color(0xFFB2C4D2), height: 1.4),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Icon(Icons.fingerprint_rounded,
+                    size: 23, color: Color(0xFF5DDBCA)),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                      Text('Biometrics',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                              color: const Color(0xFFD4F7F1),
+                              fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Text('You can also set up biometrics next, if available.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: const Color(0xFFB2C4D2), height: 1.4)),
+                    ])),
+              ]),
         ),
       ],
     );
@@ -990,43 +985,45 @@ class _UnlockOption extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     return Material(
-      color: const Color(0xFF102C40),
+      color: Colors.transparent,
       borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            gradient: const LinearGradient(
+      child: Ink(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: <Color>[Color(0xFF15384C), Color(0xFF0D2639)],
-            ),
-            border: Border.all(color: const Color(0xFF34586A)),
-          ),
-          child: Row(
-            children: <Widget>[
-              OnboardingIcon(icon: icon, size: 48),
+              colors: <Color>[Color(0xFF173C51), Color(0xFF0B2538)]),
+          border: Border.all(color: const Color(0xFF345F70)),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+                color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6)),
+          ],
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            child: Row(children: <Widget>[
+              PremiumIconTile(icon: icon, size: 52),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
                     Text(title,
                         style: text.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w700)),
+                            ?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
                     Text(subtitle,
                         style: text.bodyMedium
-                            ?.copyWith(color: context.dsColors.textSecondary)),
-                  ],
-                ),
-              ),
+                            ?.copyWith(color: const Color(0xFFB2C4D2))),
+                  ])),
               const SizedBox(width: 8),
-              const Icon(Icons.chevron_right_rounded, color: Color(0xFF9DB5C5)),
-            ],
+              const Icon(Icons.arrow_forward_ios_rounded,
+                  size: 17, color: Color(0xFF9DB5C5)),
+            ]),
           ),
         ),
       ),

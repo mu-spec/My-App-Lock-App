@@ -153,6 +153,7 @@ void main() {
     final c = AppContainer.inMemory(usageAccessGranted: false);
     final service = c.installedAppsService as StaticInstalledAppsService;
     await _open(tester, c, RouteNames.usageAccess);
+    await _scrollTo(tester, find.text(UsageAccessScreen.notGrantedMessage));
     expect(find.text(UsageAccessScreen.notGrantedMessage), findsOneWidget);
     expect(service.requestUsageAccessCalls, 0);
     await _scrollTo(

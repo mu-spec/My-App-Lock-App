@@ -202,14 +202,23 @@ void main() {
 
     expect(find.text(SecurityScreen.patternVisibilityTitle), findsOneWidget);
     final Finder switches = find.byType(Switch);
-    // Switches: [Visible pattern, Randomized keypad, Intruder photo,
-    // Intruder alarm] — Phase 12 / M2 added the two owner-only intruder
-    // switches, which must be OFF by default.
-    expect(switches, findsNWidgets(4));
+    // The two owner-only intruder switches now live on the advanced route.
+    // Still verify all four controls and both intruder defaults.
+    expect(switches, findsNWidgets(2));
     expect(tester.widget<Switch>(switches.first).value, isTrue);
-    expect(tester.widget<Switch>(switches.at(2)).value, isFalse);
-    expect(tester.widget<Switch>(switches.at(3)).value, isFalse);
-
+    final Finder advanced = find.byKey(const Key('security_shortcut_advanced'));
+    await tester.ensureVisible(advanced);
+    await tester.pumpAndSettle();
+    await tester.tap(advanced);
+    await tester.pumpAndSettle();
+    expect(switches, findsNWidgets(2));
+    expect(tester.widget<Switch>(switches.at(0)).value, isFalse);
+    expect(tester.widget<Switch>(switches.at(1)).value, isFalse);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester
+        .ensureVisible(find.text(SecurityScreen.patternVisibilityTitle));
+    await tester.pumpAndSettle();
     await tester.tap(switches.first);
     await tester.pumpAndSettle();
     expect(tester.widget<Switch>(switches.first).value, isFalse);
@@ -609,7 +618,8 @@ void main() {
     await pumpWithScope(tester, container: container);
 
     final Finder selector = find.byKey(const Key('grace_selector'));
-    await tester.ensureVisible(selector);
+    await tester.scrollUntilVisible(selector, 300,
+        scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.text('Grace period'), findsOneWidget);
     expect(find.text('Immediate'), findsOneWidget);
@@ -648,7 +658,8 @@ void main() {
     await pumpWithScope(tester, container: container);
 
     final Finder selector = find.byKey(const Key('grace_selector'));
-    await tester.ensureVisible(selector);
+    await tester.scrollUntilVisible(selector, 300,
+        scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
 
     expect(
@@ -665,7 +676,8 @@ void main() {
     await pumpWithScope(tester, container: container);
 
     final Finder selector = find.byKey(const Key('grace_selector'));
-    await tester.ensureVisible(selector);
+    await tester.scrollUntilVisible(selector, 300,
+        scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('30 seconds'));
     await tester.pumpAndSettle();

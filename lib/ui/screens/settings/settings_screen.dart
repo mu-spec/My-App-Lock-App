@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/app_scope.dart';
 import '../../../app/theme/theme_preference.dart';
 import '../../../design_system/design_system.dart';
+import '../../widgets/premium_icon_tile.dart';
 import 'about_screen.dart';
 import 'notification_settings_screen.dart';
 
@@ -51,7 +52,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
             ),
             const SizedBox(height: DsSpacing.lg),
-            const DsSectionTitle('Appearance & theme'),
+            const DsSectionTitle('Preferences'),
             const SizedBox(height: DsSpacing.sm),
             if (theme != null) _ThemeCard(controller: theme),
             const SizedBox(height: DsSpacing.sm),
@@ -136,20 +137,7 @@ class _SettingsIcon extends StatelessWidget {
   const _SettingsIcon(this.icon);
   final IconData icon;
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-          child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(13),
-            gradient: LinearGradient(colors: <Color>[
-              context.dsColors.primary.withValues(alpha: .26),
-              context.dsColors.primary.withValues(alpha: .08)
-            ]),
-            border: Border.all(
-                color: context.dsColors.primary.withValues(alpha: .3))),
-        child: Icon(icon, color: context.dsColors.primary, size: 24),
-      ));
+  Widget build(BuildContext context) => PremiumIconTile(icon: icon, size: 44);
 }
 
 class _ThemeCard extends StatelessWidget {
@@ -170,49 +158,98 @@ class _ThemeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DsCard(
-      key: const Key('settings_theme_card'),
-      color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF102C40)
-          : Colors.white,
-      borderColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF315263)
-          : const Color(0xFFD3E2E8),
-      child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return ValueListenableBuilder<AppThemePreference>(
+      valueListenable: controller,
+      builder: (context, selected, _) => DsCard(
+        key: const Key('settings_theme_card'),
+        padding: EdgeInsets.zero,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF102C40)
+            : Colors.white,
+        borderColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF315263)
+            : const Color(0xFFD3E2E8),
+        child: ExpansionTile(
+          key: const Key('settings_theme_toggle'),
+          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          leading: const _SettingsIcon(Icons.palette_outlined),
+          title: Text('Theme',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800)),
+          subtitle: Text(
+              switch (selected) {
+                AppThemePreference.system => 'Follows system appearance',
+                AppThemePreference.light => 'Light appearance',
+                AppThemePreference.dark => 'Dark appearance',
+              },
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: context.dsColors.textSecondary)),
           children: <Widget>[
-            Row(children: <Widget>[
-              const _SettingsIcon(Icons.palette_rounded),
-              const SizedBox(width: 12),
-              Expanded(
-                  child: Text('Theme',
-                      style: Theme.of(context)
+            SizedBox(
+              key: const Key('settings_theme_selector'),
+              width: double.infinity,
+              child: SegmentedButton<AppThemePreference>(
+                showSelectedIcon: false,
+                segments: <ButtonSegment<AppThemePreference>>[
+                  for (final AppThemePreference p in AppThemePreference.values)
+                    ButtonSegment<AppThemePreference>(
+                      value: p,
+                      label: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (MediaQuery.textScalerOf(context).scale(14) <
+                                20) ...<Widget>[
+                              Icon(
+                                  switch (p) {
+                                    AppThemePreference.system =>
+                                      Icons.brightness_auto_outlined,
+                                    AppThemePreference.light =>
+                                      Icons.light_mode_outlined,
+                                    AppThemePreference.dark =>
+                                      Icons.dark_mode_outlined,
+                                  },
+                                  size: 24),
+                              const SizedBox(height: 6),
+                            ],
+                            Text(SettingsScreen.themeLabels[p]!,
+                                textAlign: TextAlign.center),
+                          ]),
+                    ),
+                ],
+                selected: <AppThemePreference>{selected},
+                onSelectionChanged: (selection) =>
+                    _select(context, selection.first),
+                style: ButtonStyle(
+                  padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
+                      EdgeInsets.symmetric(horizontal: 4, vertical: 14)),
+                  foregroundColor: WidgetStateProperty.resolveWith<Color>(
+                      (states) => states.contains(WidgetState.selected)
+                          ? context.dsColors.primary
+                          : context.dsColors.textSecondary),
+                  backgroundColor: WidgetStateProperty.resolveWith<Color>(
+                      (states) => states.contains(WidgetState.selected)
+                          ? context.dsColors.primary.withValues(alpha: .14)
+                          : Colors.transparent),
+                  side: WidgetStatePropertyAll<BorderSide>(
+                      BorderSide(color: context.dsColors.border)),
+                  textStyle: WidgetStatePropertyAll<TextStyle?>(
+                      Theme.of(context)
                           .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800))),
-            ]),
-            const SizedBox(height: DsSpacing.md),
-            ValueListenableBuilder<AppThemePreference>(
-              valueListenable: controller,
-              builder: (BuildContext context, AppThemePreference selected, _) =>
-                  SizedBox(
-                width: double.infinity,
-                child: DsSegmented<AppThemePreference>(
-                  key: const Key('settings_theme_selector'),
-                  segments: <DsSegment<AppThemePreference>>[
-                    for (final AppThemePreference p
-                        in AppThemePreference.values)
-                      DsSegment<AppThemePreference>(
-                        value: p,
-                        label: SettingsScreen.themeLabels[p]!,
-                      ),
-                  ],
-                  selected: selected,
-                  onSelected: (AppThemePreference p) => _select(context, p),
+                          .labelLarge
+                          ?.copyWith(fontWeight: FontWeight.w700)),
                 ),
               ),
             ),
-          ]),
+          ],
+        ),
+      ),
     );
   }
 }

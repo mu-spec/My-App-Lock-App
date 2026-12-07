@@ -645,6 +645,9 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const Key('security_shortcut_advanced')));
+      await tester.pumpAndSettle();
+
       c.intruderDefense.onFailedAttemptRecorded(ev(3, 3));
       await tester.pumpAndSettle();
       expect(fake.captures, 1);

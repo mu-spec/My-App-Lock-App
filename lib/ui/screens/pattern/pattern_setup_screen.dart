@@ -204,16 +204,34 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: switch (_step) {
-            PatternSetupStep.enter => _buildEntry(confirming: false),
-            PatternSetupStep.confirm => _buildEntry(confirming: true),
-            PatternSetupStep.mismatch => _buildMismatch(),
-            PatternSetupStep.success => _buildSuccess(),
-          },
+      appBar: AppBar(
+        title: Text(widget.title,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800)),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF071222)
+            : null,
+      ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: Theme.of(context).brightness == Brightness.dark
+                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: switch (_step) {
+              PatternSetupStep.enter => _buildEntry(confirming: false),
+              PatternSetupStep.confirm => _buildEntry(confirming: true),
+              PatternSetupStep.mismatch => _buildMismatch(),
+              PatternSetupStep.success => _buildSuccess(),
+            },
+          ),
         ),
       ),
     );
@@ -228,11 +246,21 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
       children: <Widget>[
         const SizedBox(height: DsSpacing.sm),
         Center(
+            child: Text(
+                confirming ? 'STEP 2 OF 2 · CONFIRM' : 'STEP 1 OF 2 · CREATE',
+                style: theme.textTheme.labelMedium?.copyWith(
+                    color: palette.primary,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .6))),
+        const SizedBox(height: DsSpacing.md),
+        Center(
           child: Text(
             confirming
                 ? PatternSetupScreen.confirmTitle
                 : PatternSetupScreen.enterTitle,
-            style: theme.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(height: DsSpacing.xs),
@@ -241,6 +269,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
             confirming
                 ? 'Draw the same pattern again'
                 : 'Connect at least 4 dots without lifting your finger',
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,
             ),

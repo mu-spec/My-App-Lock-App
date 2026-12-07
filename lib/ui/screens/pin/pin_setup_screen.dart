@@ -4,6 +4,7 @@ import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../security/credentials/credential_manager.dart';
 import '../../widgets/entry_shake.dart';
+import '../../widgets/premium_icon_tile.dart';
 
 /// Steps of the PIN setup flow.
 enum PinSetupStep {
@@ -244,17 +245,35 @@ class _PinSetupScreenState extends State<PinSetupScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: switch (_step) {
-            PinSetupStep.chooseLength => _buildChooseLength(),
-            PinSetupStep.enter => _buildEntry(confirming: false),
-            PinSetupStep.confirm => _buildEntry(confirming: true),
-            PinSetupStep.mismatch => _buildMismatch(),
-            PinSetupStep.success => _buildSuccess(),
-          },
+      appBar: AppBar(
+        title: Text(widget.title,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800)),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF071222)
+            : null,
+      ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: Theme.of(context).brightness == Brightness.dark
+                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: switch (_step) {
+              PinSetupStep.chooseLength => _buildChooseLength(),
+              PinSetupStep.enter => _buildEntry(confirming: false),
+              PinSetupStep.confirm => _buildEntry(confirming: true),
+              PinSetupStep.mismatch => _buildMismatch(),
+              PinSetupStep.success => _buildSuccess(),
+            },
+          ),
         ),
       ),
     );
@@ -272,7 +291,8 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         const SizedBox(height: DsSpacing.sm),
         Text(
           PinSetupScreen.chooseLengthTitle,
-          style: theme.textTheme.headlineSmall,
+          style: theme.textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: DsSpacing.sm),
         Text(
@@ -310,11 +330,21 @@ class _PinSetupScreenState extends State<PinSetupScreen>
       children: <Widget>[
         const SizedBox(height: DsSpacing.sm),
         Center(
+            child: Text(
+                confirming ? 'STEP 2 OF 2 · CONFIRM' : 'STEP 1 OF 2 · CREATE',
+                style: theme.textTheme.labelMedium?.copyWith(
+                    color: palette.primary,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .6))),
+        const SizedBox(height: DsSpacing.md),
+        Center(
           child: Text(
             confirming
                 ? PinSetupScreen.confirmPinTitle
                 : PinSetupScreen.enterPinTitle,
-            style: theme.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(height: DsSpacing.xs),
@@ -497,15 +527,45 @@ class _LengthCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return DsCard(
-      title: '$length-digit PIN',
-      subtitle: subtitle,
-      color: selected ? palette.primary.withValues(alpha: 0.12) : null,
-      trailing: Icon(
-        selected ? Icons.check_circle : Icons.radio_button_unchecked,
-        color: selected ? palette.primary : palette.border,
-      ),
+      color: selected
+          ? palette.primary.withValues(alpha: 0.12)
+          : dark
+              ? const Color(0xFF102C40)
+              : Colors.white,
+      borderColor: selected
+          ? palette.primary
+          : dark
+              ? const Color(0xFF315263)
+              : const Color(0xFFD3E2E8),
+      padding: const EdgeInsets.all(14),
       onTap: onTap,
+      child: Row(children: <Widget>[
+        PremiumIconTile(
+            icon: length == 4 ? Icons.pin_rounded : Icons.password_rounded,
+            size: 48),
+        const SizedBox(width: DsSpacing.md),
+        Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+              Text('$length-digit PIN',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text(subtitle,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: palette.textSecondary)),
+            ])),
+        const SizedBox(width: DsSpacing.sm),
+        Icon(selected ? Icons.check_circle : Icons.chevron_right_rounded,
+            color: selected ? palette.primary : palette.textSecondary),
+      ]),
     );
   }
 }

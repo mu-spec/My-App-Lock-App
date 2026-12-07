@@ -354,6 +354,8 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        await tester.ensureVisible(find.byKey(const Key('sc_score_how')));
+        await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('sc_score_how')));
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'no overflow');
@@ -463,6 +465,15 @@ void main() {
       expect(model.status, SecurityScoreStatus.available);
       expect(model.points, 90);
       expect(_shownPoints(tester), model.points);
+      expect(
+          tester
+              .widget<Text>(find.byKey(const Key('security_hero_score')))
+              .data,
+          '${model.points}');
+      expect(
+          _inKey('security_overview_hero',
+              find.text('An assessment, not a guarantee against bypasses.')),
+          findsOneWidget);
       _expectFactor('sc_factor_health', 60, 60);
       _expectFactor('sc_factor_relock', 30, 40);
       expect(_inScore(find.text(_C.availableMessage)), findsOneWidget);
@@ -506,6 +517,9 @@ void main() {
       await _openSecurity(tester);
 
       expect(find.byKey(const Key('sc_score_setup')), findsOneWidget);
+      expect(find.byKey(const Key('security_hero_score')), findsNothing);
+      expect(_inKey('security_overview_hero', find.text(_C.setupTitle)),
+          findsOneWidget);
       expect(_inScore(find.text(_C.setupTitle)), findsOneWidget);
       expect(
         _inScore(find.text('${_C.setupCredentialStep} ${_C.setupAppsStep}')),
@@ -545,6 +559,16 @@ void main() {
       await _openSecurity(tester);
 
       expect(_shownPoints(tester), 40);
+      expect(
+          tester
+              .widget<Text>(find.byKey(const Key('security_hero_score')))
+              .data,
+          '40');
+      expect(
+          _inKey('security_overview_hero', find.textContaining('Provisional')),
+          findsOneWidget);
+      expect(
+          find.byKey(const Key('security_hero_health_status')), findsOneWidget);
       expect(find.byKey(const Key('sc_score_provisional')), findsOneWidget);
       expect(_inScore(find.text(_C.provisionalMessage)), findsOneWidget);
       _expectFactor('sc_factor_health', 0, 60);
@@ -584,6 +608,9 @@ void main() {
       await _openSecurity(tester);
 
       expect(find.byKey(const Key('sc_score_withheld')), findsOneWidget);
+      expect(find.byKey(const Key('security_hero_score')), findsNothing);
+      expect(
+          find.byKey(const Key('security_hero_health_status')), findsOneWidget);
       expect(_shownPoints(tester), isNull);
       expect(find.byKey(const Key('sc_factor_health')), findsNothing);
       expect(find.byKey(const Key('sc_factor_relock')), findsNothing);

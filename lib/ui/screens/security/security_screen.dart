@@ -21,6 +21,8 @@ import '../../../services/installed_apps_service.dart';
 import '../../../services/overlay_lock_service.dart';
 import '../../../utilities/result.dart';
 import '../../widgets/secure_storage_unavailable.dart';
+import '../../widgets/premium_icon_tile.dart';
+import 'advanced_protection_screen.dart';
 import 'app_credential_verification.dart';
 import 'intruder_settings_screen.dart';
 import 'notification_privacy_screen.dart';
@@ -190,7 +192,6 @@ class _SecurityScreenState extends State<SecurityScreen>
   final GlobalKey _authenticationKey = GlobalKey();
   final GlobalKey _relockKey = GlobalKey();
   final GlobalKey _permissionsKey = GlobalKey();
-  final GlobalKey _advancedKey = GlobalKey();
 
   /// The grace options offered by the Re-lock section.
   static const List<(String, Duration)> graceOptions = <(String, Duration)>[
@@ -730,6 +731,41 @@ class _SecurityScreenState extends State<SecurityScreen>
     await Scrollable.ensureVisible(section);
   }
 
+  /// Opens a separate presentation of the same owner-verified controls.
+  Future<void> _openAdvancedProtection() async {
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(
+      settings: const RouteSettings(name: '/security/advanced-protection'),
+      builder: (_) => AdvancedProtectionScreen(
+        readState: () => (
+          photo: _intruderPhoto,
+          alarm: _intruderAlarm,
+          writable: mounted && _intruderWritable,
+          busy: !mounted || _intruderBusy
+        ),
+        changePhoto: (bool value) async {
+          if (mounted) await _setIntruderOption(photo: true, value: value);
+        },
+        changeAlarm: (bool value) async {
+          if (mounted) await _setIntruderOption(photo: false, value: value);
+        },
+        openIntruderSettings: () async {
+          if (mounted) await _openIntruderSettings();
+        },
+        openTimeline: () async {
+          if (mounted) await _openSecurityTimeline();
+        },
+        openNotificationPrivacy: () async {
+          if (mounted) await _openNotificationPrivacy();
+        },
+        refresh: () async {
+          if (!mounted) return;
+          final container = AppScope.read(context);
+          if (container != null) await _loadIntruderSettings(container);
+        },
+      ),
+    ));
+  }
+
   // -- re-lock grace (Phase 5L) ---------------------------------------------
 
   /// Persists the selected grace period and applies it to the shared
@@ -911,15 +947,14 @@ class _SecurityScreenState extends State<SecurityScreen>
               const SecureStorageUnavailableBanner(),
               const SizedBox(height: DsSpacing.lg),
             ],
-            _SecurityShortcuts(
-              onUnlock: () => unawaited(_showSection(_authenticationKey)),
-              onPermissions: () => unawaited(_showSection(_permissionsKey)),
-              onRelock: () => unawaited(_showSection(_relockKey)),
-              onAdvanced: () => unawaited(_showSection(_advancedKey)),
-            ),
-            const SizedBox(height: DsSpacing.lg),
             SecurityCenterSection(
               showIntroduction: false,
+              overviewNavigation: _SecurityShortcuts(
+                onUnlock: () => unawaited(_showSection(_authenticationKey)),
+                onPermissions: () => unawaited(_showSection(_permissionsKey)),
+                onRelock: () => unawaited(_showSection(_relockKey)),
+                onAdvanced: () => unawaited(_openAdvancedProtection()),
+              ),
               isActive: widget.isActive,
               onNavigate: widget.onNavigate,
               settingsRevision: _settingsRevision,
@@ -1084,66 +1119,6 @@ class _SecurityScreenState extends State<SecurityScreen>
                 ],
               ),
             ),
-            const SizedBox(height: DsSpacing.xl),
-            DsSectionTitle('Advanced protection', key: _advancedKey),
-            const SizedBox(height: DsSpacing.md),
-            DsCard(
-              padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
-              child: Column(
-                children: <Widget>[
-                  _SwitchRow(
-                    key: const ValueKey<String>('intruder_photo_switch'),
-                    icon: Icons.photo_camera_outlined,
-                    title: SecurityScreen.intruderPhotoTitle,
-                    subtitle: SecurityScreen.intruderPhotoSubtitle,
-                    value: _intruderPhoto,
-                    onChanged: !_intruderWritable || _intruderBusy
-                        ? null
-                        : (bool v) => _setIntruderOption(photo: true, value: v),
-                  ),
-                  const Divider(),
-                  _SwitchRow(
-                    key: const ValueKey<String>('intruder_alarm_switch'),
-                    icon: Icons.campaign_outlined,
-                    title: SecurityScreen.intruderAlarmTitle,
-                    subtitle: SecurityScreen.intruderAlarmSubtitle,
-                    value: _intruderAlarm,
-                    onChanged: !_intruderWritable || _intruderBusy
-                        ? null
-                        : (bool v) =>
-                            _setIntruderOption(photo: false, value: v),
-                  ),
-                  const Divider(),
-                  ListTile(
-                    key: const ValueKey<String>('intruder_settings_row'),
-                    leading: const Icon(Icons.shield_outlined),
-                    title: const Text(SecurityScreen.intruderSettingsTitle),
-                    subtitle:
-                        const Text(SecurityScreen.intruderSettingsSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _intruderBusy ? null : _openIntruderSettings,
-                  ),
-                  const Divider(),
-                  ListTile(
-                    key: const ValueKey<String>('security_timeline_row'),
-                    leading: const Icon(Icons.timeline_outlined),
-                    title: const Text(SecurityTimelineText.rowTitle),
-                    subtitle: const Text(SecurityTimelineText.rowSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _intruderBusy ? null : _openSecurityTimeline,
-                  ),
-                  const Divider(),
-                  ListTile(
-                    key: const ValueKey<String>('notification_privacy_row'),
-                    leading: const Icon(Icons.notifications_off_outlined),
-                    title: const Text(NotificationPrivacyText.title),
-                    subtitle: const Text(NotificationPrivacyText.rowSubtitle),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _openNotificationPrivacy,
-                  ),
-                ],
-              ),
-            ),
           ],
         ),
       ),
@@ -1164,48 +1139,35 @@ class _SecurityShortcuts extends StatelessWidget {
   final VoidCallback onAdvanced;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      key: const Key('security_shortcuts'),
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double width = (constraints.maxWidth - DsSpacing.sm) / 2;
-        return Wrap(
-          spacing: DsSpacing.sm,
-          runSpacing: DsSpacing.sm,
-          children: <Widget>[
-            SizedBox(
-                width: width,
-                child: _SecurityShortcut(
-                    key: const Key('security_shortcut_unlock'),
-                    icon: Icons.lock_rounded,
-                    label: 'Unlock',
-                    onTap: onUnlock)),
-            SizedBox(
-                width: width,
-                child: _SecurityShortcut(
-                    key: const Key('security_shortcut_permissions'),
-                    icon: Icons.verified_user_rounded,
-                    label: 'Permissions',
-                    onTap: onPermissions)),
-            SizedBox(
-                width: width,
-                child: _SecurityShortcut(
-                    key: const Key('security_shortcut_relock'),
-                    icon: Icons.lock_clock_rounded,
-                    label: 'Lock timing',
-                    onTap: onRelock)),
-            SizedBox(
-                width: width,
-                child: _SecurityShortcut(
-                    key: const Key('security_shortcut_advanced'),
-                    icon: Icons.shield_rounded,
-                    label: 'Advanced',
-                    onTap: onAdvanced)),
-          ],
-        );
-      },
-    );
-  }
+  Widget build(BuildContext context) => Column(
+        key: const Key('security_shortcuts'),
+        children: <Widget>[
+          _SecurityShortcut(
+              key: const Key('security_shortcut_unlock'),
+              icon: Icons.enhanced_encryption_outlined,
+              label: 'Unlock',
+              detail: 'PIN, pattern, biometric',
+              onTap: onUnlock),
+          _SecurityShortcut(
+              key: const Key('security_shortcut_permissions'),
+              icon: Icons.verified_user_outlined,
+              label: 'Permissions',
+              detail: 'App lock access',
+              onTap: onPermissions),
+          _SecurityShortcut(
+              key: const Key('security_shortcut_advanced'),
+              icon: Icons.admin_panel_settings_outlined,
+              label: 'Advanced protection',
+              detail: 'Intruder, alarm, timeline',
+              onTap: onAdvanced),
+          _SecurityShortcut(
+              key: const Key('security_shortcut_relock'),
+              icon: Icons.lock_clock_outlined,
+              label: 'Lock timing',
+              detail: 'Re-lock after leaving',
+              onTap: onRelock),
+        ],
+      );
 }
 
 class _SecurityShortcut extends StatelessWidget {
@@ -1213,39 +1175,56 @@ class _SecurityShortcut extends StatelessWidget {
       {super.key,
       required this.icon,
       required this.label,
+      required this.detail,
       required this.onTap});
   final IconData icon;
   final String label;
+  final String detail;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.dsColors;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    return Material(
-      color: dark ? const Color(0xFF102C40) : Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-            color: dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8)),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(children: <Widget>[
-            if (MediaQuery.textScalerOf(context).scale(14) < 20) ...<Widget>[
-              ExcludeSemantics(
-                  child: Icon(icon, color: palette.primary, size: 21)),
-              const SizedBox(width: DsSpacing.sm),
-            ],
-            Expanded(
-                child: Text(label,
-                    style: Theme.of(context)
-                        .textTheme
-                        .labelLarge
-                        ?.copyWith(fontWeight: FontWeight.w700))),
-          ]),
+    final bool large = MediaQuery.textScalerOf(context).scale(14) >= 20;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: dark ? const Color(0xFF102C40) : Colors.white,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: BorderSide(
+                color:
+                    dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8))),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(15),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(children: <Widget>[
+              if (!large) ...<Widget>[
+                PremiumIconTile(icon: icon, size: 44),
+                const SizedBox(width: 12),
+              ],
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                    Text(label,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(detail,
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: palette.textSecondary)),
+                  ])),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right_rounded, color: palette.textSecondary),
+            ]),
+          ),
         ),
       ),
     );
@@ -1255,7 +1234,6 @@ class _SecurityShortcut extends StatelessWidget {
 /// Control row with a trailing [Switch] (used for live security options).
 class _SwitchRow extends StatelessWidget {
   const _SwitchRow({
-    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,

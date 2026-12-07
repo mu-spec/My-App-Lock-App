@@ -9,6 +9,7 @@ import 'package:smart_app_lock/rules/smart_rule.dart';
 import 'package:smart_app_lock/ui/screens/smart/profiles_screen.dart';
 import 'package:smart_app_lock/ui/screens/smart/smart_rule_editor_screen.dart';
 import 'package:smart_app_lock/ui/screens/smart/smart_screen.dart';
+import 'package:smart_app_lock/ui/widgets/app_icon.dart';
 
 void main() {
   for (final brightness in Brightness.values) {
@@ -47,6 +48,9 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('smart_rule_work')), findsOneWidget);
+      final icon = find.byKey(const Key('smart_rule_app_icon_work'));
+      expect(icon, findsOneWidget);
+      expect(tester.widget<AppIcon>(icon).packageName, 'example.bank');
       expect(find.byKey(const Key('smart_toggle_work')), findsOneWidget);
       await tester.tap(find.byKey(const Key('smart_profiles_shortcut')));
       await tester.pumpAndSettle();

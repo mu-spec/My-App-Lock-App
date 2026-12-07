@@ -199,6 +199,8 @@ void main() {
     await boot(t);
     await t.tap(find.byKey(const Key('nav_security')));
     await settle(t);
+    await t.tap(find.byKey(const Key('security_shortcut_advanced')));
+    await settle(t);
     final Finder row =
         find.byKey(const ValueKey<String>('security_timeline_row'));
     await t.scrollUntilVisible(row, 200,

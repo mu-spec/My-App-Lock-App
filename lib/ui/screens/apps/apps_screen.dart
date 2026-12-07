@@ -1113,11 +1113,16 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       : Icons.tune_rounded),
                 ),
               if (_state == _LoadState.ready) ...<Widget>[
-                TextButton(
+                TextButton.icon(
                   key: const Key('apps_select_button'),
                   onPressed:
                       _selectionMode ? _exitSelectionMode : _enterSelectionMode,
-                  child: Text(_selectionMode
+                  icon: Icon(
+                      _selectionMode
+                          ? Icons.close_rounded
+                          : Icons.checklist_rounded,
+                      size: 19),
+                  label: Text(_selectionMode
                       ? AppsScreen.cancelLabel
                       : AppsScreen.selectLabel),
                 ),
@@ -1290,6 +1295,18 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     )),
                   ),
                 ),
+                if (!largeText &&
+                    (_isFiltered || _searchController.text.isNotEmpty))
+                  Tooltip(
+                    message: 'Reset all filters',
+                    child: TextButton(
+                      key: const Key('apps_reset_filters'),
+                      onPressed: _selectionMode || _bulkBusy || _reviewBusy
+                          ? null
+                          : _showAll,
+                      child: const Text('Reset'),
+                    ),
+                  ),
                 if (_newAppCount > 0 && _extraFilter != _ExtraFilter.newApps)
                   IconButton(
                     key: const Key('apps_new_badge'),
@@ -1334,7 +1351,8 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                 ),
           ),
         ),
-      if (_isFiltered || _searchController.text.isNotEmpty)
+      if ((largeText || (_selectionMode && !_selectionFiltersExpanded)) &&
+          (_isFiltered || _searchController.text.isNotEmpty))
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
           child: Align(
@@ -1376,11 +1394,19 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       if (_state == _LoadState.ready && !_selectionMode)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-          child: Text(countLabel,
-              key: const Key('apps_visible_count'),
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: context.dsColors.textSecondary)),
+          child: Row(children: <Widget>[
+            Expanded(
+                child: Text('Your apps',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800))),
+            Text(countLabel,
+                key: const Key('apps_visible_count'),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: context.dsColors.textSecondary)),
+          ]),
         ),
     ];
     return DecoratedBox(
