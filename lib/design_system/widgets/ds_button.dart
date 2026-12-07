@@ -28,6 +28,7 @@ class DsButton extends StatelessWidget {
     this.icon,
     this.loading = false,
     this.expand = false,
+    this.wrapLabel = false,
   });
 
   final String label;
@@ -39,6 +40,9 @@ class DsButton extends StatelessWidget {
 
   /// Stretch the button to the full available width.
   final bool expand;
+
+  /// Allow a long label to wrap when available width is constrained.
+  final bool wrapLabel;
 
   bool get _enabled => onPressed != null && !loading;
 
@@ -105,7 +109,10 @@ class DsButton extends StatelessWidget {
         else if (icon != null)
           Icon(icon, size: iconSize),
         if (loading || icon != null) const SizedBox(width: DsSpacing.sm),
-        Text(label),
+        if (wrapLabel)
+          Flexible(child: Text(label, textAlign: TextAlign.center))
+        else
+          Text(label),
       ],
     );
   }

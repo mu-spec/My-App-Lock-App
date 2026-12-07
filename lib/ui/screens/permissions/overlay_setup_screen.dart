@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'onboarding_permission_presentation.dart';
+
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../services/overlay_lock_service.dart';
@@ -21,6 +23,7 @@ class OverlaySetupScreen extends StatefulWidget {
     this.service,
     this.title = 'Draw over apps',
     this.returnToSetup = false,
+    this.onboardingStyle = false,
   });
 
   /// Overrides the service resolved from [AppScope] (tests/previews).
@@ -33,18 +36,22 @@ class OverlaySetupScreen extends StatefulWidget {
   /// show the next step or help. Default false (unchanged behavior).
   final bool returnToSetup;
 
+  /// Visual treatment for the onboarding route; does not change behavior.
+  final bool onboardingStyle;
+
   static const String notGrantedTitle = 'Draw over apps is off';
   static const String disclosureTitle =
       'Why Smart App Lock needs Draw over apps';
   static const String disclosureBody =
-      'Smart App Lock immediately covers a protected app with an opaque '
-      'shield while the secure PIN, pattern or biometric screen opens. '
-      'Android requires Draw over apps for that fail-closed hand-off.';
+      'An opaque shield immediately covers a protected app while its PIN, '
+      'pattern or biometric screen opens. Android requires Draw over apps '
+      'for this.';
   static const String disclosureNever =
-      'The shield contains no credential input and is removed when the '
-      'Smart App Lock authentication activity is ready.';
+      'The shield has no credential input and is removed when the '
+      'authentication screen is ready.';
   static const String notUsedElsewhere = 'Used only for the lock screen.';
   static const String openSettingsLabel = 'Open Settings';
+
   /// Granted-state secondary action: reopen the same system settings
   /// destination so the user can always manage (or revoke) the grant.
   static const String manageSettingsLabel = 'Manage Settings';
@@ -171,21 +178,24 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
 
   @override
   Widget build(BuildContext context) {
+    final Widget content = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: switch (_state) {
+        _OverlayState.checking => const Center(
+            key: ValueKey<String>('checking'),
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        _OverlayState.granted => _buildGranted(),
+        _OverlayState.notGranted => _buildNotGranted(),
+        _OverlayState.unavailable => _buildUnavailable(),
+      },
+    );
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: switch (_state) {
-            _OverlayState.checking => const Center(
-                key: ValueKey<String>('checking'),
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-            _OverlayState.granted => _buildGranted(),
-            _OverlayState.notGranted => _buildNotGranted(),
-            _OverlayState.unavailable => _buildUnavailable(),
-          },
-        ),
+        child: widget.onboardingStyle
+            ? OnboardingPermissionFrame(child: content)
+            : content,
       ),
     );
   }
@@ -195,22 +205,28 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('granted'),
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: palette.success.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.success.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.check_rounded, color: palette.success)
+        else
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: palette.success.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.success.withValues(alpha: 0.4),
+                ),
               ),
+              child:
+                  Icon(Icons.check_rounded, size: 44, color: palette.success),
             ),
-            child: Icon(Icons.check_rounded, size: 44, color: palette.success),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -233,6 +249,7 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         // screen — essential on OEM devices where the setting is hard to
         // find.
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('overlay_manage_settings'),
           label: OverlaySetupScreen.manageSettingsLabel,
           variant: DsButtonVariant.secondary,
@@ -241,6 +258,7 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         ),
         const SizedBox(height: DsSpacing.md),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           label: OverlaySetupScreen.doneLabel,
           expand: true,
           onPressed: () => Navigator.of(context).pop(true),
@@ -255,46 +273,71 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('not_granted'),
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 32, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: palette.warning.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.warning.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionStatusHeader(
+            icon: Icons.layers_rounded,
+            color: palette.warning,
+            title: OverlaySetupScreen.notGrantedTitle,
+          )
+        else ...<Widget>[
+          Center(
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: palette.warning.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.warning.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.layers, size: 40, color: palette.warning),
             ),
-            child: Icon(Icons.layers, size: 40, color: palette.warning),
           ),
-        ),
-        const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: Text(
-            OverlaySetupScreen.notGrantedTitle,
-            style: theme.textTheme.headlineSmall,
+          const SizedBox(height: DsSpacing.xl),
+          Center(
+            child: Text(
+              OverlaySetupScreen.notGrantedTitle,
+              style: theme.textTheme.headlineSmall,
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: DsSpacing.lg),
         // -- The disclosure card: the exact reason, and the exact non-uses.
         DsCard(
-          title: OverlaySetupScreen.disclosureTitle,
+          color: widget.onboardingStyle ? const Color(0xFF102B3D) : null,
+          title: widget.onboardingStyle
+              ? null
+              : OverlaySetupScreen.disclosureTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              if (widget.onboardingStyle) ...<Widget>[
+                const OnboardingDisclosureHeading(
+                  icon: Icons.shield_outlined,
+                  title: OverlaySetupScreen.disclosureTitle,
+                ),
+                const SizedBox(height: DsSpacing.md),
+              ],
               Text(
                 OverlaySetupScreen.disclosureBody,
-                style: theme.textTheme.bodyMedium,
+                style: widget.onboardingStyle
+                    ? theme.textTheme.bodyLarge
+                    : theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: DsSpacing.sm),
               Text(
                 OverlaySetupScreen.disclosureNever,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: palette.textSecondary,
-                ),
+                style: (widget.onboardingStyle
+                        ? theme.textTheme.bodyLarge
+                        : theme.textTheme.bodyMedium)
+                    ?.copyWith(
+                        color: widget.onboardingStyle
+                            ? palette.textPrimary
+                            : palette.textSecondary),
               ),
               const SizedBox(height: DsSpacing.md),
               Container(
@@ -320,6 +363,7 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         ),
         const SizedBox(height: DsSpacing.xl),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('overlay_open_settings'),
           label: OverlaySetupScreen.openSettingsLabel,
           expand: true,
@@ -344,22 +388,27 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('unavailable'),
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: palette.danger.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.danger.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.error_outline, color: palette.danger)
+        else
+          Center(
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: palette.danger.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.danger.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.error_outline, size: 40, color: palette.danger),
             ),
-            child: Icon(Icons.error_outline, size: 40, color: palette.danger),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -383,6 +432,7 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         ),
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           label: OverlaySetupScreen.retryLabel,
           expand: true,
           onPressed: _check,

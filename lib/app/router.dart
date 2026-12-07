@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../ui/screens/diagnostics/detection_diagnostics_screen.dart';
 import '../ui/screens/health/protection_health_screen.dart';
+import '../ui/screens/onboarding/onboarding_theme.dart';
 import '../ui/screens/pattern/pattern_change_screen.dart';
 import '../ui/screens/pattern/pattern_setup_screen.dart';
 import '../ui/screens/pattern/pattern_unlock_screen.dart';
@@ -119,25 +121,40 @@ abstract final class AppRouter {
       case RouteNames.usageAccess:
         return MaterialPageRoute<bool>(
           settings: settings,
-          builder: (BuildContext context) => UsageAccessScreen(
-            returnToSetup:
-                settings.arguments == RouteNames.returnToSetupArgument,
+          builder: (BuildContext context) => _permissionPresentation(
+            settings,
+            UsageAccessScreen(
+              returnToSetup:
+                  settings.arguments == RouteNames.returnToSetupArgument,
+              onboardingStyle:
+                  settings.arguments == RouteNames.returnToSetupArgument,
+            ),
           ),
         );
       case RouteNames.accessibilitySetup:
         return MaterialPageRoute<bool>(
           settings: settings,
-          builder: (BuildContext context) => AccessibilitySetupScreen(
-            returnToSetup:
-                settings.arguments == RouteNames.returnToSetupArgument,
+          builder: (BuildContext context) => _permissionPresentation(
+            settings,
+            AccessibilitySetupScreen(
+              returnToSetup:
+                  settings.arguments == RouteNames.returnToSetupArgument,
+              onboardingStyle:
+                  settings.arguments == RouteNames.returnToSetupArgument,
+            ),
           ),
         );
       case RouteNames.overlaySetup:
         return MaterialPageRoute<bool>(
           settings: settings,
-          builder: (BuildContext context) => OverlaySetupScreen(
-            returnToSetup:
-                settings.arguments == RouteNames.returnToSetupArgument,
+          builder: (BuildContext context) => _permissionPresentation(
+            settings,
+            OverlaySetupScreen(
+              returnToSetup:
+                  settings.arguments == RouteNames.returnToSetupArgument,
+              onboardingStyle:
+                  settings.arguments == RouteNames.returnToSetupArgument,
+            ),
           ),
         );
       case RouteNames.permissionSetup:
@@ -155,12 +172,24 @@ abstract final class AppRouter {
         if (!developerDiagnosticsEnabled) return null;
         return MaterialPageRoute<dynamic>(
           settings: settings,
-          builder: (BuildContext context) =>
-              const DetectionDiagnosticsScreen(),
+          builder: (BuildContext context) => const DetectionDiagnosticsScreen(),
         );
       default:
         return null;
     }
+  }
+
+  /// The existing onboarding argument changes presentation only; the same
+  /// named route, return-to-setup behavior, and permission logic are retained.
+  static Widget _permissionPresentation(RouteSettings settings, Widget child) {
+    if (settings.arguments != RouteNames.returnToSetupArgument) return child;
+    return Theme(
+      data: onboardingTheme,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: child,
+      ),
+    );
   }
 
   /// Phase 6 / M1 (Alternate Entry Paths): the app always starts at the

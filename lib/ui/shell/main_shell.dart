@@ -53,10 +53,22 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    final bool brandedDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[_selectedIndex])),
+      appBar: _selectedIndex != 0
+          ? null
+          : AppBar(
+              title: Text(_titles[_selectedIndex],
+                  style: _selectedIndex == 0
+                      ? const TextStyle(fontWeight: FontWeight.w800)
+                      : null),
+              centerTitle: _selectedIndex == 0 ? true : null,
+              backgroundColor: brandedDark ? const Color(0xFF071222) : null,
+            ),
       body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: NavigationBar(
+        backgroundColor: brandedDark ? const Color(0xFF071222) : null,
+        indicatorColor: brandedDark ? const Color(0xFF104844) : null,
         selectedIndex: _selectedIndex,
         onDestinationSelected: _selectTab,
         destinations: const <NavigationDestination>[

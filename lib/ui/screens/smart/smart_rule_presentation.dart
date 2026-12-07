@@ -9,9 +9,8 @@ import 'smart_rule_change.dart';
 abstract final class SmartRuleText {
   static const String heading = 'Smart Rules';
   static const String intro =
-      'Ask for a stricter security level for selected protected apps on the '
-      'days and times you choose. A rule never lowers an app\'s saved level '
-      'and never unlocks an app.';
+      'Raise protection on a schedule. Rules never unlock apps or lower '
+      'saved levels.';
   static const String create = 'Create Smart Rule';
   static const String emptyTitle = 'No Smart Rules yet';
   static const String emptyBody =

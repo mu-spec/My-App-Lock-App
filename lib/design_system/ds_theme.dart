@@ -25,8 +25,8 @@ abstract final class DsThemes {
         centerTitle: false,
         elevation: 0,
         titleTextStyle: TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
           color: palette.textPrimary,
         ),
       ),

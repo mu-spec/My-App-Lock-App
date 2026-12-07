@@ -16,9 +16,11 @@ abstract final class DsInputDecor {
     String? errorText,
     String? helperText,
     bool filled = true,
+    double? borderRadius,
+    Color? fillColor,
   }) {
     final OutlineInputBorder base = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(DsRadii.md),
+      borderRadius: BorderRadius.circular(borderRadius ?? DsRadii.md),
       borderSide: BorderSide(color: palette.border),
     );
     return InputDecoration(
@@ -30,7 +32,7 @@ abstract final class DsInputDecor {
       helperText: helperText,
       helperMaxLines: 2,
       filled: filled,
-      fillColor: palette.surface,
+      fillColor: fillColor ?? palette.surface,
       labelStyle: TextStyle(color: palette.textSecondary),
       hintStyle: TextStyle(color: palette.textSecondary.withValues(alpha: 0.7)),
       helperStyle: TextStyle(color: palette.textSecondary, fontSize: 12),
@@ -98,8 +100,12 @@ class DsTextField extends StatefulWidget {
     this.textInputAction,
     this.maxLines = 1,
     this.textCapitalization = TextCapitalization.none,
+    this.borderRadius,
+    this.fillColor,
   });
 
+  final double? borderRadius;
+  final Color? fillColor;
   final TextEditingController? controller;
   final String? label;
   final String? hint;
@@ -157,6 +163,8 @@ class _DsTextFieldState extends State<DsTextField> {
       onFieldSubmitted: widget.onFieldSubmitted,
       decoration: DsInputDecor.build(
         palette,
+        borderRadius: widget.borderRadius,
+        fillColor: widget.fillColor,
         label: widget.label,
         hint: widget.hint,
         leadingIcon: widget.leadingIcon,

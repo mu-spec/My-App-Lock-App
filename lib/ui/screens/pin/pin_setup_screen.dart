@@ -36,7 +36,9 @@ class PinSetupScreen extends StatefulWidget {
     this.credentialManager,
     this.initialLength,
     this.title = 'Set up PIN',
-  }) : assert(initialLength == null || initialLength == 4 || initialLength == 6);
+    this.onboardingStyle = false,
+  }) : assert(
+            initialLength == null || initialLength == 4 || initialLength == 6);
 
   /// Overrides the manager resolved from [AppScope] (tests/previews).
   final CredentialManager? credentialManager;
@@ -47,6 +49,9 @@ class PinSetupScreen extends StatefulWidget {
 
   /// App-bar title (the change-PIN flow passes a different one).
   final String title;
+
+  /// Visual styling only; enrollment and verification are unchanged.
+  final bool onboardingStyle;
 
   static const String chooseLengthTitle = 'Choose PIN length';
   static const String enterPinTitle = 'Enter your new PIN';
@@ -315,9 +320,11 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         const SizedBox(height: DsSpacing.xs),
         Center(
           child: Text(
-            confirming
-                ? 'Re-enter your $length-digit PIN'
-                : 'Enter your new $length-digit PIN',
+            widget.onboardingStyle
+                ? (confirming ? 'Enter it again' : '$length-digit PIN')
+                : (confirming
+                    ? 'Re-enter your $length-digit PIN'
+                    : 'Enter your new $length-digit PIN'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,
             ),
@@ -337,6 +344,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
           onDelete: _onDelete,
           onDeleteAll: _onDeleteAll,
           enabled: !_saving,
+          showKeyBackground: widget.onboardingStyle,
         ),
         if (_saving) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
@@ -452,7 +460,9 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         const SizedBox(height: DsSpacing.sm),
         Center(
           child: Text(
-            'Your $_length-digit PIN protects your apps from now on.',
+            widget.onboardingStyle
+                ? 'Next, finish setting up protection.'
+                : 'Your $_length-digit PIN protects your apps from now on.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,

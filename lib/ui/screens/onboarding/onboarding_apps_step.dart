@@ -6,6 +6,7 @@ import '../../../data/models/protected_app.dart';
 import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
 import '../../../utilities/result.dart';
+import '../../widgets/app_icon.dart';
 
 /// An installed app suggested for protection.
 class OnboardingAppSuggestion {
@@ -53,9 +54,7 @@ class OnboardingAppsStep extends StatefulWidget {
 
   static const String title = 'Protect your private apps';
   static const String subtitle =
-      'These apps on your phone often hold money, passwords or private '
-      'messages. Choose any you want to lock — or skip and pick apps later '
-      'in the Apps tab.';
+      'Tap apps to select them, then choose Protect. You can also skip for now.';
   static const String noneFoundText =
       'No commonly sensitive apps were found. You can protect any app later '
       'in the Apps tab.';
@@ -202,6 +201,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final List<Widget> body;
+    List<Widget> actions = const <Widget>[];
     switch (_state) {
       case _LoadState.loading:
         body = const <Widget>[
@@ -250,10 +250,12 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
             const SizedBox(height: DsSpacing.md),
             Text(message, style: TextStyle(color: palette.danger)),
           ],
-          const SizedBox(height: DsSpacing.xl),
+        ];
+        actions = <Widget>[
           if (selectable.isNotEmpty) ...<Widget>[
             DsButton(
               key: const Key('onboarding_protect_selected'),
+              wrapLabel: true,
               label: count == 0
                   ? OnboardingAppsStep.protectLabel(0)
                   : OnboardingAppsStep.protectLabel(count),
@@ -276,22 +278,49 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
             ),
         ];
     }
-    return ListView(
-      key: const ValueKey<String>('onboarding_apps'),
-      padding: DsInsets.screen,
-      children: <Widget>[
-        Text(OnboardingAppsStep.title, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: DsSpacing.sm),
-        Text(
-          OnboardingAppsStep.subtitle,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
+    return LayoutBuilder(builder: (context, constraints) {
+      // Keep actions reachable beside a long list, but let everything scroll
+      // together when space is tight or text is enlarged.
+      final bool stickyActions = actions.isNotEmpty &&
+          constraints.maxHeight >= 560 &&
+          MediaQuery.textScalerOf(context).scale(14) < 20;
+      final list = ListView(
+        key: const ValueKey<String>('onboarding_apps'),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: <Widget>[
+          Text(OnboardingAppsStep.title,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.3,
+              )),
+          const SizedBox(height: DsSpacing.sm),
+          Text(OnboardingAppsStep.subtitle,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: palette.textSecondary,
+              )),
+          const SizedBox(height: DsSpacing.xl),
+          ...body,
+          if (!stickyActions && actions.isNotEmpty) ...<Widget>[
+            const SizedBox(height: DsSpacing.lg),
+            ...actions,
+          ],
+        ],
+      );
+      if (!stickyActions) return list;
+      return Column(children: <Widget>[
+        Expanded(child: list),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          decoration: BoxDecoration(
+            color: palette.background,
+            border: Border(
+                top: BorderSide(color: palette.border.withValues(alpha: 0.45))),
           ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: actions),
         ),
-        const SizedBox(height: DsSpacing.xl),
-        ...body,
-      ],
-    );
+      ]);
+    });
   }
 }
 
@@ -314,23 +343,70 @@ class _SuggestionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
     final String pkg = suggestion.app.packageName;
+    final repository = AppScope.read(context)?.installedApps;
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) >= 20;
+    final String category = switch (suggestion.category) {
+      SensitiveAppCategory.finance => 'Banking & payments',
+      SensitiveAppCategory.passwordManager => 'Passwords',
+      SensitiveAppCategory.authenticator => 'Authenticator',
+      SensitiveAppCategory.privacy => 'Messages & photos',
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: DsSpacing.sm),
-      child: DsCard(
-        key: Key('onboarding_app_$pkg'),
-        title: suggestion.app.label,
-        subtitle: suggestion.category.reason,
-        color: selected ? palette.primary.withValues(alpha: 0.12) : null,
-        trailing: protected
-            ? const DsStatusPill(
-                label: OnboardingAppsStep.alreadyProtectedLabel,
-                tone: DsTone.success,
-              )
-            : Icon(
-                selected ? Icons.check_box : Icons.check_box_outline_blank,
-                color: selected ? palette.primary : palette.border,
+      child: Semantics(
+        checked: selected || protected,
+        enabled: enabled && !protected,
+        child: DsCard(
+          key: Key('onboarding_app_$pkg'),
+          color: selected ? const Color(0xFF0D3C43) : const Color(0xFF102B3D),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          onTap: protected || !enabled ? null : onTap,
+          child: Row(
+            children: <Widget>[
+              if (repository != null)
+                AppIcon(packageName: pkg, repository: repository, size: 42)
+              else
+                Icon(Icons.apps_rounded, color: palette.primary, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(suggestion.app.label,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            )),
+                    const SizedBox(height: 2),
+                    Text(category,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: palette.textSecondary,
+                            )),
+                    if (protected && largeText) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(OnboardingAppsStep.alreadyProtectedLabel,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: palette.success,
+                                    fontWeight: FontWeight.w700,
+                                  )),
+                    ],
+                  ],
+                ),
               ),
-        onTap: protected || !enabled ? null : onTap,
+              if (!protected || !largeText) const SizedBox(width: 8),
+              if (protected && !largeText)
+                const DsStatusPill(
+                  label: OnboardingAppsStep.alreadyProtectedLabel,
+                  tone: DsTone.success,
+                )
+              else if (!protected)
+                Icon(
+                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+                  color: selected ? palette.primary : palette.textSecondary,
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

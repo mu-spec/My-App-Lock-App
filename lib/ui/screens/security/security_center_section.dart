@@ -65,6 +65,7 @@ class SecurityCenterSection extends StatefulWidget {
   const SecurityCenterSection({
     super.key,
     this.isActive = true,
+    this.showIntroduction = true,
     this.onNavigate,
     this.healthMonitor,
     this.settingsRevision = 0,
@@ -73,6 +74,9 @@ class SecurityCenterSection extends StatefulWidget {
 
   /// Whether the Security tab is the visible tab.
   final bool isActive;
+
+  /// The tab supplies its own heading; standalone use retains the introduction.
+  final bool showIntroduction;
 
   /// Main-shell tab switch (Apps tab for "Manage apps").
   final ValueChanged<int>? onNavigate;
@@ -489,23 +493,25 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
       key: const Key('security_center'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Semantics(
-          header: true,
-          child: Text(
-            SecurityCenterSection.title,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+        if (widget.showIntroduction) ...<Widget>[
+          Semantics(
+            header: true,
+            child: Text(
+              SecurityCenterSection.title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: DsSpacing.xs),
-        Text(
-          SecurityCenterSection.intro,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: palette.textSecondary,
+          const SizedBox(height: DsSpacing.xs),
+          Text(
+            SecurityCenterSection.intro,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+            ),
           ),
-        ),
-        const SizedBox(height: DsSpacing.lg),
+          const SizedBox(height: DsSpacing.lg),
+        ],
         _HealthCard(
           controller: health,
           report: report,

@@ -23,6 +23,7 @@ class PatternSetupScreen extends StatefulWidget {
     super.key,
     this.credentialManager,
     this.title = 'Set up pattern',
+    this.onboardingStyle = false,
   });
 
   /// Overrides the manager resolved from [AppScope] (tests/previews).
@@ -30,6 +31,9 @@ class PatternSetupScreen extends StatefulWidget {
 
   /// App-bar title (the change-pattern flow passes a different one).
   final String title;
+
+  /// Controls only the appearance of the initial onboarding flow.
+  final bool onboardingStyle;
 
   static const String enterTitle = 'Draw your new pattern';
   static const String confirmTitle = 'Confirm your pattern';
@@ -253,9 +257,17 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
         const SizedBox(height: DsSpacing.md),
         Center(
           child: shakeWrap(
-            SizedBox(
+            Container(
               width: PatternSetupScreen.gridSize,
               height: PatternSetupScreen.gridSize,
+              decoration: widget.onboardingStyle
+                  ? BoxDecoration(
+                      gradient: RadialGradient(colors: <Color>[
+                        palette.primary.withValues(alpha: 0.09),
+                        palette.primary.withValues(alpha: 0),
+                      ]),
+                    )
+                  : null,
               child: DsPatternGrid(
                 nodes: _nodes,
                 onNodeAdded: _onNodeAdded,
@@ -401,7 +413,9 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
         const SizedBox(height: DsSpacing.sm),
         Center(
           child: Text(
-            'Your pattern protects your apps from now on.',
+            widget.onboardingStyle
+                ? 'Next, finish setting up protection.'
+                : 'Your pattern protects your apps from now on.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,

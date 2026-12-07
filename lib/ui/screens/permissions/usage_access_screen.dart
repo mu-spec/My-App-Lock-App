@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'onboarding_permission_presentation.dart';
+
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../services/installed_apps_service.dart';
@@ -20,6 +22,7 @@ class UsageAccessScreen extends StatefulWidget {
     this.service,
     this.title = 'Usage access',
     this.returnToSetup = false,
+    this.onboardingStyle = false,
   });
 
   /// Overrides the service resolved from [AppScope] (tests/previews).
@@ -32,11 +35,14 @@ class UsageAccessScreen extends StatefulWidget {
   /// show the next step or help. Default false (unchanged behavior).
   final bool returnToSetup;
 
+  /// Visual treatment for the onboarding route; does not change behavior.
+  final bool onboardingStyle;
+
   static const String notGrantedTitle = 'Usage access is off';
   static const String notGrantedMessage =
-      'Usage access provides a recovery fallback by polling Android usage '
-      'history. It is slower than Accessibility and cannot guarantee that '
-      'the first protected frame is hidden.';
+      'Usage access checks Android usage history as a fallback. It is '
+      'slower than Accessibility and may not hide the first frame of a '
+      'protected app.';
   static const String openSettingsLabel = 'Open Settings';
 
   /// Granted-state secondary action: reopen the same system settings
@@ -170,21 +176,24 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
 
   @override
   Widget build(BuildContext context) {
+    final Widget content = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: switch (_state) {
+        _AccessState.checking => const Center(
+            key: ValueKey<String>('checking'),
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        _AccessState.granted => _buildGranted(),
+        _AccessState.notGranted => _buildNotGranted(),
+        _AccessState.unavailable => _buildUnavailable(),
+      },
+    );
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: switch (_state) {
-            _AccessState.checking => const Center(
-                key: ValueKey<String>('checking'),
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-            _AccessState.granted => _buildGranted(),
-            _AccessState.notGranted => _buildNotGranted(),
-            _AccessState.unavailable => _buildUnavailable(),
-          },
-        ),
+        child: widget.onboardingStyle
+            ? OnboardingPermissionFrame(child: content)
+            : content,
       ),
     );
   }
@@ -194,22 +203,28 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('granted'),
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: palette.success.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.success.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.check_rounded, color: palette.success)
+        else
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: palette.success.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.success.withValues(alpha: 0.4),
+                ),
               ),
+              child:
+                  Icon(Icons.check_rounded, size: 44, color: palette.success),
             ),
-            child: Icon(Icons.check_rounded, size: 44, color: palette.success),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -231,6 +246,7 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
         // The user can always return to the system Usage Access screen —
         // essential on OEM devices where the setting is hard to find.
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('usage_access_manage_settings'),
           label: UsageAccessScreen.manageSettingsLabel,
           variant: DsButtonVariant.secondary,
@@ -239,6 +255,7 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
         ),
         const SizedBox(height: DsSpacing.md),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           label: UsageAccessScreen.doneLabel,
           expand: true,
           onPressed: () => Navigator.of(context).pop(true),
@@ -252,22 +269,27 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('not_granted'),
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 32, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: palette.warning.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.warning.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.insights, color: palette.warning)
+        else
+          Center(
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: palette.warning.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.warning.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.insights, size: 40, color: palette.warning),
             ),
-            child: Icon(Icons.insights, size: 40, color: palette.warning),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -287,6 +309,7 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
         ),
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('usage_access_open_settings'),
           label: UsageAccessScreen.openSettingsLabel,
           expand: true,
@@ -311,22 +334,27 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('unavailable'),
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: palette.danger.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.danger.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.error_outline, color: palette.danger)
+        else
+          Center(
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: palette.danger.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.danger.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.error_outline, size: 40, color: palette.danger),
             ),
-            child: Icon(Icons.error_outline, size: 40, color: palette.danger),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -350,6 +378,7 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
         ),
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           label: UsageAccessScreen.retryLabel,
           expand: true,
           onPressed: _check,

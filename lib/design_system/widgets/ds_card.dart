@@ -19,6 +19,7 @@ class DsCard extends StatelessWidget {
     this.margin = EdgeInsets.zero,
     this.color,
     this.showBorder = true,
+    this.borderColor,
   });
 
   final String? title;
@@ -30,6 +31,9 @@ class DsCard extends StatelessWidget {
   final EdgeInsetsGeometry margin;
   final Color? color;
   final bool showBorder;
+
+  /// Optional border accent; defaults to the existing palette border.
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +47,8 @@ class DsCard extends StatelessWidget {
         color: color ?? palette.surface,
         borderRadius: radius,
         border: showBorder
-            ? Border.all(color: palette.border.withValues(alpha: 0.6))
+            ? Border.all(
+                color: borderColor ?? palette.border.withValues(alpha: 0.6))
             : null,
       ),
       child: Material(

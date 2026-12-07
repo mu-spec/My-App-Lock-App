@@ -87,7 +87,7 @@ void main() {
 
       expect(find.text(SettingsScreen.description), findsOneWidget);
       expect(find.text('Appearance & theme'), findsOneWidget);
-      expect(find.text('Notifications'), findsWidgets);
+      expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('About & support'), findsOneWidget);
       // Old placeholder feature list and postponed features are gone.
       expect(find.text('Appearance & theme options'), findsNothing);

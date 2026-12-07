@@ -8,6 +8,7 @@ import '../../../services/watcher_service.dart';
 import '../health/health_presentation.dart';
 import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
+import 'onboarding_visuals.dart';
 
 /// Outcome of the first Protection Health check (Phase 15 / M3).
 enum OnboardingCompletion {
@@ -318,21 +319,29 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
       padding: DsInsets.screen,
       children: <Widget>[
         const SizedBox(height: DsSpacing.xxl),
-        Center(child: Icon(icon, size: 72, color: color)),
+        Center(child: OnboardingStatusArtwork(icon: icon, color: color)),
         const SizedBox(height: DsSpacing.lg),
         Text(
           title,
           key: const Key('onboarding_health_title'),
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
         ),
         if (outcome == OnboardingCompletion.protectionActive) ...<Widget>[
           const SizedBox(height: DsSpacing.sm),
-          const Center(
-            child: DsStatusPill(
-              label: OnboardingHealthStep.activeLabel,
-              tone: DsTone.success,
-            ),
+          Center(
+            child: MediaQuery.textScalerOf(context).scale(14) >= 20
+                ? Text(OnboardingHealthStep.activeLabel,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.success, fontWeight: FontWeight.w700))
+                : const DsStatusPill(
+                    label: OnboardingHealthStep.activeLabel,
+                    tone: DsTone.success,
+                  ),
           ),
         ],
         const SizedBox(height: DsSpacing.sm),
@@ -378,6 +387,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         ],
         if (outcome == OnboardingCompletion.protectionActive)
           DsButton(
+            wrapLabel: true,
             label: OnboardingHealthStep.finishLabel,
             expand: true,
             onPressed: widget.onFinish,
@@ -385,6 +395,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         else ...<Widget>[
           if (outcome == OnboardingCompletion.setupIncomplete)
             DsButton(
+              wrapLabel: true,
               label: OnboardingHealthStep.reviewSetupLabel,
               expand: true,
               onPressed: controller.checking
@@ -393,6 +404,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
             ),
           if (outcome == OnboardingCompletion.unableToVerify)
             DsButton(
+              wrapLabel: true,
               label: OnboardingHealthStep.checkAgainLabel,
               expand: true,
               loading: controller.checking,
@@ -402,6 +414,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
             ),
           const SizedBox(height: DsSpacing.sm),
           DsButton(
+            wrapLabel: true,
             label: OnboardingHealthStep.finishAnywayLabel,
             variant: DsButtonVariant.ghost,
             expand: true,

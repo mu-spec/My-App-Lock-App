@@ -23,11 +23,13 @@ class DsSegmented<T> extends StatelessWidget {
     required this.segments,
     required this.selected,
     required this.onSelected,
+    this.style,
   });
 
   final List<DsSegment<T>> segments;
   final T selected;
   final ValueChanged<T> onSelected;
+  final ButtonStyle? style;
 
   @override
   Widget build(BuildContext context) {
@@ -43,13 +45,12 @@ class DsSegmented<T> extends StatelessWidget {
       ],
       selected: <T>{selected},
       onSelectionChanged: (Set<T> selection) => onSelected(selection.first),
-      style: ButtonStyle(
+      style: (style ?? const ButtonStyle()).merge(ButtonStyle(
         visualDensity: VisualDensity.compact,
         backgroundColor: WidgetStateProperty.resolveWith<Color?>(
-          (Set<WidgetState> states) =>
-              states.contains(WidgetState.selected)
-                  ? palette.primary.withValues(alpha: 0.16)
-                  : palette.surface,
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? palette.primary.withValues(alpha: 0.16)
+              : palette.surface,
         ),
         foregroundColor: WidgetStateProperty.resolveWith<Color?>(
           (Set<WidgetState> states) => states.contains(WidgetState.selected)
@@ -59,10 +60,13 @@ class DsSegmented<T> extends StatelessWidget {
         side: WidgetStatePropertyAll<BorderSide>(
           BorderSide(color: palette.border.withValues(alpha: 0.6)),
         ),
-        textStyle: WidgetStatePropertyAll<TextStyle>(
-          TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        textStyle: WidgetStatePropertyAll<TextStyle?>(
+          Theme.of(context).textTheme.labelMedium?.copyWith(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
         ),
-      ),
+      )),
     );
   }
 }
