@@ -1347,20 +1347,6 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
-      if (_isFiltered || _searchController.text.isNotEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: DsSpacing.lg),
-          child: Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              key: const Key('apps_reset_filters'),
-              onPressed: _selectionMode || _bulkBusy || _reviewBusy
-                  ? null
-                  : _showAll,
-              child: const Text('Reset all filters'),
-            ),
-          ),
-        ),
       if (_state == _LoadState.ready &&
           _extraFilter == _ExtraFilter.newApps &&
           _reviewAvailable &&
