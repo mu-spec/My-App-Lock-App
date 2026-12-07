@@ -123,10 +123,17 @@ Iterable<File> _dart(String dir) => Directory(dir)
     .whereType<File>()
     .where((File f) => f.path.endsWith('.dart'));
 
+final RegExp _s04Prohibited =
+    RegExp(r'\bawait\b|\.then\(|\bFuture\b|\bCompleter\b');
+
 String _body(String src, String signature) {
+  src = src.replaceAll('\r\n', '\n');
   final int i = src.indexOf(signature);
-  expect(i, greaterThanOrEqualTo(0), reason: signature);
+  expect(i, greaterThanOrEqualTo(0),
+      reason: 'Method signature not found: $signature');
   final int end = src.indexOf('\n  }\n', i);
+  expect(end, greaterThanOrEqualTo(0),
+      reason: 'Closing method boundary not found: $signature');
   return src.substring(i, end);
 }
 
@@ -422,6 +429,70 @@ void main() {
       }
     });
 
+    group('S-04 source helper regressions', () {
+      const String signature = 'void example() {';
+      const String lf = 'class Example {\n'
+          '  void example() {\n'
+          '    if (true) {\n'
+          '      act();\n'
+          '    }\n'
+          '    finish();\n'
+          '  }\n'
+          '  void next() {\n'
+          '    await other();\n'
+          '  }\n'
+          '}\n';
+
+      test('extracts the same full method for LF and CRLF', () {
+        const String expected = 'void example() {\n'
+            '    if (true) {\n'
+            '      act();\n'
+            '    }\n'
+            '    finish();';
+        for (final String src in <String>[lf, lf.replaceAll('\n', '\r\n')]) {
+          final String body = _body(src, signature);
+          expect(body, expected);
+          expect(_s04Prohibited.hasMatch(body), isFalse);
+        }
+      });
+
+      test('reports a missing signature and a missing closing boundary', () {
+        for (final String src in <String>[lf, lf.replaceAll('\n', '\r\n')]) {
+          expect(
+              () => _body(src, 'void missing() {'),
+              throwsA(predicate<Object>((Object error) => error
+                  .toString()
+                  .contains('Method signature not found: void missing() {'))));
+          final String unterminated = src.substring(0, src.indexOf('finish();') +
+              'finish();'.length);
+          expect(
+              () => _body(unterminated, signature),
+              throwsA(predicate<Object>((Object error) => error
+                  .toString()
+                  .contains('Closing method boundary not found: $signature'))));
+        }
+      });
+
+      test('detects every prohibited token inside LF and CRLF bodies', () {
+        for (final String prohibited in <String>[
+          'await work();',
+          'work.then(callback);',
+          'Future<void> work;',
+          'Completer<void> work;',
+        ]) {
+          final String mutated = lf.replaceFirst('    finish();',
+              '    finish();\n    $prohibited');
+          for (final String src in <String>[
+            mutated,
+            mutated.replaceAll('\n', '\r\n'),
+          ]) {
+            expect(_s04Prohibited.hasMatch(_body(src, signature)), isTrue,
+                reason: prohibited);
+          }
+        }
+      });
+    });
+
     test(
         'S-04 no await / then / Future / Completer in the notify path or the '
         "adapter's onIntruderOutcome", () {
@@ -429,13 +500,12 @@ void main() {
           _src('lib/security/intruder/intruder_defense_coordinator.dart');
       final String adapter =
           _src('lib/security/timeline/intruder_outcome_journal_adapter.dart');
-      final RegExp bad = RegExp(r'\bawait\b|\.then\(|\bFuture\b|\bCompleter\b');
       for (final String b in <String>[
         _body(coord, 'void _notify(IntruderOutcome o) {'),
         _body(coord, 'void _notifyCapture(IntruderOutcome o) {'),
         _body(adapter, 'void onIntruderOutcome(IntruderOutcome o) {'),
       ]) {
-        expect(bad.hasMatch(b), isFalse, reason: b);
+        expect(_s04Prohibited.hasMatch(b), isFalse, reason: b);
       }
     });
 
