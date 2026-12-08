@@ -13,11 +13,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../app/app_container.dart';
+import '../../../app/app_scope.dart';
 import '../../../data/models/protected_app.dart';
 import '../../../design_system/design_system.dart';
 import '../../../security/credentials/auth_type.dart';
 import '../../../security/notification_privacy/notification_privacy_controller.dart';
 import '../../../security/notification_privacy/notification_privacy_settings.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/premium_icon_tile.dart';
+import '../../widgets/secondary_screen_background.dart';
 import 'intruder_owner_verification.dart';
 
 const String notificationPrivacyRouteName = '/security/notification-privacy';
@@ -223,101 +227,185 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
   Widget build(BuildContext context) {
     final NotificationPrivacyView? v = _view;
     return Scaffold(
-      appBar: AppBar(title: const Text(NotificationPrivacyText.title)),
-      body: v == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(DsSpacing.lg),
-              children: <Widget>[
-                const Text(NotificationPrivacyText.intro),
-                const SizedBox(height: DsSpacing.sm),
-                const Text(NotificationPrivacyText.limits,
-                    key: Key('np_limits')),
-                const SizedBox(height: 8),
-                const Text(NotificationPrivacyText.profilesNote,
-                    key: Key('np_profiles_note')),
-                const SizedBox(height: DsSpacing.md),
-                if (v.status != null &&
-                    v.status!.accessGranted &&
-                    !v.status!.placeholdersAllowed &&
-                    v.apps.any((ProtectedApp a) =>
-                        v.settings.modeFor(a.packageName) !=
-                        NotificationPrivacyMode.off)) ...<Widget>[
-                  DsCard(
-                    key: const Key('np_placeholders_blocked'),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        const Text(NotificationPrivacyText.placeholdersBlocked),
-                        TextButton(
-                          key: const Key('np_allow_placeholders'),
-                          onPressed: _busy ? null : _openOwnSettings,
-                          child: const Text(
-                              NotificationPrivacyText.allowPlaceholders),
+      appBar: AppBar(
+          title: const Text(NotificationPrivacyText.title),
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF071222)
+              : null),
+      body: SecondaryScreenBackground(
+          child: v == null
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(
+                  padding: const EdgeInsets.all(DsSpacing.lg),
+                  children: <Widget>[
+                    Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          const PremiumIconTile(
+                              icon: Icons.notifications_off_outlined, size: 46),
+                          const SizedBox(width: DsSpacing.sm),
+                          Expanded(
+                              child: Text('How it works',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800))),
+                        ]),
+                    const SizedBox(height: DsSpacing.sm),
+                    const Text(NotificationPrivacyText.intro),
+                    const SizedBox(height: DsSpacing.md),
+                    DsCard(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF102C40)
+                            : Colors.white,
+                        borderColor:
+                            Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF315263)
+                                : const Color(0xFFD3E2E8),
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Semantics(
+                                  header: true,
+                                  child: Text('Android limitations',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w800))),
+                              const SizedBox(height: DsSpacing.xs),
+                              const Text(NotificationPrivacyText.limits,
+                                  key: Key('np_limits')),
+                              const SizedBox(height: DsSpacing.sm),
+                              const Text(NotificationPrivacyText.profilesNote,
+                                  key: Key('np_profiles_note')),
+                            ])),
+                    const SizedBox(height: DsSpacing.md),
+                    if (v.status != null &&
+                        v.status!.accessGranted &&
+                        !v.status!.placeholdersAllowed &&
+                        v.apps.any((ProtectedApp a) =>
+                            v.settings.modeFor(a.packageName) !=
+                            NotificationPrivacyMode.off)) ...<Widget>[
+                      DsCard(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF102C40)
+                            : Colors.white,
+                        borderColor:
+                            Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF315263)
+                                : const Color(0xFFD3E2E8),
+                        key: const Key('np_placeholders_blocked'),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            const Text(
+                                NotificationPrivacyText.placeholdersBlocked),
+                            TextButton(
+                              key: const Key('np_allow_placeholders'),
+                              onPressed: _busy ? null : _openOwnSettings,
+                              child: const Text(
+                                  NotificationPrivacyText.allowPlaceholders),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: DsSpacing.md),
-                ],
-                if (!v.writable) ...<Widget>[
-                  const Text(NotificationPrivacyText.unavailable,
-                      key: Key('np_unavailable')),
-                  const SizedBox(height: DsSpacing.md),
-                ],
-                DsCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      ListTile(
-                        key: const Key('np_access_status'),
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(NotificationPrivacyText.accessTitle),
-                        trailing: Text(v.status == null
-                            ? NotificationPrivacyText.accessUnknown
-                            : v.status!.accessGranted
-                                ? NotificationPrivacyText.accessGranted
-                                : NotificationPrivacyText.accessMissing),
                       ),
-                      if (v.status?.accessGranted != true) ...<Widget>[
-                        const Text(NotificationPrivacyText.accessHint),
-                        const SizedBox(height: DsSpacing.sm),
-                      ],
-                      TextButton(
-                        key: const Key('np_open_access'),
-                        onPressed: _busy ? null : _openAccess,
-                        child: const Text(NotificationPrivacyText.openAccess),
-                      ),
+                      const SizedBox(height: DsSpacing.md),
                     ],
-                  ),
-                ),
-                const SizedBox(height: DsSpacing.lg),
-                if (v.apps.isEmpty)
-                  const Text(NotificationPrivacyText.noApps,
-                      key: Key('np_no_apps'))
-                else
-                  DsCard(
-                    child: Column(
-                      children: <Widget>[
-                        for (final ProtectedApp app in v.apps)
-                          _AppRow(
-                            app: app,
-                            mode: v.settings.modeFor(app.packageName),
-                            raisedTo: v.status?.raisedNow[app.packageName],
-                            showAndroidLink: v.status?.accessGranted != true,
-                            onTap: !v.writable || _busy
-                                ? null
-                                : () => _choose(
-                                    app, v.settings.modeFor(app.packageName)),
-                            onAndroidSettings: _busy
-                                ? null
-                                : () => _openAndroidSettings(app.packageName),
+                    if (!v.writable) ...<Widget>[
+                      const Text(NotificationPrivacyText.unavailable,
+                          key: Key('np_unavailable')),
+                      const SizedBox(height: DsSpacing.md),
+                    ],
+                    Semantics(
+                        header: true,
+                        child: Text('Access',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800))),
+                    const SizedBox(height: DsSpacing.sm),
+                    DsCard(
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? const Color(0xFF102C40)
+                          : Colors.white,
+                      borderColor:
+                          Theme.of(context).brightness == Brightness.dark
+                              ? const Color(0xFF315263)
+                              : const Color(0xFFD3E2E8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          ListTile(
+                            key: const Key('np_access_status'),
+                            leading: const PremiumIconTile(
+                                icon: Icons.verified_user_outlined, size: 40),
+                            contentPadding: EdgeInsets.zero,
+                            title:
+                                const Text(NotificationPrivacyText.accessTitle),
+                            trailing: Text(v.status == null
+                                ? NotificationPrivacyText.accessUnknown
+                                : v.status!.accessGranted
+                                    ? NotificationPrivacyText.accessGranted
+                                    : NotificationPrivacyText.accessMissing),
                           ),
-                      ],
+                          if (v.status?.accessGranted != true) ...<Widget>[
+                            const Text(NotificationPrivacyText.accessHint),
+                            const SizedBox(height: DsSpacing.sm),
+                          ],
+                          TextButton(
+                            key: const Key('np_open_access'),
+                            onPressed: _busy ? null : _openAccess,
+                            child:
+                                const Text(NotificationPrivacyText.openAccess),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-              ],
-            ),
+                    const SizedBox(height: DsSpacing.lg),
+                    Semantics(
+                        header: true,
+                        child: Text('Protected apps',
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800))),
+                    const SizedBox(height: DsSpacing.sm),
+                    if (v.apps.isEmpty)
+                      const Text(NotificationPrivacyText.noApps,
+                          key: Key('np_no_apps'))
+                    else
+                      DsCard(
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF102C40)
+                            : Colors.white,
+                        borderColor:
+                            Theme.of(context).brightness == Brightness.dark
+                                ? const Color(0xFF315263)
+                                : const Color(0xFFD3E2E8),
+                        child: Column(
+                          children: <Widget>[
+                            for (final ProtectedApp app in v.apps)
+                              _AppRow(
+                                app: app,
+                                mode: v.settings.modeFor(app.packageName),
+                                raisedTo: v.status?.raisedNow[app.packageName],
+                                showAndroidLink:
+                                    v.status?.accessGranted != true,
+                                onTap: !v.writable || _busy
+                                    ? null
+                                    : () => _choose(app,
+                                        v.settings.modeFor(app.packageName)),
+                                onAndroidSettings: _busy
+                                    ? null
+                                    : () =>
+                                        _openAndroidSettings(app.packageName),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                )),
     );
   }
 }
@@ -348,7 +436,17 @@ class _AppRow extends StatelessWidget {
           ListTile(
             key: Key('np_app_${app.packageName}'),
             contentPadding: EdgeInsets.zero,
-            title: Text(app.label),
+            leading: AppScope.read(context) != null
+                ? AppIcon(
+                    packageName: app.packageName,
+                    repository: AppScope.read(context)!.installedApps,
+                    size: 40)
+                : const PremiumIconTile(icon: Icons.apps_rounded, size: 40),
+            title: Text(app.label,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w800)),
             subtitle: Text(
               raisedTo != null && raisedTo!.rank > mode.rank
                   ? NotificationPrivacyText.raisedBy(mode, raisedTo!)

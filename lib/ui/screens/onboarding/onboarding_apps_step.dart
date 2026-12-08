@@ -7,6 +7,7 @@ import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
 import '../../../utilities/result.dart';
 import '../../widgets/app_icon.dart';
+import 'onboarding_visuals.dart';
 
 /// An installed app suggested for protection.
 class OnboardingAppSuggestion {
@@ -210,8 +211,10 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
         ];
       case _LoadState.error:
         body = <Widget>[
-          Text(OnboardingAppsStep.loadFailedText,
-              style: theme.textTheme.bodyMedium),
+          _AppsStateNotice(
+              icon: Icons.cloud_off_rounded,
+              title: 'Apps unavailable',
+              message: OnboardingAppsStep.loadFailedText),
           const SizedBox(height: DsSpacing.lg),
           DsButton(
             label: OnboardingAppsStep.retryLabel,
@@ -235,9 +238,25 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
         final String? message = _message;
         body = <Widget>[
           if (_suggestions.isEmpty)
-            Text(OnboardingAppsStep.noneFoundText,
-                style: theme.textTheme.bodyMedium)
-          else
+            _AppsStateNotice(
+                icon: Icons.apps_rounded,
+                title: 'No suggestions found',
+                message: OnboardingAppsStep.noneFoundText)
+          else ...<Widget>[
+            Padding(
+                padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                child: Row(children: <Widget>[
+                  Expanded(
+                      child: Semantics(
+                          header: true,
+                          child: Text('Suggested apps',
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800)))),
+                  Text('$count selected',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                          color: palette.textSecondary,
+                          fontWeight: FontWeight.w700)),
+                ])),
             for (final OnboardingAppSuggestion s in _suggestions)
               _SuggestionTile(
                 suggestion: s,
@@ -246,6 +265,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                 enabled: !_busy,
                 onTap: () => _toggle(s.app.packageName),
               ),
+          ],
           if (message != null) ...<Widget>[
             const SizedBox(height: DsSpacing.md),
             Text(message, style: TextStyle(color: palette.danger)),
@@ -293,11 +313,15 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3,
               )),
-          const SizedBox(height: DsSpacing.sm),
-          Text(OnboardingAppsStep.subtitle,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: palette.textSecondary,
-              )),
+          if (_state == _LoadState.loading ||
+              (_state == _LoadState.ready &&
+                  _suggestions.isNotEmpty)) ...<Widget>[
+            const SizedBox(height: DsSpacing.sm),
+            Text(OnboardingAppsStep.subtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: palette.textSecondary,
+                )),
+          ],
           const SizedBox(height: DsSpacing.xl),
           ...body,
           if (!stickyActions && actions.isNotEmpty) ...<Widget>[
@@ -359,6 +383,7 @@ class _SuggestionTile extends StatelessWidget {
         child: DsCard(
           key: Key('onboarding_app_$pkg'),
           color: selected ? const Color(0xFF0D3C43) : const Color(0xFF102B3D),
+          borderColor: selected ? palette.primary : const Color(0xFF315263),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           onTap: protected || !enabled ? null : onTap,
           child: Row(
@@ -408,6 +433,41 @@ class _SuggestionTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Explains empty or unreadable catalog states without implying protection.
+class _AppsStateNotice extends StatelessWidget {
+  const _AppsStateNotice(
+      {required this.icon, required this.title, required this.message});
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final palette = context.dsColors;
+    return DsCard(
+      color: const Color(0xFF102B3D),
+      borderColor: const Color(0xFF315263),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(children: <Widget>[
+              OnboardingIcon(icon: icon, size: 44),
+              const SizedBox(width: DsSpacing.sm),
+              Expanded(
+                  child: Text(title,
+                      style: theme.textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800))),
+            ]),
+            const SizedBox(height: DsSpacing.sm),
+            Text(message,
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: palette.textSecondary)),
+          ]),
     );
   }
 }

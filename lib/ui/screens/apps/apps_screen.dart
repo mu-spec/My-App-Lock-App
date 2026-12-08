@@ -7,6 +7,7 @@ import '../../../data/models/protected_app.dart';
 import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
 import '../../widgets/app_icon.dart';
+import '../../widgets/premium_icon_tile.dart';
 import 'security_level_sheet.dart';
 import 'unprotect_gate.dart';
 
@@ -1913,19 +1914,14 @@ class _MessageCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: palette.textSecondary.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 30, color: palette.textSecondary),
-              ),
+              PremiumIconTile(icon: icon, size: 64),
               const SizedBox(height: DsSpacing.lg),
               Text(
                 title,
-                style: Theme.of(context).textTheme.titleMedium,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: DsSpacing.xs),

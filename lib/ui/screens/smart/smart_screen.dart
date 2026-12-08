@@ -345,12 +345,23 @@ class _SmartScreenState extends State<SmartScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                SmartRuleText.emptyTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              const SizedBox(height: DsSpacing.xs),
-              const Text(SmartRuleText.emptyBody),
+              Row(children: <Widget>[
+                const PremiumIconTile(
+                    icon: Icons.auto_awesome_rounded, size: 46),
+                const SizedBox(width: DsSpacing.sm),
+                Expanded(
+                    child: Text(SmartRuleText.emptyTitle,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800))),
+              ]),
+              const SizedBox(height: DsSpacing.sm),
+              Text(SmartRuleText.emptyBody,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: context.dsColors.textSecondary)),
             ],
           ),
         ),

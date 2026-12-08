@@ -28,6 +28,7 @@ import '../../../security/timeline/security_timeline.dart';
 import '../../../security/timeline/security_timeline_grouping.dart';
 import '../../../services/screen_state_service.dart';
 import '../../../utilities/result.dart';
+import '../../widgets/secondary_screen_background.dart';
 import 'intruder_evidence_screen.dart';
 import 'intruder_owner_verification.dart';
 import 'security_timeline_screen.dart';
@@ -268,8 +269,12 @@ class _SecurityTimelineDetailScreenState
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text(SecurityTimelineDetailText.title)),
-      body: body,
+      appBar: AppBar(
+          title: const Text(SecurityTimelineDetailText.title),
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF071222)
+              : null),
+      body: SecondaryScreenBackground(child: body),
     );
   }
 

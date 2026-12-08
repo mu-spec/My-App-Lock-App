@@ -8,6 +8,8 @@ import '../../../design_system/design_system.dart';
 import '../../../protection/health/protection_health_engine.dart';
 import '../../../services/watcher_service.dart';
 import '../../../utilities/result.dart';
+import '../../widgets/premium_icon_tile.dart';
+import '../../widgets/secondary_screen_background.dart';
 import 'health_presentation.dart';
 import 'health_resume_trigger.dart';
 import 'protection_health_controller.dart';
@@ -267,8 +269,13 @@ class _ProtectionHealthScreenState extends State<ProtectionHealthScreen> {
     final bool canCheck = (controller?.available ?? false) && !_busy;
 
     return Scaffold(
-      appBar: AppBar(title: const Text(ProtectionHealthScreen.title)),
-      body: SafeArea(
+      appBar: AppBar(
+          title: const Text(ProtectionHealthScreen.title),
+          backgroundColor: theme.brightness == Brightness.dark
+              ? const Color(0xFF071222)
+              : null),
+      body: SecondaryScreenBackground(
+          child: SafeArea(
         child: ListView(
           key: const Key('health_details_list'),
           padding: DsInsets.screen,
@@ -349,7 +356,7 @@ class _ProtectionHealthScreenState extends State<ProtectionHealthScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 
@@ -382,17 +389,40 @@ class _IssueCard extends StatelessWidget {
         key: ValueKey<String>(
           'health_issue_${issue.code.id}_${issue.component.id}',
         ),
+        color: theme.brightness == Brightness.dark
+            ? const Color(0xFF102C40)
+            : Colors.white,
+        borderColor: theme.brightness == Brightness.dark
+            ? const Color(0xFF315263)
+            : const Color(0xFFD3E2E8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            DsStatusPill(label: view.categoryLabel, tone: view.tone),
+            Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  PremiumIconTile(
+                      icon: issue.severity == HealthIssueSeverity.advisory
+                          ? Icons.info_outline_rounded
+                          : Icons.warning_amber_rounded,
+                      size: 42,
+                      accent: issue.severity == HealthIssueSeverity.advisory
+                          ? palette.primary
+                          : palette.warning),
+                  const SizedBox(width: DsSpacing.sm),
+                  Expanded(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                        Text(view.title,
+                            style: theme.textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w800)),
+                        const SizedBox(height: DsSpacing.xs),
+                        DsStatusPill(
+                            label: view.categoryLabel, tone: view.tone),
+                      ])),
+                ]),
             const SizedBox(height: DsSpacing.sm),
-            Text(
-              view.title,
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
             const SizedBox(height: DsSpacing.xs),
             Text(
               view.explanation,

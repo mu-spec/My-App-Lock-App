@@ -364,13 +364,39 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         ],
         if (issues.isNotEmpty) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
+          Semantics(
+              header: true,
+              child: Text('What needs attention',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800))),
+          const SizedBox(height: DsSpacing.sm),
           for (final HealthIssue issue in issues)
             Padding(
               padding: const EdgeInsets.only(bottom: DsSpacing.sm),
               child: DsCard(
                 key: Key('onboarding_health_issue_${issue.code.id}'),
-                title: HealthPresentation.issue(issue).title,
-                subtitle: HealthPresentation.issue(issue).explanation,
+                color: const Color(0xFF102B3D),
+                borderColor: const Color(0xFF315263),
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      OnboardingIcon(
+                          icon: Icons.info_outline_rounded, size: 40),
+                      const SizedBox(width: DsSpacing.sm),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                            Text(HealthPresentation.issue(issue).title,
+                                style: theme.textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800)),
+                            const SizedBox(height: DsSpacing.xs),
+                            Text(HealthPresentation.issue(issue).explanation,
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: palette.textSecondary)),
+                          ])),
+                    ]),
               ),
             ),
         ],
