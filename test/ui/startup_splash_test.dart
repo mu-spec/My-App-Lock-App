@@ -24,6 +24,10 @@ void main() {
     }));
     await tester.pump(const Duration(seconds: 5));
     expect(find.byKey(const Key('splash_title')), findsOneWidget);
+    expect(find.text('Your Privacy. Protected.'), findsOneWidget);
+    final Image logo = tester.widget<Image>(find.byType(Image));
+    expect((logo.image as ExactAssetImage).assetName,
+        'assets/branding/launcher_foreground.png');
     expect(find.byKey(const Key('splash_loading')), findsOneWidget);
     expect(
         tester

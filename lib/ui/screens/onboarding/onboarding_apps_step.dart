@@ -7,7 +7,10 @@ import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
 import '../../../utilities/result.dart';
 import '../../widgets/app_icon.dart';
-import 'onboarding_visuals.dart';
+import 'onboarding_premium_components.dart';
+import 'onboarding_permission_artwork.dart';
+import 'group_one_artwork.dart';
+import 'classic_slate.dart';
 
 /// An installed app suggested for protection.
 class OnboardingAppSuggestion {
@@ -55,13 +58,11 @@ class OnboardingAppsStep extends StatefulWidget {
 
   static const String title = 'Protect your private apps';
   static const String subtitle =
-      'Tap apps to select them, then choose Protect. You can also skip for now.';
-  static const String noneFoundText =
-      'No commonly sensitive apps were found. You can protect any app later '
-      'in the Apps tab.';
+      'Select apps and tap Protect, or skip for now.';
+  static const String noneFoundText = 'Protect apps later in the Apps tab.';
   static const String loadFailedText =
-      "Couldn't load your apps. Nothing was protected. You can choose apps "
-      'later in the Apps tab.';
+      "Couldn't load apps or check existing protection. No apps were added; "
+      'choose apps later in the Apps tab.';
   static const String retryLabel = 'Try again';
   static const String skipLabel = 'Skip';
   static const String continueLabel = 'Continue';
@@ -207,24 +208,29 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
       case _LoadState.loading:
         body = const <Widget>[
           SizedBox(height: DsSpacing.xl),
+          Center(child: PermissionSetupArtwork(kind: PermissionArtKind.apps)),
+          SizedBox(height: DsSpacing.md),
           Center(child: CircularProgressIndicator()),
+          SizedBox(height: DsSpacing.md),
+          Center(child: Text('Finding suggested apps…')),
         ];
       case _LoadState.error:
         body = <Widget>[
           _AppsStateNotice(
-              icon: Icons.cloud_off_rounded,
+              icon: Icons.search_off_rounded,
               title: 'Apps unavailable',
               message: OnboardingAppsStep.loadFailedText),
           const SizedBox(height: DsSpacing.lg),
           DsButton(
             label: OnboardingAppsStep.retryLabel,
-            variant: DsButtonVariant.outline,
+            variant: DsButtonVariant.primary,
             expand: true,
             onPressed: _load,
           ),
           const SizedBox(height: DsSpacing.sm),
           DsButton(
             label: OnboardingAppsStep.continueLabel,
+            variant: DsButtonVariant.ghost,
             expand: true,
             onPressed: widget.onDone,
           ),
@@ -252,10 +258,9 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                           child: Text('Suggested apps',
                               style: theme.textTheme.titleMedium
                                   ?.copyWith(fontWeight: FontWeight.w800)))),
-                  Text('$count selected',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                          color: palette.textSecondary,
-                          fontWeight: FontWeight.w700)),
+                  Flexible(
+                    child: OnboardingStateBadge(label: '$count selected'),
+                  ),
                 ])),
             for (final OnboardingAppSuggestion s in _suggestions)
               _SuggestionTile(
@@ -268,7 +273,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
           ],
           if (message != null) ...<Widget>[
             const SizedBox(height: DsSpacing.md),
-            Text(message, style: TextStyle(color: palette.danger)),
+            Text(message, style: TextStyle(color: palette.textPrimary)),
           ],
         ];
         actions = <Widget>[
@@ -308,7 +313,12 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
         key: const ValueKey<String>('onboarding_apps'),
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: <Widget>[
+          const Center(
+              child: PermissionSetupArtwork(
+                  kind: PermissionArtKind.apps, width: 122, height: 90)),
+          const SizedBox(height: DsSpacing.sm),
           Text(OnboardingAppsStep.title,
+              textAlign: TextAlign.center,
               style: theme.textTheme.headlineSmall?.copyWith(
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3,
@@ -318,6 +328,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                   _suggestions.isNotEmpty)) ...<Widget>[
             const SizedBox(height: DsSpacing.sm),
             Text(OnboardingAppsStep.subtitle,
+                textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: palette.textSecondary,
                 )),
@@ -337,9 +348,16 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
           decoration: BoxDecoration(
-            color: palette.background,
+            color: ClassicSlate.card.withValues(alpha: .90),
             border: Border(
-                top: BorderSide(color: palette.border.withValues(alpha: 0.45))),
+                top: BorderSide(color: palette.border.withValues(alpha: 0.35))),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: palette.primary.withValues(alpha: .05),
+                blurRadius: 18,
+                offset: const Offset(0, -4),
+              ),
+            ],
           ),
           child: Column(mainAxisSize: MainAxisSize.min, children: actions),
         ),
@@ -380,56 +398,83 @@ class _SuggestionTile extends StatelessWidget {
       child: Semantics(
         checked: selected || protected,
         enabled: enabled && !protected,
-        child: DsCard(
-          key: Key('onboarding_app_$pkg'),
-          color: selected ? const Color(0xFF0D3C43) : const Color(0xFF102B3D),
-          borderColor: selected ? palette.primary : const Color(0xFF315263),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          onTap: protected || !enabled ? null : onTap,
-          child: Row(
-            children: <Widget>[
-              if (repository != null)
-                AppIcon(packageName: pkg, repository: repository, size: 42)
-              else
-                Icon(Icons.apps_rounded, color: palette.primary, size: 32),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(suggestion.app.label,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            )),
-                    const SizedBox(height: 2),
-                    Text(category,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: palette.textSecondary,
-                            )),
-                    if (protected && largeText) ...<Widget>[
-                      const SizedBox(height: 4),
-                      Text(OnboardingAppsStep.alreadyProtectedLabel,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(DsRadii.lg),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: palette.primary.withValues(alpha: selected ? .10 : .035),
+                blurRadius: selected ? 12 : 8,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: DsCard(
+            key: Key('onboarding_app_$pkg'),
+            color: selected
+                ? palette.surfaceElevated
+                : protected
+                    ? ClassicSlate.background
+                    : palette.surface,
+            borderColor: selected
+                ? palette.primary
+                : palette.border.withValues(alpha: .45),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+            onTap: protected || !enabled ? null : onTap,
+            child: Row(
+              children: <Widget>[
+                if (repository != null)
+                  AppIcon(
+                      packageName: pkg,
+                      repository: repository,
+                      size: 52,
+                      fallbackIcon: Icons.grid_view_rounded)
+                else
+                  Icon(Icons.apps_rounded, color: palette.primary, size: 32),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(suggestion.app.label,
                           style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: palette.success,
+                              Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w700,
                                   )),
+                      const SizedBox(height: 2),
+                      Text(category,
+                          style:
+                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                                    color: palette.textSecondary,
+                                  )),
+                      if (protected && largeText) ...<Widget>[
+                        const SizedBox(height: 4),
+                        Text(OnboardingAppsStep.alreadyProtectedLabel,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: palette.success,
+                                      fontWeight: FontWeight.w700,
+                                    )),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (!protected || !largeText) const SizedBox(width: 8),
-              if (protected && !largeText)
-                const DsStatusPill(
-                  label: OnboardingAppsStep.alreadyProtectedLabel,
-                  tone: DsTone.success,
-                )
-              else if (!protected)
-                Icon(
-                  selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: selected ? palette.primary : palette.textSecondary,
-                ),
-            ],
+                if (!protected || !largeText) const SizedBox(width: 8),
+                if (protected && !largeText)
+                  const OnboardingStateBadge(
+                    label: OnboardingAppsStep.alreadyProtectedLabel,
+                    enabled: true,
+                  )
+                else if (!protected)
+                  Icon(
+                    selected
+                        ? Icons.check_circle_rounded
+                        : Icons.circle_outlined,
+                    size: 26,
+                    color: selected ? palette.primary : palette.textSecondary,
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -449,25 +494,21 @@ class _AppsStateNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.dsColors;
-    return DsCard(
-      color: const Color(0xFF102B3D),
-      borderColor: const Color(0xFF315263),
-      child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(children: <Widget>[
-              OnboardingIcon(icon: icon, size: 44),
-              const SizedBox(width: DsSpacing.sm),
-              Expanded(
-                  child: Text(title,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800))),
-            ]),
-            const SizedBox(height: DsSpacing.sm),
-            Text(message,
-                style: theme.textTheme.bodyMedium
-                    ?.copyWith(color: palette.textSecondary)),
-          ]),
-    );
+    return Column(children: <Widget>[
+      if (icon == Icons.search_off_rounded)
+        const PinResultArtwork(success: false)
+      else
+        const PermissionSetupArtwork(kind: PermissionArtKind.apps),
+      const SizedBox(height: DsSpacing.md),
+      Text(title,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -.3)),
+      const SizedBox(height: DsSpacing.sm),
+      Text(message,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium
+              ?.copyWith(color: palette.textSecondary, height: 1.4)),
+    ]);
   }
 }

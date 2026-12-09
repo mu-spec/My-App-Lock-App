@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_permission_presentation.dart';
+import 'onboarding_permission_hero.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
@@ -49,6 +50,12 @@ class OverlaySetupScreen extends StatefulWidget {
   static const String disclosureNever =
       'The shield has no credential input and is removed when the '
       'authentication screen is ready.';
+  static const String onboardingDisclosureBody =
+      'An opaque shield immediately covers protected apps while the PIN, '
+      'pattern or biometric screen opens.';
+  static const String onboardingDisclosureNever =
+      'The shield accepts no credentials and disappears when the '
+      'authentication screen is ready.';
   static const String notUsedElsewhere = 'Used only for the lock screen.';
   static const String openSettingsLabel = 'Open Settings';
 
@@ -75,6 +82,9 @@ class OverlaySetupScreen extends StatefulWidget {
       "Android didn't open the Display over other apps settings. Open "
       "your phone's Settings app, search for \"Display over other apps\", "
       'allow Smart App Lock, then come back.';
+
+  static const String onboardingLaunchFailedMessage =
+      "Open your phone's Settings, search for \"Display over other apps\", allow Smart App Lock, then return.";
 
   @override
   State<OverlaySetupScreen> createState() => _OverlaySetupScreenState();
@@ -277,10 +287,11 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
           EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 32, 24, 24),
       children: <Widget>[
         if (widget.onboardingStyle)
-          OnboardingPermissionStatusHeader(
+          OnboardingPermissionHero(
             icon: Icons.layers_rounded,
-            color: palette.warning,
-            title: OverlaySetupScreen.notGrantedTitle,
+            title: 'Draw Over Apps',
+            status: OverlaySetupScreen.notGrantedTitle,
+            statusColor: palette.warning,
           )
         else ...<Widget>[
           Center(
@@ -307,8 +318,8 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         ],
         const SizedBox(height: DsSpacing.lg),
         // -- The disclosure card: the exact reason, and the exact non-uses.
-        DsCard(
-          color: widget.onboardingStyle ? const Color(0xFF102B3D) : null,
+        OnboardingDisclosurePanel(
+          onboardingStyle: widget.onboardingStyle,
           title: widget.onboardingStyle
               ? null
               : OverlaySetupScreen.disclosureTitle,
@@ -318,27 +329,27 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
               if (widget.onboardingStyle) ...<Widget>[
                 const OnboardingDisclosureHeading(
                   icon: Icons.shield_outlined,
-                  title: OverlaySetupScreen.disclosureTitle,
+                  title: 'How the shield works',
                 ),
                 const SizedBox(height: DsSpacing.md),
               ],
               Text(
-                OverlaySetupScreen.disclosureBody,
-                style: widget.onboardingStyle
-                    ? theme.textTheme.bodyLarge
-                    : theme.textTheme.bodyMedium,
+                widget.onboardingStyle
+                    ? OverlaySetupScreen.onboardingDisclosureBody
+                    : OverlaySetupScreen.disclosureBody,
+                style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: DsSpacing.sm),
-              Text(
-                OverlaySetupScreen.disclosureNever,
-                style: (widget.onboardingStyle
-                        ? theme.textTheme.bodyLarge
-                        : theme.textTheme.bodyMedium)
-                    ?.copyWith(
-                        color: widget.onboardingStyle
-                            ? palette.textPrimary
-                            : palette.textSecondary),
-              ),
+              if (widget.onboardingStyle)
+                OnboardingDisclosureInset(
+                  child: Text(OverlaySetupScreen.onboardingDisclosureNever,
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: palette.textPrimary, height: 1.4)),
+                )
+              else
+                Text(OverlaySetupScreen.disclosureNever,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: palette.textSecondary)),
               const SizedBox(height: DsSpacing.md),
               Container(
                 width: double.infinity,
@@ -393,7 +404,10 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
       children: <Widget>[
         if (widget.onboardingStyle)
           OnboardingPermissionArtwork(
-              icon: Icons.error_outline, color: palette.danger)
+              icon: _launchFailed
+                  ? Icons.warning_amber_rounded
+                  : Icons.error_outline,
+              color: palette.danger)
         else
           Center(
             child: Container(
@@ -410,26 +424,33 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
             ),
           ),
         const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: Text(
-            _launchFailed
+        if (widget.onboardingStyle)
+          OnboardingStatusSummary(
+            title: _launchFailed
                 ? OverlaySetupScreen.launchFailedTitle
                 : OverlaySetupScreen.unavailableTitle,
-            style: theme.textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: DsSpacing.sm),
-        Center(
-          child: Text(
-            _launchFailed
-                ? OverlaySetupScreen.launchFailedMessage
-                : OverlaySetupScreen.unavailableMessage,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: palette.textSecondary,
-            ),
-          ),
-        ),
+            message: _launchFailed
+                ? OverlaySetupScreen.onboardingLaunchFailedMessage
+                : 'Try again to check the permission.',
+          )
+        else ...<Widget>[
+          Center(
+              child: Text(
+                  _launchFailed
+                      ? OverlaySetupScreen.launchFailedTitle
+                      : OverlaySetupScreen.unavailableTitle,
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.headlineSmall)),
+          const SizedBox(height: DsSpacing.sm),
+          Center(
+              child: Text(
+                  _launchFailed
+                      ? OverlaySetupScreen.launchFailedMessage
+                      : OverlaySetupScreen.unavailableMessage,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: palette.textSecondary))),
+        ],
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
           wrapLabel: widget.onboardingStyle,

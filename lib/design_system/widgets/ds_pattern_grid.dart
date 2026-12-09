@@ -21,6 +21,7 @@ class DsPatternGrid extends StatelessWidget {
     this.error = false,
     this.nodeRadius = 17,
     this.showFeedback = true,
+    this.premiumStyle = false,
   });
 
   /// Current selected node sequence (values 1-9).
@@ -45,6 +46,9 @@ class DsPatternGrid extends StatelessWidget {
   /// When false, only the node rings are shown — the drawing itself stays
   /// invisible (anti-shoulder-surfing), while gestures work identically.
   final bool showFeedback;
+
+  /// Optional presentation only; node hit geometry and privacy stay unchanged.
+  final bool premiumStyle;
 
   /// Grid geometry: nodes sit at 10% padding with two equal gaps.
   static Offset nodeCenter(int node, Size size) {
@@ -84,9 +88,12 @@ class DsPatternGrid extends StatelessWidget {
     final Color color = error ? palette.danger : palette.primary;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onPanDown: enabled ? (DragDownDetails d) => _handle(context, d.localPosition) : null,
-      onPanUpdate:
-          enabled ? (DragUpdateDetails d) => _handle(context, d.localPosition) : null,
+      onPanDown: enabled
+          ? (DragDownDetails d) => _handle(context, d.localPosition)
+          : null,
+      onPanUpdate: enabled
+          ? (DragUpdateDetails d) => _handle(context, d.localPosition)
+          : null,
       onPanEnd: enabled ? (DragEndDetails _) => onDragEnd?.call() : null,
       child: CustomPaint(
         size: Size.infinite,
@@ -95,6 +102,9 @@ class DsPatternGrid extends StatelessWidget {
           color: color,
           nodeRadius: nodeRadius,
           showFeedback: showFeedback,
+          premiumStyle: premiumStyle,
+          surfaceColor: palette.surface,
+          lineWidth: premiumStyle ? 3.5 : 3,
         ),
       ),
     );
@@ -110,12 +120,16 @@ class PatternGridPainter extends CustomPainter {
     required this.nodeRadius,
     this.lineWidth = 3,
     this.showFeedback = true,
+    this.premiumStyle = false,
+    this.surfaceColor = Colors.white,
   });
 
   final List<int> nodes;
   final Color color;
   final double nodeRadius;
   final double lineWidth;
+  final bool premiumStyle;
+  final Color surfaceColor;
 
   /// See [DsPatternGrid.showFeedback].
   final bool showFeedback;
@@ -153,10 +167,23 @@ class PatternGridPainter extends CustomPainter {
 
     for (int node = 1; node <= 9; node++) {
       final Offset c = DsPatternGrid.nodeCenter(node, size);
-      canvas.drawCircle(c, nodeRadius, halo);
-      canvas.drawCircle(c, nodeRadius, ring);
-      if (showFeedback && nodes.contains(node)) {
-        canvas.drawCircle(c, nodeRadius * 0.45, core);
+      if (premiumStyle) {
+        final bool selected = showFeedback && nodes.contains(node);
+        if (selected) {
+          canvas.drawCircle(c, nodeRadius + 4, halo);
+        }
+        canvas.drawCircle(
+            c, nodeRadius, Paint()..color = selected ? color : surfaceColor);
+        canvas.drawCircle(c, nodeRadius, ring);
+        if (selected) {
+          canvas.drawCircle(c, nodeRadius * .25, Paint()..color = surfaceColor);
+        }
+      } else {
+        canvas.drawCircle(c, nodeRadius, halo);
+        canvas.drawCircle(c, nodeRadius, ring);
+        if (showFeedback && nodes.contains(node)) {
+          canvas.drawCircle(c, nodeRadius * 0.45, core);
+        }
       }
     }
   }
@@ -167,5 +194,7 @@ class PatternGridPainter extends CustomPainter {
       oldDelegate.color != color ||
       oldDelegate.nodeRadius != nodeRadius ||
       oldDelegate.lineWidth != lineWidth ||
-      oldDelegate.showFeedback != showFeedback;
+      oldDelegate.showFeedback != showFeedback ||
+      oldDelegate.premiumStyle != premiumStyle ||
+      oldDelegate.surfaceColor != surfaceColor;
 }

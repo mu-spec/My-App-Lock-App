@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_permission_presentation.dart';
+import 'onboarding_permission_hero.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
@@ -43,6 +44,11 @@ class UsageAccessScreen extends StatefulWidget {
       'Usage access checks Android usage history as a fallback. It is '
       'slower than Accessibility and may not hide the first frame of a '
       'protected app.';
+  static const String onboardingNotGrantedMessage =
+      'A backup using Android usage history. It is slower than Accessibility '
+      'and may not hide the first frame of a protected app.';
+  static const String onboardingSettingsNote =
+      'In Android settings, allow Smart App Lock, then return.';
   static const String openSettingsLabel = 'Open Settings';
 
   /// Granted-state secondary action: reopen the same system settings
@@ -68,6 +74,9 @@ class UsageAccessScreen extends StatefulWidget {
       "Android didn't open its Usage access settings. Open your phone's "
       'Settings app, search for "Usage access", allow Smart App Lock, then '
       'come back.';
+
+  static const String onboardingLaunchFailedMessage =
+      "Open your phone's Settings, search for \"Usage access\", allow Smart App Lock, then return.";
 
   @override
   State<UsageAccessScreen> createState() => _UsageAccessScreenState();
@@ -232,6 +241,13 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
             style: theme.textTheme.headlineSmall,
           ),
         ),
+        if (widget.onboardingStyle) ...<Widget>[
+          const SizedBox(height: DsSpacing.sm),
+          Center(
+              child: Text('Recommended',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                      color: palette.primary, fontWeight: FontWeight.w700))),
+        ],
         const SizedBox(height: DsSpacing.sm),
         Center(
           child: Text(
@@ -273,9 +289,14 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
           EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 32, 24, 24),
       children: <Widget>[
         if (widget.onboardingStyle)
-          OnboardingPermissionArtwork(
-              icon: Icons.insights, color: palette.warning)
-        else
+          OnboardingPermissionHero(
+            icon: Icons.insights_rounded,
+            title: 'Usage Access',
+            status: UsageAccessScreen.notGrantedTitle,
+            statusColor: palette.textSecondary,
+            recommended: true,
+          )
+        else ...<Widget>[
           Center(
             child: Container(
               width: 88,
@@ -283,30 +304,43 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
               decoration: BoxDecoration(
                 color: palette.warning.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: palette.warning.withValues(alpha: 0.4),
-                ),
+                border:
+                    Border.all(color: palette.warning.withValues(alpha: 0.4)),
               ),
               child: Icon(Icons.insights, size: 40, color: palette.warning),
             ),
           ),
-        const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: Text(
-            UsageAccessScreen.notGrantedTitle,
-            style: theme.textTheme.headlineSmall,
-          ),
-        ),
+          const SizedBox(height: DsSpacing.xl),
+          Center(
+              child: Text(UsageAccessScreen.notGrantedTitle,
+                  style: theme.textTheme.headlineSmall)),
+        ],
         const SizedBox(height: DsSpacing.sm),
-        Center(
-          child: Text(
-            UsageAccessScreen.notGrantedMessage,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: palette.textSecondary,
+        if (widget.onboardingStyle)
+          OnboardingDisclosureInset(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const OnboardingDisclosureHeading(
+                    icon: Icons.schedule_rounded,
+                    title: 'How the backup works'),
+                const SizedBox(height: DsSpacing.sm),
+                Text(UsageAccessScreen.onboardingNotGrantedMessage,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: palette.textPrimary, height: 1.4)),
+              ],
+            ),
+          )
+        else
+          Center(
+            child: Text(
+              UsageAccessScreen.notGrantedMessage,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: palette.textSecondary,
+              ),
             ),
           ),
-        ),
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
           wrapLabel: widget.onboardingStyle,
@@ -318,7 +352,9 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
         const SizedBox(height: DsSpacing.lg),
         Center(
           child: Text(
-            UsageAccessScreen.settingsNote,
+            widget.onboardingStyle
+                ? UsageAccessScreen.onboardingSettingsNote
+                : UsageAccessScreen.settingsNote,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: palette.textSecondary,
@@ -339,7 +375,10 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
       children: <Widget>[
         if (widget.onboardingStyle)
           OnboardingPermissionArtwork(
-              icon: Icons.error_outline, color: palette.danger)
+              icon: _launchFailed
+                  ? Icons.warning_amber_rounded
+                  : Icons.error_outline,
+              color: palette.danger)
         else
           Center(
             child: Container(
@@ -356,26 +395,33 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
             ),
           ),
         const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: Text(
-            _launchFailed
+        if (widget.onboardingStyle)
+          OnboardingStatusSummary(
+            title: _launchFailed
                 ? UsageAccessScreen.launchFailedTitle
                 : UsageAccessScreen.unavailableTitle,
-            style: theme.textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: DsSpacing.sm),
-        Center(
-          child: Text(
-            _launchFailed
-                ? UsageAccessScreen.launchFailedMessage
-                : UsageAccessScreen.unavailableMessage,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: palette.textSecondary,
-            ),
-          ),
-        ),
+            message: _launchFailed
+                ? UsageAccessScreen.onboardingLaunchFailedMessage
+                : 'Try again to check the permission.',
+          )
+        else ...<Widget>[
+          Center(
+              child: Text(
+                  _launchFailed
+                      ? UsageAccessScreen.launchFailedTitle
+                      : UsageAccessScreen.unavailableTitle,
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.headlineSmall)),
+          const SizedBox(height: DsSpacing.sm),
+          Center(
+              child: Text(
+                  _launchFailed
+                      ? UsageAccessScreen.launchFailedMessage
+                      : UsageAccessScreen.unavailableMessage,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: palette.textSecondary))),
+        ],
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
           wrapLabel: widget.onboardingStyle,

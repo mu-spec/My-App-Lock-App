@@ -16,11 +16,16 @@ class AppIcon extends StatefulWidget {
     required this.packageName,
     required this.repository,
     this.size = 40,
+    this.fallbackIcon,
   });
 
   final String packageName;
   final InstalledAppsRepository repository;
   final double size;
+
+  /// Optional neutral placeholder when Android cannot provide icon bytes.
+  /// Other screens retain their existing default when this is omitted.
+  final IconData? fallbackIcon;
 
   @override
   State<AppIcon> createState() => _AppIconState();
@@ -72,7 +77,9 @@ class _AppIconState extends State<AppIcon> {
       child: bytes != null
           ? Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true)
           : Icon(
-              _loading ? Icons.hourglass_empty : Icons.android,
+              _loading
+                  ? Icons.hourglass_empty
+                  : (widget.fallbackIcon ?? Icons.android),
               size: widget.size * 0.55,
               color: palette.textSecondary,
             ),

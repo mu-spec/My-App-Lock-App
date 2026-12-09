@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../onboarding/onboarding_visuals.dart';
+import '../onboarding/group_one_artwork.dart';
+import '../onboarding/classic_slate_background.dart';
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../security/credentials/credential_manager.dart';
@@ -257,12 +260,14 @@ class _PinSetupScreenState extends State<PinSetupScreen>
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: Theme.of(context).brightness == Brightness.dark
-                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+            gradient: widget.onboardingStyle
+                ? ClassicSlateBackground.pinGradient
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: Theme.of(context).brightness == Brightness.dark
+                        ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                        : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
         child: SafeArea(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
@@ -282,6 +287,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
   // -- steps ---------------------------------------------------------------
 
   Widget _buildChooseLength() {
+    if (widget.onboardingStyle) return _buildOnboardingLength();
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return ListView(
@@ -321,6 +327,9 @@ class _PinSetupScreenState extends State<PinSetupScreen>
   }
 
   Widget _buildEntry({required bool confirming}) {
+    if (widget.onboardingStyle) {
+      return _buildOnboardingEntry(confirming: confirming);
+    }
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final int length = _length!;
@@ -401,6 +410,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
 
   /// Phase 2C: dedicated mismatch state — nothing was saved.
   Widget _buildMismatch() {
+    if (widget.onboardingStyle) return _buildOnboardingResult(success: false);
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final int length = _length!;
@@ -409,18 +419,24 @@ class _PinSetupScreenState extends State<PinSetupScreen>
       padding: DsInsets.screen,
       children: <Widget>[
         const SizedBox(height: DsSpacing.lg),
-        Center(
-          child: Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: palette.danger.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(color: palette.danger.withValues(alpha: 0.4)),
+        if (widget.onboardingStyle)
+          Center(
+              child: OnboardingStatusArtwork(
+                  icon: Icons.sync_problem_rounded, color: palette.danger))
+        else
+          Center(
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: palette.danger.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border:
+                    Border.all(color: palette.danger.withValues(alpha: 0.4)),
+              ),
+              child: Icon(Icons.sync_problem, size: 36, color: palette.danger),
             ),
-            child: Icon(Icons.sync_problem, size: 36, color: palette.danger),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -460,26 +476,33 @@ class _PinSetupScreenState extends State<PinSetupScreen>
   }
 
   Widget _buildSuccess() {
+    if (widget.onboardingStyle) return _buildOnboardingResult(success: true);
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('success'),
       padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: palette.success.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.success.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          Center(
+              child: OnboardingStatusArtwork(
+                  icon: Icons.check_rounded, color: palette.success))
+        else
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: palette.success.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.success.withValues(alpha: 0.4),
+                ),
               ),
+              child:
+                  Icon(Icons.check_rounded, size: 44, color: palette.success),
             ),
-            child: Icon(Icons.check_rounded, size: 44, color: palette.success),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -507,6 +530,342 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         ),
       ],
     );
+  }
+
+  // These first-run layouts reuse the same state, callbacks and enrollment path.
+  Widget _buildOnboardingLength() {
+    final text = Theme.of(context).textTheme;
+    final palette = context.dsColors;
+    return ListView(
+      key: const ValueKey<String>('choose_length'),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      children: <Widget>[
+        Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const SizedBox(height: 34),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        color: palette.primary,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: GroupOneIcon(
+                        glyph: GroupOneGlyph.pin,
+                        color: palette.onPrimary,
+                        size: 36,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Text(PinSetupScreen.chooseLengthTitle,
+                          style: text.headlineSmall?.copyWith(
+                            fontSize: 30,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -.4,
+                          )),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text('Pick a PIN length for your protected apps.',
+                    style: text.bodyMedium?.copyWith(
+                        color: palette.textSecondary,
+                        fontSize: 16,
+                        height: 1.4)),
+                const SizedBox(height: 32),
+                _OnboardingLengthOption(
+                    length: 4,
+                    subtitle: 'Quick to enter',
+                    onTap: () => _chooseLength(4)),
+                const SizedBox(height: 14),
+                _OnboardingLengthOption(
+                    length: 6,
+                    subtitle: 'More combinations',
+                    onTap: () => _chooseLength(6)),
+              ]),
+        )),
+      ],
+    );
+  }
+
+  Widget _buildOnboardingEntry({required bool confirming}) {
+    final text = Theme.of(context).textTheme;
+    final palette = context.dsColors;
+    final int length = _length!;
+    return ListView(
+      key: ValueKey<String>(confirming ? 'confirm' : 'enter'),
+      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+      children: <Widget>[
+        Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _PinStage(confirming: confirming),
+                const SizedBox(height: 26),
+                Text(
+                    confirming
+                        ? PinSetupScreen.confirmPinTitle
+                        : PinSetupScreen.enterPinTitle,
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.4)),
+                const SizedBox(height: 8),
+                Text(
+                    confirming
+                        ? 'Enter the same $length-digit PIN again'
+                        : '$length-digit PIN',
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(
+                        color: palette.textSecondary,
+                        fontSize: 16,
+                        height: 1.4)),
+                if (_error != null) ...<Widget>[
+                  const SizedBox(height: 16),
+                  _ErrorBanner(message: _error!)
+                ],
+                const SizedBox(height: 28),
+                Center(
+                    child: shakeWrap(DsPinDots(
+                        filled: _entered.length,
+                        total: length,
+                        dotSize: 20,
+                        dotSpacing: 19))),
+                const SizedBox(height: 26),
+                Center(
+                    child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 310),
+                  child: DsPinPad(
+                      onDigit: _onDigit,
+                      onDelete: _onDelete,
+                      onDeleteAll: _onDeleteAll,
+                      enabled: !_saving,
+                      showKeyBackground: true),
+                )),
+                if (_saving) ...<Widget>[
+                  const SizedBox(height: 16),
+                  const Center(
+                      child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.5))),
+                ],
+                const SizedBox(height: 16),
+                Center(
+                    child: DsButton(
+                        label: 'Change PIN length',
+                        wrapLabel: true,
+                        variant: DsButtonVariant.ghost,
+                        size: DsButtonSize.small,
+                        onPressed: _saving ? null : _goBackToLengthChoice)),
+              ]),
+        )),
+      ],
+    );
+  }
+
+  Widget _buildOnboardingResult({required bool success}) {
+    final text = Theme.of(context).textTheme;
+    final palette = context.dsColors;
+    return ListView(
+      key: ValueKey<String>(success ? 'success' : 'mismatch'),
+      padding: const EdgeInsets.fromLTRB(24, 30, 24, 32),
+      children: <Widget>[
+        Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                    child: ClassicSlateAmbientGlow(
+                        child: PinResultArtwork(success: success))),
+                const SizedBox(height: 24),
+                Text(
+                    success
+                        ? PinSetupScreen.successTitle
+                        : PinSetupScreen.mismatchTitle,
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.4)),
+                const SizedBox(height: 12),
+                Text(
+                    success
+                        ? 'Next, finish setting up protection.'
+                        : PinSetupScreen.mismatchMessage,
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(
+                        color: palette.textSecondary,
+                        fontSize: 16,
+                        height: 1.4)),
+                if (!success) ...<Widget>[
+                  const SizedBox(height: 22),
+                  Center(
+                      child: shakeWrap(DsPinDots(
+                          filled: 0,
+                          total: _length!,
+                          error: true,
+                          dotSize: 18,
+                          dotSpacing: 16))),
+                ],
+                const SizedBox(height: 32),
+                if (success)
+                  DsButton(
+                      label: 'Done',
+                      expand: true,
+                      wrapLabel: true,
+                      onPressed: () => Navigator.of(context).pop(true))
+                else ...<Widget>[
+                  DsButton(
+                      label: PinSetupScreen.reconfirmLabel,
+                      expand: true,
+                      wrapLabel: true,
+                      onPressed: _reconfirm),
+                  const SizedBox(height: 12),
+                  DsButton(
+                      label: PinSetupScreen.startOverLabel,
+                      variant: DsButtonVariant.outline,
+                      expand: true,
+                      wrapLabel: true,
+                      onPressed: _startOver),
+                ],
+              ]),
+        )),
+      ],
+    );
+  }
+}
+
+/// A direct choice, not a pre-selected credential. Tapping still advances immediately.
+class _OnboardingLengthOption extends StatelessWidget {
+  const _OnboardingLengthOption(
+      {required this.length, required this.subtitle, required this.onTap});
+  final int length;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.dsColors;
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: palette.border.withValues(alpha: .42)),
+          boxShadow: [
+            BoxShadow(
+                color: palette.textPrimary.withValues(alpha: .045),
+                blurRadius: 14,
+                offset: const Offset(0, 5))
+          ],
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            child: Row(children: <Widget>[
+              Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                      color: palette.surfaceElevated,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                          color: palette.border.withValues(alpha: .25))),
+                  child: GroupOneIcon(
+                      glyph: length == 4
+                          ? GroupOneGlyph.pinFour
+                          : GroupOneGlyph.pinSix,
+                      size: 36,
+                      color: palette.primary)),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                    Text('$length-digit PIN',
+                        style: text.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(subtitle,
+                        style: text.bodyMedium
+                            ?.copyWith(color: palette.textSecondary)),
+                  ])),
+              const SizedBox(width: 8),
+              Icon(Icons.arrow_forward_rounded,
+                  size: 22, color: palette.primary),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PinStage extends StatelessWidget {
+  const _PinStage({required this.confirming});
+  final bool confirming;
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.dsColors;
+    final text = Theme.of(context).textTheme.labelMedium;
+    return Column(children: <Widget>[
+      Row(children: <Widget>[
+        Expanded(
+            child: Text('1  CREATE',
+                key: const Key('pin_stage_create_label'),
+                style: text?.copyWith(
+                    color: !confirming
+                        ? palette.primary
+                        : palette.primary.withValues(alpha: .78),
+                    fontWeight: FontWeight.w800))),
+        Text('2  CONFIRM',
+            key: const Key('pin_stage_confirm_label'),
+            style: text?.copyWith(
+                color: confirming
+                    ? palette.primary
+                    : palette.primary.withValues(alpha: .78),
+                fontWeight: FontWeight.w800)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: <Widget>[
+        Expanded(
+            child: Container(
+                height: 5,
+                decoration: BoxDecoration(
+                    color: !confirming
+                        ? palette.primary
+                        : palette.primary.withValues(alpha: .48),
+                    borderRadius: BorderRadius.circular(4)))),
+        const SizedBox(width: 6),
+        Expanded(
+            child: Container(
+                height: 5,
+                decoration: BoxDecoration(
+                    color: confirming
+                        ? palette.primary
+                        : palette.primary.withValues(alpha: .48),
+                    borderRadius: BorderRadius.circular(4)))),
+      ]),
+    ]);
   }
 }
 

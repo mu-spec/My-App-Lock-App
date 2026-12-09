@@ -104,14 +104,28 @@ void main() {
     expect(
         Theme.of(tester.element(find.byType(AccessibilitySetupScreen)))
             .brightness,
-        Brightness.dark);
+        Brightness.light);
+    expect(
+        Theme.of(tester.element(find.byType(AccessibilitySetupScreen)))
+            .colorScheme
+            .primary,
+        const Color(0xFF475569));
     expect(find.text('SETUP  3 OF 5  ·  PERMISSIONS'), findsOneWidget);
+    expect(find.text('Accessibility Access'), findsOneWidget);
+    expect(find.text(AccessibilitySetupScreen.notEnabledTitle), findsOneWidget);
+    await _scrollTo(tester, find.text('Why we need this'));
+    expect(find.text('Why we need this'), findsOneWidget);
+    await _scrollTo(tester, find.text('Your privacy'));
+    expect(find.text('Your privacy'), findsOneWidget);
     expect(service.requestServiceEnableCalls, 0);
-    await _scrollTo(tester, find.text(AccessibilitySetupScreen.disclosureBody));
-    expect(find.text(AccessibilitySetupScreen.disclosureBody), findsOneWidget);
     await _scrollTo(
-        tester, find.text(AccessibilitySetupScreen.disclosureNever));
-    expect(find.text(AccessibilitySetupScreen.disclosureNever), findsOneWidget);
+        tester, find.text(AccessibilitySetupScreen.onboardingDisclosureBody));
+    expect(find.text(AccessibilitySetupScreen.onboardingDisclosureBody),
+        findsOneWidget);
+    await _scrollTo(tester,
+        find.text(AccessibilitySetupScreen.onboardingDisclosurePrivacy));
+    expect(find.text(AccessibilitySetupScreen.onboardingDisclosurePrivacy),
+        findsOneWidget);
     await _scrollTo(
         tester, find.text(AccessibilitySetupScreen.consentQuestion));
     expect(find.text(AccessibilitySetupScreen.consentQuestion), findsOneWidget);
@@ -134,10 +148,16 @@ void main() {
     final c = AppContainer.inMemory();
     final service = c.overlay as StaticOverlayLockService;
     await _open(tester, c, RouteNames.overlaySetup);
-    await _scrollTo(tester, find.text(OverlaySetupScreen.disclosureBody));
-    expect(find.text(OverlaySetupScreen.disclosureBody), findsOneWidget);
-    await _scrollTo(tester, find.text(OverlaySetupScreen.disclosureNever));
-    expect(find.text(OverlaySetupScreen.disclosureNever), findsOneWidget);
+    expect(find.text('Draw Over Apps'), findsOneWidget);
+    expect(find.text(OverlaySetupScreen.notGrantedTitle), findsOneWidget);
+    await _scrollTo(
+        tester, find.text(OverlaySetupScreen.onboardingDisclosureBody));
+    expect(
+        find.text(OverlaySetupScreen.onboardingDisclosureBody), findsOneWidget);
+    await _scrollTo(
+        tester, find.text(OverlaySetupScreen.onboardingDisclosureNever));
+    expect(find.text(OverlaySetupScreen.onboardingDisclosureNever),
+        findsOneWidget);
     expect(service.requestCalls, 0);
     await _scrollTo(tester, find.byKey(const Key('overlay_open_settings')));
     await tester.tap(find.byKey(const Key('overlay_open_settings')));
@@ -153,8 +173,13 @@ void main() {
     final c = AppContainer.inMemory(usageAccessGranted: false);
     final service = c.installedAppsService as StaticInstalledAppsService;
     await _open(tester, c, RouteNames.usageAccess);
-    await _scrollTo(tester, find.text(UsageAccessScreen.notGrantedMessage));
-    expect(find.text(UsageAccessScreen.notGrantedMessage), findsOneWidget);
+    expect(find.text('Usage Access'), findsOneWidget);
+    expect(find.text('Recommended'), findsOneWidget);
+    expect(find.text(UsageAccessScreen.notGrantedTitle), findsOneWidget);
+    await _scrollTo(
+        tester, find.text(UsageAccessScreen.onboardingNotGrantedMessage));
+    expect(find.text(UsageAccessScreen.onboardingNotGrantedMessage),
+        findsOneWidget);
     expect(service.requestUsageAccessCalls, 0);
     await _scrollTo(
         tester, find.byKey(const Key('usage_access_open_settings')));

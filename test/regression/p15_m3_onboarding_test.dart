@@ -37,6 +37,7 @@ import 'package:smart_app_lock/security/storage/secret_store.dart';
 import 'package:smart_app_lock/services/biometric_service.dart';
 import 'package:smart_app_lock/services/impl/static_overlay_lock_service.dart';
 import 'package:smart_app_lock/services/impl/static_watcher_service.dart';
+import 'package:smart_app_lock/ui/screens/health/health_presentation.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_apps_step.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_decision.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_health_step.dart';
@@ -498,6 +499,49 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('W1b scope summary stays visible and full details expand at 2x',
+        (WidgetTester tester) async {
+      final AppContainer c = (await tester.runAsync(healthyContainer))!;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpStep(tester, c);
+      tester.view.physicalSize = const Size(320, 480);
+      await tester.pumpAndSettle();
+      expectOutcome(OnboardingCompletion.protectionActive);
+      final scrollable = find.descendant(
+          of: find.byKey(
+              const ValueKey<String>('onboarding_health_protectionActive')),
+          matching: find.byType(Scrollable));
+      await tester.scrollUntilVisible(
+          find.text(OnboardingHealthStep.activeScopeSummary), 100,
+          scrollable: scrollable);
+      expect(
+          find.text(OnboardingHealthStep.activeScopeSummary), findsOneWidget);
+      expect(find.text(HealthPresentation.secureScope), findsNothing);
+      final toggle = find.byKey(const Key('onboarding_check_details_toggle'));
+      await tester.scrollUntilVisible(toggle, 100, scrollable: scrollable);
+      await tapFinder(tester, toggle);
+      await tester.scrollUntilVisible(
+          find.text(HealthPresentation.secureScope), 100,
+          scrollable: scrollable);
+      expect(find.text(HealthPresentation.secureScope), findsOneWidget);
+      await tester.scrollUntilVisible(
+          find.text(OnboardingHealthStep.activeScopeSummary), -100,
+          scrollable: scrollable);
+      expect(
+          find.text(OnboardingHealthStep.activeScopeSummary), findsOneWidget);
+      await tester.scrollUntilVisible(toggle, 100, scrollable: scrollable);
+      await tapFinder(tester, toggle);
+      expect(find.text(HealthPresentation.secureScope), findsNothing);
+      await tester.scrollUntilVisible(
+          find.text(OnboardingHealthStep.finishLabel), 100,
+          scrollable: scrollable);
+      await tapText(tester, OnboardingHealthStep.finishLabel);
+      expect(finished, 1);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets(
         'W2 no protected app: Setup Incomplete with the issue and a way '
         'back to setup', (WidgetTester tester) async {
@@ -516,8 +560,22 @@ void main() {
                 .startsWith('onboarding_health_issue_')),
         findsWidgets,
       );
+      final issue = find
+          .byWidgetPredicate((Widget w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>)
+                  .value
+                  .startsWith('onboarding_health_issue_'))
+          .first;
+      expect(
+          tester
+              .getTopLeft(find.text(OnboardingHealthStep.reviewSetupLabel))
+              .dy,
+          lessThan(tester.getTopLeft(issue).dy));
+      await tapFinder(tester, issue);
+      expect(reviewed, 1, reason: 'the issue provides a direct repair action');
       await tapText(tester, OnboardingHealthStep.reviewSetupLabel);
-      expect(reviewed, 1);
+      expect(reviewed, 2);
       await tapText(tester, OnboardingHealthStep.finishAnywayLabel);
       expect(finished, 1, reason: 'the outcome never gates leaving');
       await tester.pumpWidget(const SizedBox());
@@ -544,6 +602,9 @@ void main() {
       await tester.pumpAndSettle();
       expectOutcome(OnboardingCompletion.unableToVerify);
       expect(title(OnboardingHealthStep.unableTitle), findsOneWidget);
+      expect(
+          tester.getTopLeft(find.text(OnboardingHealthStep.checkAgainLabel)).dy,
+          lessThan(tester.getTopLeft(find.text('What needs attention')).dy));
       expect(find.textContaining('bridge down'), findsNothing);
 
       final int calls = watcherOf(c).getHealthCalls;

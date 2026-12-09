@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/app.dart' show ExternalRouteGuard;
+import '../onboarding/classic_slate.dart';
+import '../onboarding/classic_slate_background.dart';
 
 /// Displays startup artwork only while the real initialization is pending.
 /// It never constructs the protected app before its dependencies are ready.
@@ -73,197 +75,155 @@ class SplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: SystemUiOverlayStyle.dark,
         child: Scaffold(
-          backgroundColor: const Color(0xFF031322),
-          body: Container(
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(-.1, -.34),
-                radius: 1.05,
-                colors: <Color>[
-                  Color(0xFF073A45),
-                  Color(0xFF051D30),
-                  Color(0xFF02101F),
-                ],
+          backgroundColor: const Color(0xFFF8FAFC),
+          body: Stack(children: <Widget>[
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration:
+                    BoxDecoration(gradient: ClassicSlateBackground.gradient),
               ),
             ),
-            child: SafeArea(
-              child: LayoutBuilder(builder: (context, constraints) {
-                return SingleChildScrollView(
-                  child: ConstrainedBox(
-                    constraints:
-                        BoxConstraints(minHeight: constraints.maxHeight),
-                    child: IntrinsicHeight(
-                      child: Column(
-                        children: <Widget>[
-                          const Spacer(flex: 3),
-                          const _SplashEmblem(),
-                          const SizedBox(height: 24),
-                          Text('Smart\nApp Lock',
-                              key: const Key('splash_title'),
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .displaySmall
-                                  ?.copyWith(
-                                    color: Colors.white,
-                                    fontSize: 38,
-                                    height: 1.04,
-                                    letterSpacing: -.8,
-                                    fontWeight: FontWeight.w900,
-                                  )),
-                          const SizedBox(height: 18),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 24),
-                            child: Text(
-                                'Lock your apps.\nProtect your privacy.',
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyLarge
-                                    ?.copyWith(
-                                      color: const Color(0xFFCEDDEB),
-                                      height: 1.4,
-                                    )),
-                          ),
-                          const Spacer(flex: 2),
-                          const _Horizon(),
-                          const SizedBox(height: 26),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 70),
-                            child: Semantics(
-                              label: 'Starting Smart App Lock',
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(20),
-                                child: const LinearProgressIndicator(
-                                  key: Key('splash_loading'),
-                                  minHeight: 7,
-                                  backgroundColor: Color(0xFF12464D),
-                                  color: Color(0xFF00E1CD),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 48),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          ),
+            const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: 120,
+                child: ExcludeSemantics(
+                    child: CustomPaint(painter: _SlateWaves()))),
+            SafeArea(
+                child: LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                          child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  minHeight: constraints.maxHeight),
+                              child: IntrinsicHeight(
+                                  child: Column(children: <Widget>[
+                                const Spacer(flex: 3),
+                                const ClassicSlateAmbientGlow(
+                                    child: _SplashEmblem()),
+                                const SizedBox(height: 18),
+                                Text('Smart\nApp Lock',
+                                    key: const Key('splash_title'),
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displaySmall
+                                        ?.copyWith(
+                                            color: const Color(0xFF0F172A),
+                                            fontSize: 38,
+                                            height: 1.04,
+                                            letterSpacing: -.8,
+                                            fontWeight: FontWeight.w900)),
+                                const SizedBox(height: 18),
+                                Text('Your Privacy. Protected.',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyLarge
+                                        ?.copyWith(
+                                            color: const Color(0xFF475569))),
+                                const Spacer(flex: 2),
+                                Padding(
+                                    padding:
+                                        EdgeInsets.symmetric(horizontal: 80),
+                                    child: Semantics(
+                                        label: 'Starting Smart App Lock',
+                                        child: LinearProgressIndicator(
+                                            value:
+                                                MediaQuery.disableAnimationsOf(
+                                                        context)
+                                                    ? .5
+                                                    : null,
+                                            key: const Key('splash_loading'),
+                                            minHeight: 4,
+                                            backgroundColor:
+                                                const Color(0xFFF1F5F9),
+                                            color: const Color(0xFF475569)))),
+                                const SizedBox(height: 110),
+                              ]))),
+                        ))),
+          ]),
         ),
       );
 }
 
 class _SplashEmblem extends StatelessWidget {
   const _SplashEmblem();
-
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-        child: Container(
-          width: 178,
-          height: 178,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: <Color>[
-              const Color(0xFF00F2D7).withValues(alpha: .26),
-              const Color(0xFF00BDB7).withValues(alpha: .08),
-              Colors.transparent,
-            ]),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                  color: const Color(0xFF00D9C4).withValues(alpha: .18),
-                  blurRadius: 65,
-                  spreadRadius: 10),
-            ],
-          ),
-          child: CustomPaint(
-            painter: _ShieldPainter(),
-            child: const Center(
-                child: Icon(Icons.lock_rounded,
-                    color: Colors.white,
-                    size: 61,
-                    shadows: <Shadow>[
-                  Shadow(color: Color(0xAA8CFFF4), blurRadius: 18)
-                ])),
-          ),
-        ),
-      );
+          child: SizedBox(
+        width: 150,
+        height: 150,
+        child: Stack(alignment: Alignment.center, children: <Widget>[
+          const Positioned.fill(child: CustomPaint(painter: _ShieldPainter())),
+          // The lock is the actual Android launcher foreground, not a substitute icon.
+          Image.asset('assets/branding/launcher_foreground.png',
+              width: 230,
+              height: 230,
+              fit: BoxFit.none,
+              alignment: Alignment.center,
+              scale: 1.8),
+        ]),
+      ));
 }
 
 class _ShieldPainter extends CustomPainter {
+  const _ShieldPainter();
   @override
   void paint(Canvas canvas, Size size) {
     final path = Path()
-      ..moveTo(size.width * .5, size.height * .09)
-      ..lineTo(size.width * .84, size.height * .24)
-      ..quadraticBezierTo(size.width * .88, size.height * .26, size.width * .87,
-          size.height * .33)
-      ..cubicTo(size.width * .86, size.height * .66, size.width * .71,
-          size.height * .82, size.width * .5, size.height * .91)
-      ..cubicTo(size.width * .29, size.height * .82, size.width * .14,
-          size.height * .66, size.width * .13, size.height * .33)
-      ..quadraticBezierTo(size.width * .12, size.height * .26, size.width * .16,
-          size.height * .24)
+      ..moveTo(size.width * .5, size.height * .08)
+      ..lineTo(size.width * .85, size.height * .23)
+      ..cubicTo(size.width * .86, size.height * .61, size.width * .72,
+          size.height * .81, size.width * .5, size.height * .92)
+      ..cubicTo(size.width * .28, size.height * .81, size.width * .14,
+          size.height * .61, size.width * .15, size.height * .23)
       ..close();
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 10
-      ..strokeJoin = StrokeJoin.round
-      ..shader = const LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: <Color>[
-          Color(0xFF91FFF2),
-          Color(0xFF00EBD1),
-          Color(0xFF00AFA9)
-        ],
-      ).createShader(Offset.zero & size);
-    canvas.drawPath(path, paint);
+    canvas.drawPath(
+        path,
+        Paint()
+          ..shader = const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[Color(0xFF64748B), Color(0xFF475569)])
+              .createShader(Offset.zero & size));
+    canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3
+          ..color = const Color(0xFF94A3B8));
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _Horizon extends StatelessWidget {
-  const _Horizon();
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: SizedBox(
-          height: 75,
-          width: double.infinity,
-          child: CustomPaint(painter: _HorizonPainter()),
-        ),
-      );
-}
-
-class _HorizonPainter extends CustomPainter {
+class _SlateWaves extends CustomPainter {
+  const _SlateWaves();
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height)
-      ..quadraticBezierTo(
-          size.width * .5, -size.height * .5, size.width, size.height);
-    final glow = Paint()
-      ..color = const Color(0xFF00EBD1).withValues(alpha: .35)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 6
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 15);
-    canvas.drawPath(path, glow);
-    final line = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..shader = const LinearGradient(colors: <Color>[
-        Colors.transparent,
-        Color(0xFF00EBD1),
-        Colors.transparent,
-      ]).createShader(Offset.zero & size);
-    canvas.drawPath(path, line);
+    for (final (double offset, Color color) in <(double, Color)>[
+      (.32, ClassicSlate.surface.withValues(alpha: .8)),
+      (.55, ClassicSlate.accent.withValues(alpha: .35)),
+      (.75, ClassicSlate.accent.withValues(alpha: .55))
+    ]) {
+      final path = Path()
+        ..moveTo(0, size.height * offset)
+        ..cubicTo(
+            size.width * .28,
+            size.height * (offset - .25),
+            size.width * .55,
+            size.height * (offset + .52),
+            size.width,
+            size.height * (offset - .05))
+        ..lineTo(size.width, size.height)
+        ..lineTo(0, size.height)
+        ..close();
+      canvas.drawPath(path, Paint()..color = color);
+    }
   }
 
   @override
@@ -275,25 +235,26 @@ class _StartupError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: const Color(0xFF031322),
+        backgroundColor: const Color(0xFFF8FAFC),
         body: SafeArea(
           child: Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
                 const Icon(Icons.error_outline_rounded,
-                    color: Color(0xFFFFC568), size: 48),
+                    color: Color(0xFFF59E0B), size: 48),
                 const SizedBox(height: 20),
                 Text('Unable to start',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        color: Colors.white, fontWeight: FontWeight.w800)),
+                        color: const Color(0xFF0F172A),
+                        fontWeight: FontWeight.w800)),
                 const SizedBox(height: 10),
                 Text('Please close and reopen the app.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
                         .textTheme
                         .bodyLarge
-                        ?.copyWith(color: const Color(0xFFCEDDEB))),
+                        ?.copyWith(color: const Color(0xFF64748B))),
               ]),
             ),
           ),

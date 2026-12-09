@@ -8,7 +8,9 @@ import '../../../services/watcher_service.dart';
 import '../health/health_presentation.dart';
 import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
+import 'classic_slate_background.dart';
 import 'onboarding_visuals.dart';
+import 'onboarding_premium_components.dart';
 
 /// Outcome of the first Protection Health check (Phase 15 / M3).
 enum OnboardingCompletion {
@@ -147,23 +149,21 @@ class OnboardingHealthStep extends StatefulWidget {
   static const String activeTitle = "You're Protected";
   static const String activeLabel = 'Protection Active';
   static const String activeMessage =
-      'Android confirmed that every protection check passed. Protected apps '
-      'will ask for your PIN, pattern or biometrics.';
+      'Checks passed. Protected apps ask for your PIN, pattern or biometrics.';
+  static const String activeScopeSummary =
+      'Based on the last check; not a guarantee. Some phone controls cannot be checked.';
   static const String incompleteTitle = 'Setup Incomplete';
   static const String incompleteMessage =
-      'Some required permissions or setup steps are missing, so protected '
-      'apps may not lock yet.';
+      'Required setup is missing. Protected apps may not lock yet.';
   static const String notificationsOnlyMessage =
-      'Notifications are off for Smart App Lock. App locking does not depend '
-      'on them, but the protection status notification stays hidden, so you '
-      'may not notice if protection stops. Review setup to allow them.';
+      'Notifications are off. App locking still works, but the protection '
+      'status is hidden and you may miss a failure. Review setup to allow notifications.';
   static const String openSettingsFailedMessage =
       "Couldn't open Android settings. Please try again.";
   static const String unableTitle = 'Unable to Verify';
   static const String unableMessage =
-      "Smart App Lock couldn't confirm that protection is working. This "
-      'does not mean it is working. Check again, or open Protection Health '
-      'from the Home tab later.';
+      "We couldn't confirm protection. Do not assume it is working; check "
+      'again or open Protection Health from Home later.';
   static const String checkAgainLabel = 'Check again';
   static const String reviewSetupLabel = 'Review setup';
   static const String finishLabel = 'Go to Smart App Lock';
@@ -180,6 +180,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
   /// observation (e.g. from app start) is never shown as the result.
   bool _firstCheckDone = false;
   String? _message;
+  bool _showCheckDetails = false;
   late final HealthResumeTrigger _resume = HealthResumeTrigger(
     onResumed: ({required bool returned}) =>
         _controller?.refresh(afterChange: true),
@@ -267,12 +268,20 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         padding: DsInsets.screen,
         children: <Widget>[
           const SizedBox(height: DsSpacing.xxl),
+          const Center(
+              child: ClassicSlateAmbientGlow(
+                  child: ProtectionResultArtwork(
+                      state: ProtectionArtworkState.checking))),
+          const SizedBox(height: DsSpacing.lg),
           const Center(child: CircularProgressIndicator()),
           const SizedBox(height: DsSpacing.lg),
           Text(
             OnboardingHealthStep.checkingTitle,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.3,
+            ),
           ),
         ],
       );
@@ -282,25 +291,18 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
       report,
       failed: controller.failed || !controller.available,
     );
-    final (IconData icon, Color color, String title, String message) =
-        switch (outcome) {
+    final (String title, String message) = switch (outcome) {
       OnboardingCompletion.protectionActive => (
-          Icons.verified_user_rounded,
-          palette.success,
           OnboardingHealthStep.activeTitle,
           OnboardingHealthStep.activeMessage,
         ),
       OnboardingCompletion.setupIncomplete => (
-          Icons.warning_amber_rounded,
-          palette.warning,
           OnboardingHealthStep.incompleteTitle,
           onboardingOnlyNotificationsMissing(report)
               ? OnboardingHealthStep.notificationsOnlyMessage
               : OnboardingHealthStep.incompleteMessage,
         ),
       OnboardingCompletion.unableToVerify => (
-          Icons.help_outline_rounded,
-          palette.warning,
           OnboardingHealthStep.unableTitle,
           OnboardingHealthStep.unableMessage,
         ),
@@ -319,7 +321,18 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
       padding: DsInsets.screen,
       children: <Widget>[
         const SizedBox(height: DsSpacing.xxl),
-        Center(child: OnboardingStatusArtwork(icon: icon, color: color)),
+        Center(
+            child: ClassicSlateAmbientGlow(
+                child: ProtectionResultArtwork(
+          state: switch (outcome) {
+            OnboardingCompletion.protectionActive =>
+              ProtectionArtworkState.active,
+            OnboardingCompletion.setupIncomplete =>
+              ProtectionArtworkState.incomplete,
+            OnboardingCompletion.unableToVerify =>
+              ProtectionArtworkState.unknown,
+          },
+        ))),
         const SizedBox(height: DsSpacing.lg),
         Text(
           title,
@@ -355,48 +368,35 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         if (outcome == OnboardingCompletion.protectionActive) ...<Widget>[
           const SizedBox(height: DsSpacing.md),
           Text(
-            HealthPresentation.secureScope,
+            OnboardingHealthStep.activeScopeSummary,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
+              color: palette.textPrimary,
+              height: 1.35,
             ),
           ),
-        ],
-        if (issues.isNotEmpty) ...<Widget>[
-          const SizedBox(height: DsSpacing.lg),
+          const SizedBox(height: DsSpacing.xs),
           Semantics(
-              header: true,
-              child: Text('What needs attention',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800))),
-          const SizedBox(height: DsSpacing.sm),
-          for (final HealthIssue issue in issues)
-            Padding(
-              padding: const EdgeInsets.only(bottom: DsSpacing.sm),
-              child: DsCard(
-                key: Key('onboarding_health_issue_${issue.code.id}'),
-                color: const Color(0xFF102B3D),
-                borderColor: const Color(0xFF315263),
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      OnboardingIcon(
-                          icon: Icons.info_outline_rounded, size: 40),
-                      const SizedBox(width: DsSpacing.sm),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                            Text(HealthPresentation.issue(issue).title,
-                                style: theme.textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800)),
-                            const SizedBox(height: DsSpacing.xs),
-                            Text(HealthPresentation.issue(issue).explanation,
-                                style: theme.textTheme.bodySmall
-                                    ?.copyWith(color: palette.textSecondary)),
-                          ])),
-                    ]),
+            expanded: _showCheckDetails,
+            child: TextButton.icon(
+              key: const Key('onboarding_check_details_toggle'),
+              onPressed: () =>
+                  setState(() => _showCheckDetails = !_showCheckDetails),
+              icon: Icon(_showCheckDetails
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded),
+              label: Text(
+                  _showCheckDetails ? 'Hide check details' : 'Check details'),
+            ),
+          ),
+          if (_showCheckDetails)
+            Text(
+              HealthPresentation.secureScope,
+              key: const Key('onboarding_check_details'),
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: palette.textPrimary,
+                height: 1.35,
               ),
             ),
         ],
@@ -407,7 +407,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
             _message!,
             key: const Key('onboarding_health_message'),
             textAlign: TextAlign.center,
-            style: TextStyle(color: palette.danger),
+            style: TextStyle(color: palette.textPrimary),
           ),
           const SizedBox(height: DsSpacing.md),
         ],
@@ -438,6 +438,67 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
                   ? null
                   : () => controller.refresh(afterChange: true),
             ),
+        ],
+        if (issues.isNotEmpty) ...<Widget>[
+          const SizedBox(height: DsSpacing.lg),
+          Semantics(
+              header: true,
+              child: Text('What needs attention',
+                  style: theme.textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800))),
+          const SizedBox(height: DsSpacing.sm),
+          for (final HealthIssue issue in issues)
+            Padding(
+              padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+              child: DsCard(
+                key: Key('onboarding_health_issue_${issue.code.id}'),
+                color: palette.surface,
+                borderColor: palette.border,
+                padding: const EdgeInsets.all(14),
+                onTap: outcome == OnboardingCompletion.setupIncomplete &&
+                        _setupCategories.contains(issue.category)
+                    ? () => _review(issue)
+                    : null,
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      OnboardingIcon(
+                          icon: outcome == OnboardingCompletion.setupIncomplete
+                              ? Icons.warning_amber_rounded
+                              : Icons.help_outline_rounded,
+                          size: 40),
+                      const SizedBox(width: DsSpacing.sm),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                            Text(HealthPresentation.issue(issue).title,
+                                style: theme.textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800)),
+                            const SizedBox(height: DsSpacing.xs),
+                            Text(
+                                issue.code == HealthIssueCode.signalUnknown
+                                    ? 'The check could not be read.'
+                                    : issue.code ==
+                                                HealthIssueCode
+                                                    .protectionNotConfigured &&
+                                            issue.cause ==
+                                                HealthCause.noProtectedApps
+                                        ? 'Choose apps to lock.'
+                                        : HealthPresentation.issue(issue)
+                                            .explanation,
+                                style: theme.textTheme.bodySmall
+                                    ?.copyWith(color: palette.textSecondary)),
+                          ])),
+                      if (outcome == OnboardingCompletion.setupIncomplete &&
+                          _setupCategories.contains(issue.category))
+                        Icon(Icons.chevron_right_rounded,
+                            color: palette.textSecondary),
+                    ]),
+              ),
+            ),
+        ],
+        if (outcome != OnboardingCompletion.protectionActive) ...<Widget>[
           const SizedBox(height: DsSpacing.sm),
           DsButton(
             wrapLabel: true,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../design_system/ds_palette_override.dart';
 
 /// Decorative, dimensional icon surface. Labels and actions are supplied by
 /// the surrounding control, so this artwork does not create extra semantics.
@@ -12,6 +13,34 @@ class PremiumIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scoped = Theme.of(context).extension<DsPaletteOverride>();
+    if (scoped != null) {
+      return ExcludeSemantics(
+          child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              scoped.palette.surface,
+              scoped.palette.surfaceElevated
+            ],
+          ),
+          borderRadius: BorderRadius.circular(size * .28),
+          border:
+              Border.all(color: scoped.palette.border.withValues(alpha: .3)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+                color: scoped.palette.textPrimary.withValues(alpha: .04),
+                blurRadius: 5,
+                offset: const Offset(0, 2)),
+          ],
+        ),
+        child: Icon(icon, size: size * .64, color: scoped.palette.primary),
+      ));
+    }
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final double radius = size * .28;
     final Color ink = accent == null

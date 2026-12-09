@@ -26,29 +26,40 @@ class OnboardingStatusArtwork extends StatelessWidget {
     super.key,
     required this.icon,
     required this.color,
+    this.size = 112,
+    this.iconSize = 60,
   });
 
   final IconData icon;
   final Color color;
+  final double size;
+  final double iconSize;
 
   @override
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: Container(
-        width: 112,
-        height: 112,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: RadialGradient(colors: <Color>[
-            color.withValues(alpha: 0.20),
-            color.withValues(alpha: 0.04),
+            color.withValues(alpha: 0.12),
+            color.withValues(alpha: 0.035),
           ]),
           border: Border.all(color: color.withValues(alpha: 0.35)),
-          boxShadow: <BoxShadow>[
-            BoxShadow(color: color.withValues(alpha: 0.10), blurRadius: 30),
-          ],
         ),
-        child: Icon(icon, size: 48, color: color),
+        child: Center(
+          child: Container(
+            width: size * .77,
+            height: size * .77,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: color.withValues(alpha: .16)),
+            ),
+            child: Icon(icon, size: iconSize, color: color),
+          ),
+        ),
       ),
     );
   }

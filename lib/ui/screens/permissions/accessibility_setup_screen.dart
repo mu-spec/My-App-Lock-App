@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_permission_presentation.dart';
+import 'onboarding_permission_hero.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
@@ -57,6 +58,23 @@ class AccessibilitySetupScreen extends StatefulWidget {
       '• This information never leaves your phone and is not shared.\n'
       '• After a failed unlock, the app name may be saved in encrypted '
       'security records on this phone.';
+  // Onboarding copy retains the full disclosure before explicit consent.
+  static const String onboardingDisclosureBody =
+      'Smart App Lock uses the Android Accessibility service to lock apps you choose.\n'
+      '• When an app window opens, Android provides its app name (package name) '
+      'and window type, even when Smart App Lock is closed.\n'
+      '• On this phone, the name is checked against protected apps; a match '
+      'shows the lock screen.\n'
+      '• Without this service, Usage access is slower.';
+  static const String onboardingDisclosurePrivacy =
+      '• No screen text or other content is read, and no list of apps you open is kept.\n'
+      '• The service does not tap, type or act for you.\n'
+      '• This information never leaves your phone and is not shared.\n'
+      '• After a failed unlock, the app name may be saved in encrypted security '
+      'records on this phone.';
+  static const String onboardingSettingsNote =
+      'Agree opens Android settings. Turn on Smart App Lock, then return. '
+      'Android may show a warning. You can turn it off later; Not now leaves it off.';
   static const String notUsedElsewhere = 'Not used for anything else.';
 
   /// P19/M1: the separate, affirmative consent request. "Agree" is the
@@ -93,6 +111,9 @@ class AccessibilitySetupScreen extends StatefulWidget {
       "Android didn't open its Accessibility settings. Open your phone's "
       'Settings app, search for "Accessibility", find Smart App Lock and '
       'turn it on, then come back.';
+
+  static const String onboardingLaunchFailedMessage =
+      "Open your phone's Settings, search for \"Accessibility\", turn on Smart App Lock, then return.";
 
   @override
   State<AccessibilitySetupScreen> createState() =>
@@ -294,10 +315,11 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
       padding: EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 8, 24, 24),
       children: <Widget>[
         if (widget.onboardingStyle)
-          OnboardingPermissionStatusHeader(
-            icon: Icons.accessibility_new,
-            color: palette.warning,
-            title: AccessibilitySetupScreen.notEnabledTitle,
+          OnboardingPermissionHero(
+            icon: Icons.accessibility_new_rounded,
+            title: 'Accessibility Access',
+            status: AccessibilitySetupScreen.notEnabledTitle,
+            statusColor: palette.warning,
           )
         else ...<Widget>[
           Center(
@@ -323,20 +345,10 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
             ),
           ),
         ],
-        if (widget.onboardingStyle) ...<Widget>[
-          const SizedBox(height: DsSpacing.sm),
-          Text(
-            'Review the full disclosure, then choose below.',
-            textAlign: TextAlign.start,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: palette.textSecondary,
-            ),
-          ),
-        ],
         const SizedBox(height: DsSpacing.lg),
         // -- The disclosure card: the exact reason, and the exact non-uses.
-        DsCard(
-          color: widget.onboardingStyle ? const Color(0xFF102B3D) : null,
+        OnboardingDisclosurePanel(
+          onboardingStyle: widget.onboardingStyle,
           title: widget.onboardingStyle
               ? null
               : AccessibilitySetupScreen.disclosureTitle,
@@ -346,16 +358,18 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
               if (widget.onboardingStyle) ...<Widget>[
                 const OnboardingDisclosureHeading(
                   icon: Icons.visibility_outlined,
-                  title: AccessibilitySetupScreen.disclosureTitle,
+                  title: 'Why we need this',
                 ),
                 const SizedBox(height: DsSpacing.md),
               ],
-              Text(
-                AccessibilitySetupScreen.disclosureBody,
-                style: widget.onboardingStyle
-                    ? theme.textTheme.bodyLarge
-                    : theme.textTheme.bodyMedium,
-              ),
+              if (widget.onboardingStyle)
+                const OnboardingDisclosureInset(
+                  child: OnboardingDisclosureCopy(
+                      text: AccessibilitySetupScreen.onboardingDisclosureBody),
+                )
+              else
+                Text(AccessibilitySetupScreen.disclosureBody,
+                    style: theme.textTheme.bodyMedium),
               const SizedBox(height: DsSpacing.md),
               if (widget.onboardingStyle) ...<Widget>[
                 const Divider(),
@@ -366,16 +380,16 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
                 ),
                 const SizedBox(height: DsSpacing.md),
               ],
-              Text(
-                AccessibilitySetupScreen.disclosureNever,
-                style: (widget.onboardingStyle
-                        ? theme.textTheme.bodyLarge
-                        : theme.textTheme.bodyMedium)
-                    ?.copyWith(
-                        color: widget.onboardingStyle
-                            ? palette.textPrimary
-                            : palette.textSecondary),
-              ),
+              if (widget.onboardingStyle)
+                OnboardingDisclosureInset(
+                  child: const OnboardingDisclosureCopy(
+                      text:
+                          AccessibilitySetupScreen.onboardingDisclosurePrivacy),
+                )
+              else
+                Text(AccessibilitySetupScreen.disclosureNever,
+                    style: theme.textTheme.bodyMedium
+                        ?.copyWith(color: palette.textSecondary)),
               const SizedBox(height: DsSpacing.md),
               Container(
                 width: double.infinity,
@@ -427,7 +441,9 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         const SizedBox(height: DsSpacing.lg),
         Center(
           child: Text(
-            AccessibilitySetupScreen.settingsNote,
+            widget.onboardingStyle
+                ? AccessibilitySetupScreen.onboardingSettingsNote
+                : AccessibilitySetupScreen.settingsNote,
             textAlign: TextAlign.center,
             style: theme.textTheme.bodySmall?.copyWith(
               color: palette.textSecondary,
@@ -448,7 +464,10 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
       children: <Widget>[
         if (widget.onboardingStyle)
           OnboardingPermissionArtwork(
-              icon: Icons.error_outline, color: palette.danger)
+              icon: _launchFailed
+                  ? Icons.warning_amber_rounded
+                  : Icons.error_outline,
+              color: palette.danger)
         else
           Center(
             child: Container(
@@ -465,26 +484,33 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
             ),
           ),
         const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: Text(
-            _launchFailed
+        if (widget.onboardingStyle)
+          OnboardingStatusSummary(
+            title: _launchFailed
                 ? AccessibilitySetupScreen.launchFailedTitle
                 : AccessibilitySetupScreen.unavailableTitle,
-            style: theme.textTheme.headlineSmall,
-          ),
-        ),
-        const SizedBox(height: DsSpacing.sm),
-        Center(
-          child: Text(
-            _launchFailed
-                ? AccessibilitySetupScreen.launchFailedMessage
-                : AccessibilitySetupScreen.unavailableMessage,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: palette.textSecondary,
-            ),
-          ),
-        ),
+            message: _launchFailed
+                ? AccessibilitySetupScreen.onboardingLaunchFailedMessage
+                : 'Try again to check the permission.',
+          )
+        else ...<Widget>[
+          Center(
+              child: Text(
+                  _launchFailed
+                      ? AccessibilitySetupScreen.launchFailedTitle
+                      : AccessibilitySetupScreen.unavailableTitle,
+                  textAlign: TextAlign.start,
+                  style: theme.textTheme.headlineSmall)),
+          const SizedBox(height: DsSpacing.sm),
+          Center(
+              child: Text(
+                  _launchFailed
+                      ? AccessibilitySetupScreen.launchFailedMessage
+                      : AccessibilitySetupScreen.unavailableMessage,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium
+                      ?.copyWith(color: palette.textSecondary))),
+        ],
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
           wrapLabel: widget.onboardingStyle,

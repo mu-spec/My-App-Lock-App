@@ -39,7 +39,8 @@ void main() {
                 onPressed: () async => results.add(
                   await Navigator.of(context).push<Object?>(
                     MaterialPageRoute<Object?>(
-                      builder: (_) => AccessibilitySetupScreen(service: service),
+                      builder: (_) =>
+                          AccessibilitySetupScreen(service: service),
                     ),
                   ),
                 ),
@@ -217,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(AccessibilitySetupScreen), findsOneWidget);
-      expect(find.text(_S.disclosureBody), findsOneWidget);
+      expect(find.text(_S.onboardingDisclosureBody), findsOneWidget);
       expect(a11y.requestServiceEnableCalls, 0,
           reason: 'disclosure precedes any Android hand-off');
 
@@ -227,7 +228,8 @@ void main() {
       expect(
         find.descendant(
           of: row,
-          matching: find.text(OnboardingPermissionsStep.notEnabledRequiredLabel),
+          matching:
+              find.text(OnboardingPermissionsStep.notEnabledRequiredLabel),
         ),
         findsOneWidget,
       );

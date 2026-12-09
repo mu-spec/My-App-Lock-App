@@ -48,7 +48,8 @@ void main() {
     expect(overlay.requestCalls, 0);
     await tester.tap(find.byKey(const Key('onboarding_current_action')));
     await tester.pumpAndSettle();
-    expect(find.text(AccessibilitySetupScreen.disclosureBody), findsOneWidget);
+    expect(find.text(AccessibilitySetupScreen.onboardingDisclosureBody),
+        findsOneWidget);
     expect(a11y.requestServiceEnableCalls, 0,
         reason: 'the disclosure and consent precede the Android request');
     expect(overlay.requestCalls, 0);

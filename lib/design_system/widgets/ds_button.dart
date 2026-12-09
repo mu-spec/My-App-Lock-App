@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ds_context.dart';
 import '../ds_palette.dart';
+import '../ds_palette_override.dart';
 import '../ds_radii.dart';
 import '../ds_spacing.dart';
 
@@ -61,25 +62,27 @@ class DsButton extends StatelessWidget {
       DsButtonVariant.danger => (palette.danger, palette.onError),
     };
 
+    final bool scoped =
+        Theme.of(context).extension<DsPaletteOverride>() != null;
     final Widget child = _buildChild(foreground);
     final Widget button = switch (variant) {
       DsButtonVariant.primary || DsButtonVariant.danger => FilledButton(
-          style: _filledStyle(background, foreground),
+          style: _filledStyle(background, foreground, scoped),
           onPressed: _enabled ? onPressed : null,
           child: child,
         ),
       DsButtonVariant.secondary => FilledButton.tonal(
-          style: _filledStyle(background, foreground),
+          style: _filledStyle(background, foreground, scoped),
           onPressed: _enabled ? onPressed : null,
           child: child,
         ),
       DsButtonVariant.outline => OutlinedButton(
-          style: _outlineStyle(foreground),
+          style: _outlineStyle(foreground, scoped),
           onPressed: _enabled ? onPressed : null,
           child: child,
         ),
       DsButtonVariant.ghost => TextButton(
-          style: _ghostStyle(foreground),
+          style: _ghostStyle(foreground, scoped),
           onPressed: _enabled ? onPressed : null,
           child: child,
         ),
@@ -146,15 +149,32 @@ class DsButton extends StatelessWidget {
       );
 
   /// Shared geometry for every variant.
-  ButtonStyle _baseStyle() => ButtonStyle(
-        minimumSize: WidgetStatePropertyAll<Size>(Size(0, _height)),
+  ButtonStyle _baseStyle(bool scoped) => ButtonStyle(
+        minimumSize: WidgetStatePropertyAll<Size>(Size(
+            0,
+            scoped
+                ? switch (size) {
+                    DsButtonSize.small => 40,
+                    DsButtonSize.medium => 52,
+                    DsButtonSize.large => 56,
+                  }
+                : _height)),
         padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(_padding),
-        shape: WidgetStatePropertyAll<OutlinedBorder>(_shape),
-        textStyle: WidgetStatePropertyAll<TextStyle>(_textStyle),
+        shape: WidgetStatePropertyAll<OutlinedBorder>(
+            scoped ? const StadiumBorder() : _shape),
+        textStyle: WidgetStatePropertyAll<TextStyle>(scoped
+            ? _textStyle.copyWith(
+                fontSize: switch (size) {
+                  DsButtonSize.small => 14,
+                  DsButtonSize.medium => 15,
+                  DsButtonSize.large => 16,
+                },
+                fontWeight: FontWeight.w800)
+            : _textStyle),
       );
 
-  ButtonStyle _filledStyle(Color background, Color foreground) {
-    return _baseStyle().copyWith(
+  ButtonStyle _filledStyle(Color background, Color foreground, bool scoped) {
+    return _baseStyle(scoped).copyWith(
       backgroundColor: WidgetStateProperty.resolveWith<Color?>(
         (Set<WidgetState> states) => states.contains(WidgetState.disabled)
             ? background.withValues(alpha: 0.4)
@@ -168,8 +188,8 @@ class DsButton extends StatelessWidget {
     );
   }
 
-  ButtonStyle _outlineStyle(Color foreground) {
-    return _baseStyle().copyWith(
+  ButtonStyle _outlineStyle(Color foreground, bool scoped) {
+    return _baseStyle(scoped).copyWith(
       foregroundColor: WidgetStateProperty.resolveWith<Color?>(
         (Set<WidgetState> states) => states.contains(WidgetState.disabled)
             ? foreground.withValues(alpha: 0.5)
@@ -185,8 +205,8 @@ class DsButton extends StatelessWidget {
     );
   }
 
-  ButtonStyle _ghostStyle(Color foreground) {
-    return _baseStyle().copyWith(
+  ButtonStyle _ghostStyle(Color foreground, bool scoped) {
+    return _baseStyle(scoped).copyWith(
       foregroundColor: WidgetStateProperty.resolveWith<Color?>(
         (Set<WidgetState> states) => states.contains(WidgetState.disabled)
             ? foreground.withValues(alpha: 0.5)

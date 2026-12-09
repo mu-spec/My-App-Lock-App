@@ -42,7 +42,7 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 void main() {
-  testWidgets('navy onboarding theme is scoped and follows PIN setup',
+  testWidgets('Classic Slate onboarding theme is scoped and follows PIN setup',
       (tester) async {
     final container = AppContainer.inMemory();
     await _pumpOnboarding(tester, container);
@@ -52,7 +52,11 @@ void main() {
     expect(
         Theme.of(tester.element(find.text(OnboardingScreen.welcomeTitle)))
             .brightness,
-        Brightness.dark);
+        Brightness.light);
+    final scoped =
+        Theme.of(tester.element(find.text(OnboardingScreen.welcomeTitle)));
+    expect(scoped.colorScheme.primary, const Color(0xFF475569));
+    expect(scoped.scaffoldBackgroundColor, const Color(0xFFF8FAFC));
     await _tap(tester, OnboardingScreen.getStartedLabel);
     expect(find.text(OnboardingScreen.pinOptionTitle), findsOneWidget);
     expect(find.text(OnboardingScreen.patternOptionTitle), findsOneWidget);
@@ -61,7 +65,7 @@ void main() {
     expect(
         Theme.of(tester.element(find.text(PinSetupScreen.chooseLengthTitle)))
             .brightness,
-        Brightness.dark);
+        Brightness.light);
     expect(
         (await container.auth.status()).valueOrNull!.hasAnyCredential, isFalse);
     await _tap(tester, '4-digit PIN');

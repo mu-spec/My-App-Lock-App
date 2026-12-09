@@ -137,7 +137,7 @@ void main() {
       {bool grant = false}) async {
     await tapKey(tester, 'onboarding_current_action');
     expect(find.byType(AccessibilitySetupScreen), findsOneWidget);
-    expect(find.text(AccessibilitySetupScreen.disclosureTitle), findsOneWidget);
+    expect(find.text('Why we need this'), findsOneWidget);
     final int before = a11y(c).requestServiceEnableCalls;
     await tapKey(tester, 'accessibility_open_settings');
     expect(a11y(c).requestServiceEnableCalls, before + 1);
@@ -161,10 +161,10 @@ void main() {
       expect(find.text(_S.stepLabel(1, 2)), findsOneWidget);
       expect(currentTitle(tester), 'Accessibility service');
       expect(actionLabel(tester), _S.allowLabel);
-      expect(find.byKey(const Key('onboarding_current_action')),
-          findsOneWidget);
-      expect(find.byKey(const Key('onboarding_not_enabled_help')),
-          findsNothing);
+      expect(
+          find.byKey(const Key('onboarding_current_action')), findsOneWidget);
+      expect(
+          find.byKey(const Key('onboarding_not_enabled_help')), findsNothing);
       expect(find.byKey(const Key('onboarding_setup_help')), findsNothing);
       expect(find.text(_S.enabledLabel), findsNothing);
       expect(a11y(c).requestServiceEnableCalls, 0);
@@ -173,7 +173,8 @@ void main() {
       expect(watcherOf(c).openedSettings, isEmpty);
     });
 
-    testWidgets('G2 completed items are marked; the next missing one is current',
+    testWidgets(
+        'G2 completed items are marked; the next missing one is current',
         (WidgetTester tester) async {
       await pumpHub(tester, newContainer(accessibility: true));
       expect(find.text(_S.progressLabel(1, 2)), findsOneWidget);
@@ -221,10 +222,11 @@ void main() {
     testWidgets(
         'G4 all allowed: no current action, honest all-set card, never '
         '"Protection Active"', (WidgetTester tester) async {
-      await pumpHub(
-          tester, newContainer(accessibility: true, overlay: true, usage: true));
+      await pumpHub(tester,
+          newContainer(accessibility: true, overlay: true, usage: true));
       expect(find.byKey(const Key('onboarding_current_step')), findsNothing);
-      expect(find.byKey(const Key('onboarding_setup_complete')), findsOneWidget);
+      expect(
+          find.byKey(const Key('onboarding_setup_complete')), findsOneWidget);
       expect(find.text(_S.progressLabel(2, 2)), findsOneWidget);
       expect(find.textContaining('Protection Active'), findsNothing);
       expect(find.textContaining('Protected'), findsNothing);
@@ -257,8 +259,8 @@ void main() {
       expect(actionLabel(tester), _S.allowLabel);
       expect(overlayOf(c).requestCalls, 0,
           reason: 'next Android screen needs a new tap');
-      expect(find.byKey(const Key('onboarding_not_enabled_help')),
-          findsNothing);
+      expect(
+          find.byKey(const Key('onboarding_not_enabled_help')), findsNothing);
     });
 
     testWidgets(
@@ -273,20 +275,19 @@ void main() {
           reason: 'returns to the hub after the Android hand-off');
       expect(currentTitle(tester), 'Accessibility service');
       expect(actionLabel(tester), _S.tryAgainLabel);
-      expect(find.byKey(const Key('onboarding_not_enabled_help')),
-          findsNothing, reason: 'no warning after a first decline');
-      expect(find.byKey(const Key('onboarding_setup_help_toggle')),
-          findsNothing);
+      expect(find.byKey(const Key('onboarding_not_enabled_help')), findsNothing,
+          reason: 'no warning after a first decline');
+      expect(
+          find.byKey(const Key('onboarding_setup_help_toggle')), findsNothing);
 
       await attemptAccessibility(tester, c);
-      expect(find.byKey(const Key('onboarding_not_enabled_help')),
-          findsOneWidget);
+      expect(
+          find.byKey(const Key('onboarding_not_enabled_help')), findsOneWidget);
       expect(find.text(_S.notEnabledTitle), findsOneWidget);
       expect(find.text(_S.notEnabledMessage), findsOneWidget);
       expect(find.byKey(const Key('onboarding_setup_help')), findsNothing,
           reason: 'Restricted Settings help is never shown automatically');
-      expect(find.byKey(const Key('onboarding_restricted_help')),
-          findsNothing);
+      expect(find.byKey(const Key('onboarding_restricted_help')), findsNothing);
 
       await tapKey(tester, 'onboarding_setup_help_toggle');
       expect(find.byKey(const Key('onboarding_setup_help')), findsOneWidget);
@@ -308,8 +309,8 @@ void main() {
       // A real grant afterwards clears the help and moves on.
       await attemptAccessibility(tester, c, grant: true);
       expect(currentTitle(tester), 'Draw over apps');
-      expect(find.byKey(const Key('onboarding_not_enabled_help')),
-          findsNothing);
+      expect(
+          find.byKey(const Key('onboarding_not_enabled_help')), findsNothing);
       expect(actionLabel(tester), _S.allowLabel);
     });
 
@@ -323,8 +324,7 @@ void main() {
       await attemptAccessibility(tester, c);
       await tapKey(tester, 'onboarding_setup_help_toggle');
       expect(find.byKey(const Key('onboarding_setup_help')), findsOneWidget);
-      expect(find.byKey(const Key('onboarding_restricted_help')),
-          findsNothing);
+      expect(find.byKey(const Key('onboarding_restricted_help')), findsNothing);
       expect(find.byKey(const Key('onboarding_open_app_info')), findsNothing);
     });
 
@@ -352,8 +352,8 @@ void main() {
         expect(find.byType(AccessibilitySetupScreen), findsNothing);
       }
       expect(actionLabel(tester), _S.allowLabel);
-      expect(find.byKey(const Key('onboarding_not_enabled_help')),
-          findsNothing);
+      expect(
+          find.byKey(const Key('onboarding_not_enabled_help')), findsNothing);
       expect(a11y(c).requestServiceEnableCalls, 0);
       expect(watcherOf(c).openedSettings, isEmpty);
       expect(find.text(_S.skipLabel), findsOneWidget);
@@ -382,12 +382,14 @@ void main() {
       await leaveAndReturn(tester,
           whileAway: () => usageOf(c).usageAccessGranted = true);
       expect(find.byType(UsageAccessScreen), findsNothing);
-      expect(find.byKey(const Key('onboarding_setup_complete')), findsOneWidget);
+      expect(
+          find.byKey(const Key('onboarding_setup_complete')), findsOneWidget);
     });
   });
 
   group('G status and launch failures', () {
-    testWidgets('G9 unknown status: "Couldn\'t check", never Enabled; Check again',
+    testWidgets(
+        'G9 unknown status: "Couldn\'t check", never Enabled; Check again',
         (WidgetTester tester) async {
       tallView(tester);
       await tester.pumpWidget(AppScope(
@@ -405,8 +407,8 @@ void main() {
         ),
       ));
       await tester.pumpAndSettle();
-      expect(find.byKey(const Key('onboarding_current_unknown')),
-          findsOneWidget);
+      expect(
+          find.byKey(const Key('onboarding_current_unknown')), findsOneWidget);
       expect(find.byKey(const Key('onboarding_current_check_again')),
           findsOneWidget);
       expect(find.text(_S.enabledLabel), findsNothing);
@@ -448,8 +450,8 @@ void main() {
           findsOneWidget);
       expect(find.text(AccessibilitySetupScreen.launchFailedMessage),
           findsOneWidget);
-      expect(find.text(AccessibilitySetupScreen.unavailableTitle),
-          findsNothing);
+      expect(
+          find.text(AccessibilitySetupScreen.unavailableTitle), findsNothing);
       await leaveAndReturn(tester);
       expect(find.byType(AccessibilitySetupScreen), findsOneWidget);
     });
@@ -478,8 +480,7 @@ void main() {
         'G11 outside guided setup the dedicated screen is unchanged: after a '
         'grant it shows its enabled view and Done',
         (WidgetTester tester) async {
-      final StaticAccessibilityLockService a =
-          StaticAccessibilityLockService();
+      final StaticAccessibilityLockService a = StaticAccessibilityLockService();
       await pumpScreen(tester, AccessibilitySetupScreen(service: a));
       await tapKey(tester, 'accessibility_open_settings');
       await leaveAndReturn(tester, whileAway: () => a.enabled = true);

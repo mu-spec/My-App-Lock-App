@@ -119,6 +119,7 @@ class DsPinPad extends StatelessWidget {
               key: const Key('pin_key_backspace'),
               label: '',
               icon: Icons.backspace_outlined,
+              showBackground: showKeyBackground,
               onTap: enabled ? onDelete : null,
               onLongPress:
                   (enabled && onDeleteAll != null) ? onDeleteAll : null,
@@ -172,6 +173,9 @@ class _PinKey extends StatelessWidget {
         ? Icon(
             icon,
             size: 24,
+            semanticLabel: showBackground && icon == Icons.backspace_outlined
+                ? 'Delete last digit'
+                : null,
             color: inert
                 ? palette.textSecondary.withValues(alpha: 0.4)
                 : palette.textPrimary,
@@ -181,7 +185,8 @@ class _PinKey extends StatelessWidget {
             : Text(
                 label,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight:
+                      showBackground ? FontWeight.w700 : FontWeight.w600,
                   color: inert
                       ? palette.textSecondary.withValues(alpha: 0.4)
                       : palette.textPrimary,
@@ -201,12 +206,26 @@ class _PinKey extends StatelessWidget {
           child: Center(
             child: showBackground
                 ? Ink(
-                    width: 56,
-                    height: 56,
+                    width: 62,
+                    height: 62,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: const Color(0xFF102E40),
-                      border: Border.all(color: const Color(0xFF29485B)),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: <Color>[
+                          palette.surface,
+                          palette.surfaceElevated
+                        ],
+                      ),
+                      border: Border.all(
+                          color: palette.border.withValues(alpha: .3)),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                            color: palette.textPrimary.withValues(alpha: .06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3))
+                      ],
                     ),
                     child: Center(child: content),
                   )

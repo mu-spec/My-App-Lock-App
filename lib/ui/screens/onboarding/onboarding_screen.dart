@@ -12,15 +12,16 @@ import '../../../security/credentials/credential_state.dart';
 import '../../../services/biometric_service.dart';
 import '../../../utilities/result.dart';
 import '../../widgets/secure_storage_unavailable.dart';
-import '../../widgets/premium_icon_tile.dart';
 import '../pattern/pattern_setup_screen.dart';
 import '../pin/pin_setup_screen.dart';
 import '../security/app_credential_verification.dart';
+import 'group_one_artwork.dart';
+import 'group_two_artwork.dart';
+import 'classic_slate_background.dart';
 import 'onboarding_apps_step.dart';
 import 'onboarding_health_step.dart';
 import 'onboarding_permissions_step.dart';
 import 'onboarding_theme.dart';
-import 'onboarding_visuals.dart';
 
 /// Onboarding steps: M1 (welcome, authentication, biometric), M2
 /// (permissions, apps) and M3 (health check + completion).
@@ -61,9 +62,9 @@ enum OnboardingStep {
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
-  static const String welcomeTitle = 'Keep your apps private';
+  static const String welcomeTitle = 'Your Apps. Your Privacy.';
   static const String getStartedLabel = 'Get started';
-  static const String authTitle = 'Choose how you unlock';
+  static const String authTitle = 'Choose Your Lock';
   static const String pinOptionTitle = 'PIN';
   static const String patternOptionTitle = 'Pattern';
   static const String authNotSetMessage =
@@ -315,7 +316,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Theme(
       data: onboardingTheme,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.light,
+        value: SystemUiOverlayStyle.dark,
         child: Builder(builder: (BuildContext context) {
           return PopScope(
             canPop: _step == OnboardingStep.welcome,
@@ -332,12 +333,15 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     )
                   : null,
               body: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[Color(0xFF0A2035), Color(0xFF071222)],
-                  ),
+                decoration: BoxDecoration(
+                  gradient: switch (_step) {
+                    OnboardingStep.authentication =>
+                      ClassicSlateBackground.pinGradient,
+                    OnboardingStep.permissions ||
+                    OnboardingStep.apps =>
+                      ClassicSlateBackground.surfaceGradient,
+                    _ => ClassicSlateBackground.gradient,
+                  },
                 ),
                 child: SafeArea(
                   child: Column(
@@ -403,18 +407,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         const SizedBox(height: 12),
         Text(
-          'Choose the apps you want to lock. Your PIN or pattern stays on this device.',
+          'Lock and protect your personal apps.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: const Color(0xFFB2C4D2),
-            height: 1.5,
+            color: const Color(0xFF64748B),
+            fontSize: 16,
+            height: 1.4,
           ),
         ),
       ],
-      action: _OnboardingAction(
+      action: DsButton(
         label: OnboardingScreen.getStartedLabel,
         onPressed: _start,
-        icon: Icons.arrow_forward_rounded,
+        expand: true,
+        wrapLabel: true,
       ),
     );
   }
@@ -430,17 +436,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           OnboardingScreen.authTitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 30,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
+            letterSpacing: -0.4,
             height: 1.18,
           ),
         ),
         const SizedBox(height: 10),
         Text(
-          'Tap an option to set it up. You’ll use it to open protected apps.',
+          'Choose how to unlock your protected apps.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium
-              ?.copyWith(color: const Color(0xFFB2C4D2)),
+              ?.copyWith(color: const Color(0xFF64748B)),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
@@ -450,40 +457,58 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         _UnlockOption(
           title: OnboardingScreen.pinOptionTitle,
           subtitle: 'Use a 4- or 6-digit code',
-          icon: Icons.dialpad_rounded,
+          glyph: GroupOneGlyph.pin,
+          prominent: true,
           onTap: _busy ? null : () => _setUp(AuthType.pin),
         ),
         const SizedBox(height: 12),
         _UnlockOption(
           title: OnboardingScreen.patternOptionTitle,
           subtitle: 'Connect at least 4 dots',
-          icon: Icons.pattern_rounded,
+          glyph: GroupOneGlyph.pattern,
           onTap: _busy ? null : () => _setUp(AuthType.pattern),
         ),
         const SizedBox(height: 24),
-        // This is information, not a third selectable unlock method.
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                const Icon(Icons.fingerprint_rounded,
-                    size: 23, color: Color(0xFF5DDBCA)),
-                const SizedBox(width: 12),
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                      Text('Biometrics',
-                          style: theme.textTheme.titleSmall?.copyWith(
-                              color: const Color(0xFFD4F7F1),
-                              fontWeight: FontWeight.w800)),
-                      const SizedBox(height: 3),
-                      Text('You can also set up biometrics next, if available.',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFFB2C4D2), height: 1.4)),
-                    ])),
-              ]),
+        // Informational only: a primary credential is always established first.
+        Container(
+          key: const Key('onboarding_biometrics_information'),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFFFF),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+                color: const Color(0xFF94A3B8).withValues(alpha: .35)),
+          ),
+          child: Row(children: <Widget>[
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                    color: const Color(0xFF94A3B8).withValues(alpha: .25)),
+              ),
+              child: const GroupOneIcon(
+                glyph: GroupOneGlyph.biometric,
+                size: 36,
+                color: Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                  Text('Biometrics',
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('You can also set up biometrics next, if available.',
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: const Color(0xFF64748B))),
+                ])),
+          ]),
         ),
       ],
     );
@@ -497,7 +522,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final String body;
     switch (_biometric) {
       case _BiometricAvailability.checking:
-        body = '';
+        body = 'Checking biometric availability…';
         actions = const <Widget>[
           Center(child: CircularProgressIndicator()),
         ];
@@ -505,8 +530,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         body = 'Use a strong fingerprint or face to unlock. Confirm your PIN '
             'or pattern once to turn it on.';
         actions = <Widget>[
-          _OnboardingAction(
+          DsButton(
             label: OnboardingScreen.enableBiometricLabel,
+            expand: true,
+            wrapLabel: true,
             loading: _busy,
             onPressed: _busy ? null : _enableBiometric,
           ),
@@ -524,20 +551,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ? OnboardingScreen.biometricUnavailableText
             : OnboardingScreen.biometricNotEnrolledText;
         actions = <Widget>[
-          _OnboardingAction(
+          DsButton(
             label: OnboardingScreen.continueLabel,
+            expand: true,
+            wrapLabel: true,
             onPressed: _busy ? null : _toPermissions,
           ),
         ];
     }
     return _BiometricLayout(
       content: <Widget>[
-        const _HeroMark(icon: Icons.fingerprint_rounded),
+        Center(
+          child: ClassicSlateAmbientGlow(
+            child: BiometricSetupArtwork(
+              unavailable: _biometric == _BiometricAvailability.unsupported ||
+                  _biometric == _BiometricAvailability.notEnrolled,
+            ),
+          ),
+        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text('OPTIONAL',
               style: theme.textTheme.labelSmall?.copyWith(
-                  color: const Color(0xFF7EDFD3),
+                  color: const Color(0xFF64748B),
                   letterSpacing: 1.4,
                   fontWeight: FontWeight.w700)),
         ),
@@ -546,16 +582,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           OnboardingScreen.biometricTitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 30,
             fontWeight: FontWeight.w800,
-            letterSpacing: -0.3,
+            letterSpacing: -0.4,
           ),
         ),
         const SizedBox(height: DsSpacing.md),
         Text(
           body,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: palette.textSecondary),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: palette.textSecondary,
+            fontSize: 16,
+            height: 1.4,
+          ),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
@@ -595,7 +635,7 @@ class _SetupProgress extends StatelessWidget {
                 children: <Widget>[
                   Text('SETUP  $position OF 5  ·  ${name.toUpperCase()}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF9DB9C8),
+                          color: const Color(0xFF64748B),
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
@@ -609,8 +649,8 @@ class _SetupProgress extends StatelessWidget {
                                       EdgeInsets.only(right: i == 4 ? 0 : 5),
                                   decoration: BoxDecoration(
                                     color: i == position - 1
-                                        ? const Color(0xFF31D6C0)
-                                        : const Color(0xFF284355),
+                                        ? const Color(0xFF475569)
+                                        : const Color(0xFF94A3B8),
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -694,16 +734,16 @@ class _WelcomeLayout extends StatelessWidget {
                     'SMART APP LOCK',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF76D8CE),
+                          color: const Color(0xFF64748B),
                           letterSpacing: 2.4,
                           fontWeight: FontWeight.w700,
                         ),
                   ),
-                  const Spacer(flex: 2),
-                  illustration,
-                  const SizedBox(height: 22),
-                  ...content,
                   const Spacer(flex: 3),
+                  illustration,
+                  const SizedBox(height: 24),
+                  ...content,
+                  const Spacer(flex: 4),
                   const SizedBox(height: 28),
                   action,
                 ],
@@ -716,162 +756,24 @@ class _WelcomeLayout extends StatelessWidget {
   }
 }
 
-/// Original vector artwork: no network, additional packages, or image assets.
+/// Vector security artwork, decorative rather than a protection status.
 class _WelcomeIllustration extends StatelessWidget {
   const _WelcomeIllustration();
 
   @override
   Widget build(BuildContext context) {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
-    return ExcludeSemantics(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: reduceMotion ? 1 : 0.96, end: 1),
-        duration:
-            reduceMotion ? Duration.zero : const Duration(milliseconds: 500),
-        curve: Curves.easeOutCubic,
-        builder: (context, scale, child) =>
-            Transform.scale(scale: scale, child: child),
-        child: Center(
-          child: SizedBox(
-            width: 240,
-            height: 238,
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                const Positioned.fill(
-                    child: CustomPaint(painter: _PhoneArtwork())),
-                Positioned(
-                  right: 25,
-                  bottom: 20,
-                  child: Container(
-                    width: 70,
-                    height: 70,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: <Color>[Color(0xFF45F1D9), Color(0xFF00AFA8)],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                          color: const Color(0xFF80FFF0).withValues(alpha: .6)),
-                      boxShadow: <BoxShadow>[
-                        BoxShadow(
-                            color:
-                                const Color(0xFF00EAC9).withValues(alpha: .3),
-                            blurRadius: 26),
-                        BoxShadow(
-                            color: Colors.black.withValues(alpha: .35),
-                            blurRadius: 16,
-                            offset: const Offset(0, 7)),
-                      ],
-                    ),
-                    child: const Icon(Icons.lock_rounded,
-                        color: Color(0xFF043239), size: 35),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: reduceMotion ? 1 : .96, end: 1),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: const Center(
+          child: ClassicSlateAmbientGlow(child: WelcomePrivacyArtwork())),
     );
   }
-}
-
-class _PhoneArtwork extends CustomPainter {
-  const _PhoneArtwork();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Rect area = Offset.zero & size;
-    canvas.drawCircle(
-      const Offset(120, 120),
-      110,
-      Paint()
-        ..shader = const RadialGradient(
-          colors: <Color>[Color(0x5532E3CE), Color(0x0020C8B9)],
-        ).createShader(area),
-    );
-    final Path ribbon = Path()
-      ..moveTo(8, 109)
-      ..cubicTo(24, 69, 52, 83, 95, 119)
-      ..cubicTo(132, 150, 175, 162, 230, 112)
-      ..cubicTo(219, 162, 185, 185, 138, 173)
-      ..cubicTo(90, 161, 35, 128, 8, 130)
-      ..close();
-    canvas.drawPath(
-      ribbon,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: <Color>[
-            Color(0x9921E6C6),
-            Color(0x5523CFC2),
-            Color(0x0015BCA8),
-          ],
-        ).createShader(area),
-    );
-    canvas.save();
-    canvas.translate(110, 115);
-    canvas.rotate(0.13);
-    const Rect device = Rect.fromLTWH(-64, -99, 128, 198);
-    final RRect shell =
-        RRect.fromRectAndRadius(device, const Radius.circular(24));
-    canvas.drawRRect(
-        shell,
-        Paint()
-          ..color = const Color(0xFF18394E)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 14));
-    canvas.drawRRect(
-        shell,
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[Color(0xFF436F87), Color(0xFF0B263A)],
-          ).createShader(device));
-    canvas.drawRRect(
-        shell,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..color = const Color(0xFF7ABCD2));
-    const Rect screen = Rect.fromLTWH(-58, -93, 116, 186);
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(screen, const Radius.circular(19)),
-        Paint()
-          ..shader = const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[Color(0xFF133F58), Color(0xFF071A2B)],
-          ).createShader(screen));
-    canvas.drawRRect(
-        RRect.fromRectAndRadius(
-            const Rect.fromLTWH(-18, -86, 36, 4), const Radius.circular(2)),
-        Paint()..color = const Color(0xFF507B8D));
-    for (var row = 0; row < 3; row++) {
-      for (var column = 0; column < 2; column++) {
-        final Rect tile =
-            Rect.fromLTWH(-43 + column * 46, -67 + row * 47, 35, 35);
-        canvas.drawRRect(
-            RRect.fromRectAndRadius(tile, const Radius.circular(8)),
-            Paint()
-              ..shader = LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: (row == 1 && column == 0)
-                    ? const <Color>[Color(0xFF32DDC8), Color(0xFF0B8F92)]
-                    : const <Color>[Color(0xFF376B84), Color(0xFF204257)],
-              ).createShader(tile));
-      }
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _PhoneArtwork oldDelegate) => false;
 }
 
 /// A bounded, scrollable layout that remains usable at large text sizes.
@@ -901,112 +803,64 @@ class _OnboardingPage extends StatelessWidget {
   }
 }
 
-/// Decorative identity artwork. It conveys no security state.
-class _HeroMark extends StatelessWidget {
-  const _HeroMark({required this.icon});
-
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool reducedMotion = MediaQuery.disableAnimationsOf(context);
-    return ExcludeSemantics(
-      child: TweenAnimationBuilder<double>(
-        tween: Tween<double>(begin: reducedMotion ? 1 : 0.94, end: 1),
-        duration:
-            reducedMotion ? Duration.zero : const Duration(milliseconds: 400),
-        curve: Curves.easeOutCubic,
-        builder: (BuildContext context, double value, Widget? child) =>
-            Transform.scale(scale: value, child: child),
-        child: Center(
-          child: Container(
-            width: 154,
-            height: 154,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: <Color>[
-                  const Color(0xFF14D9C2).withValues(alpha: 0.20),
-                  const Color(0xFF14D9C2).withValues(alpha: 0.02),
-                ],
-              ),
-              border: Border.all(
-                  color: const Color(0xFF2DD4BF).withValues(alpha: 0.20)),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: const Color(0xFF14D9C2).withValues(alpha: 0.09),
-                  blurRadius: 35,
-                  spreadRadius: 3,
-                ),
-              ],
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: <Widget>[
-                Container(
-                  width: 126,
-                  height: 126,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFF35EAD2).withValues(alpha: .18),
-                    ),
-                  ),
-                ),
-                Icon(icon,
-                    size: 76,
-                    color: const Color(0xFF2DD4BF),
-                    shadows: const <Shadow>[
-                      Shadow(color: Color(0x8835EAD2), blurRadius: 18),
-                    ]),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _UnlockOption extends StatelessWidget {
   const _UnlockOption({
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.glyph,
     required this.onTap,
+    this.prominent = false,
   });
 
   final String title;
   final String subtitle;
-  final IconData icon;
+  final GroupOneGlyph glyph;
   final VoidCallback? onTap;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
-    final TextTheme text = Theme.of(context).textTheme;
+    final text = Theme.of(context).textTheme;
+    const slate = Color(0xFF475569);
+    const accent = Color(0xFF94A3B8);
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(22),
       child: Ink(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[Color(0xFF173C51), Color(0xFF0B2538)]),
-          border: Border.all(color: const Color(0xFF345F70)),
-          boxShadow: const <BoxShadow>[
+          color: prominent ? const Color(0xFFF1F5F9) : const Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+              color: prominent
+                  ? slate.withValues(alpha: .48)
+                  : accent.withValues(alpha: .35)),
+          boxShadow: <BoxShadow>[
             BoxShadow(
-                color: Color(0x33000000), blurRadius: 16, offset: Offset(0, 6)),
+                color: const Color(0xFF0F172A).withValues(alpha: .05),
+                blurRadius: 14,
+                offset: const Offset(0, 5)),
           ],
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            padding: EdgeInsets.symmetric(
+                horizontal: 18, vertical: prominent ? 20 : 18),
             child: Row(children: <Widget>[
-              PremiumIconTile(icon: icon, size: 52),
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: prominent ? slate : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: accent.withValues(alpha: .25)),
+                ),
+                child: GroupOneIcon(
+                    glyph: glyph,
+                    size: 36,
+                    color: prominent ? const Color(0xFFFFFFFF) : slate),
+              ),
               const SizedBox(width: 16),
               Expanded(
                   child: Column(
@@ -1018,79 +872,11 @@ class _UnlockOption extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(subtitle,
                         style: text.bodyMedium
-                            ?.copyWith(color: const Color(0xFFB2C4D2))),
+                            ?.copyWith(color: const Color(0xFF64748B))),
                   ])),
               const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_ios_rounded,
-                  size: 17, color: Color(0xFF9DB5C5)),
+              const Icon(Icons.arrow_forward_rounded, size: 23, color: slate),
             ]),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _OnboardingAction extends StatelessWidget {
-  const _OnboardingAction({
-    required this.label,
-    required this.onPressed,
-    this.icon,
-    this.loading = false,
-  });
-
-  final String label;
-  final VoidCallback? onPressed;
-  final IconData? icon;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool enabled = onPressed != null && !loading;
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: enabled
-                ? const <Color>[Color(0xFF35E1C8), Color(0xFF0DB9AE)]
-                : const <Color>[Color(0xFF426A68), Color(0xFF365756)],
-          ),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            foregroundColor: const Color(0xFF062B32),
-            disabledForegroundColor: const Color(0xFFB7CCC8),
-            shadowColor: Colors.transparent,
-            minimumSize: const Size(0, 54),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-          onPressed: enabled ? onPressed : null,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (loading) ...<Widget>[
-                const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2)),
-                const SizedBox(width: 10),
-              ],
-              Flexible(
-                  child: Text(label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w700))),
-              if (icon != null) ...<Widget>[
-                const SizedBox(width: 10),
-                Icon(icon, size: 19),
-              ],
-            ],
           ),
         ),
       ),

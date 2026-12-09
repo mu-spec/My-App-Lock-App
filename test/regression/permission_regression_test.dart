@@ -100,6 +100,26 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The "App lock permissions" section sits near the bottom of the
+  /// Security tab's lazy ListView. When the Protection Health card grows
+  /// after a revocation, the section moves past the build window and its
+  /// widgets are disposed; scroll [target] back into view before
+  /// asserting on it. (Test-only visibility fix — no behavior change.)
+  Future<void> scrollSecuritySectionIntoView(
+    WidgetTester tester,
+    Finder target,
+  ) async {
+    await tester.scrollUntilVisible(
+      target,
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('security_screen_list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
   /// The Security-tab status row for [title] (a [SecurityStatusItem]).
   Finder securityRow(String title) =>
       find.widgetWithText(SecurityStatusItem, title);
@@ -480,6 +500,10 @@ void main() {
       // Usage Access is recommended, not required: no attention dot
       // (Phase 4F badge rule, unchanged).
       expect(shownBadge(), findsNothing);
+      await scrollSecuritySectionIntoView(
+        tester,
+        find.widgetWithText(SecurityStatusItem, 'Usage access'),
+      );
       expectSecurityLabel(tester, 'Usage access', 'Recommended');
       expectSecurityLabel(tester, 'Accessibility service', 'Enabled');
       expectSecurityLabel(tester, 'Background lock shield', 'Enabled');
@@ -505,6 +529,10 @@ void main() {
 
       expect(inHealth(HealthPresentation.attentionTitle), findsOneWidget);
       expectIssueNamed('Accessibility service was turned off');
+      await scrollSecuritySectionIntoView(
+        tester,
+        find.text('App lock permissions'),
+      );
       expect(shownBadge(), findsOneWidget);
       expectSecurityLabel(tester, 'Accessibility service', 'Required');
       expectSecurityLabel(tester, 'Usage access', 'Enabled');
@@ -552,6 +580,7 @@ void main() {
           false;
       await container.capabilityMonitor.probe();
       await tester.pumpAndSettle();
+      await scrollSecuritySectionIntoView(tester, find.text('Set up'));
 
       final Finder setUp = find.descendant(
         of: find.byType(DsSectionTitle),
