@@ -157,7 +157,10 @@ void main() {
     expect(permissionsBadge(), findsOneWidget);
     expect(inHealth(HealthPresentation.secureTitle), findsNothing);
     expect(
-      find.textContaining('Setup is not finished yet.'),
+      find.descendant(
+        of: find.byKey(const Key('sc_health_banner')),
+        matching: find.textContaining('Setup is not finished yet.'),
+      ),
       findsOneWidget,
     );
 

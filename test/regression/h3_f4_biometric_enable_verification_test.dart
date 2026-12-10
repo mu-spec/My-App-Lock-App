@@ -70,6 +70,17 @@ void main() {
       find.widgetWithText(SecurityStatusItem, 'Biometric unlock');
 
   Future<void> tapBiometricRow(WidgetTester tester) async {
+    // The Authentication card sits below the built region of the lazy
+    // security_screen_list at this viewport; materialize it first.
+    await tester.scrollUntilVisible(
+      biometricRow(),
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('security_screen_list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(biometricRow());
     await tester.pumpAndSettle();
     await tester.tap(biometricRow());
@@ -358,6 +369,15 @@ void main() {
       final AppContainer c = newContainer();
       await c.auth.enrollPin(pin);
       await pumpSecurity(tester, c);
+      await tester.scrollUntilVisible(
+        biometricRow(),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('security_screen_list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(biometricRow());
       await tester.pumpAndSettle();
 
