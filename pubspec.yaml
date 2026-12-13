@@ -1,5 +1,6 @@
 name: smart_app_lock
 description: "Smart App Lock — privacy-first app locker for Android, built with Flutter."
+
 # Package is not published to pub.dev.
 publish_to: "none"
 
@@ -13,20 +14,28 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  # Default icon set used by the template; swap for a custom set in a later phase.
+
+  # Default icon set used by the template.
   cupertino_icons: ^1.0.8
+
   # Cryptographic primitives for the security module (PBKDF2/HMAC-SHA256).
   crypto: ^3.0.6
+
   # Lightweight preferences tier (KeyValueStore production implementation).
   shared_preferences: ^2.5.0
+
   # Relational persistence: protected apps, security settings, profiles, rules.
   sqflite: ^2.4.0
+
   # Path utilities used by the SQLite store.
   path: ^1.9.0
+
   # Android Keystore-backed storage for sensitive values (master keys, tokens).
   flutter_secure_storage: ^11.0.0
+
   # Pure-Dart AES-GCM used to encrypt the security settings at rest.
   cryptography: ^2.9.0
+
   # Android biometric authentication (wraps AndroidX BiometricPrompt /
   # BiometricManager). Phase 2J.
   local_auth: ^3.0.2
@@ -34,28 +43,18 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+
   flutter_lints: ^5.0.0
+
   # P13/M3 F-1 (test-only): real-SQLite tests of compareAndSetSetting.
   # Exact pin; dev dependency only, never imported from lib/.
   sqflite_common_ffi: 2.4.7
 
 flutter:
   uses-material-design: true
+
   assets:
     - assets/branding/launcher_foreground.png
-    - assets/illustrations/shield_padlock_hero.png
-    - assets/illustrations/welcome_isometric_phone.png
-    - assets/illustrations/unlock_methods_hero.png
-    - assets/illustrations/pin_length_hero.png
-    - assets/illustrations/shield_check_hero.png
-    - assets/illustrations/shield_warning_hero.png
-    - assets/illustrations/shield_blank_hero.png
-    - assets/illustrations/pattern_setup_hero.png
-    - assets/illustrations/biometric_scanner_hero.png
-    - assets/illustrations/permissions_layers_hero.png
-    - assets/illustrations/accessibility_hero.png
-    - assets/illustrations/usage_access_hero.png
-    - assets/illustrations/choose_apps_hero.png
 
   # Assets, fonts, and native plugin declarations get added here in later
   # phases (app icons cache, lock screen assets, platform plugins, ...).
