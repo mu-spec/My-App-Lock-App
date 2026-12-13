@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import 'onboarding_permission_presentation.dart';
+import 'onboarding_permission_hero.dart';
+
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../services/accessibility_lock_service.dart';
@@ -22,6 +25,7 @@ class AccessibilitySetupScreen extends StatefulWidget {
     this.service,
     this.title = 'Accessibility service',
     this.returnToSetup = false,
+    this.onboardingStyle = false,
   });
 
   /// Overrides the service resolved from [AppScope] (tests/previews).
@@ -34,25 +38,26 @@ class AccessibilitySetupScreen extends StatefulWidget {
   /// show the next step or help. Default false (unchanged behavior).
   final bool returnToSetup;
 
+  /// Visual treatment for the onboarding route; does not change behavior.
+  final bool onboardingStyle;
+
   static const String notEnabledTitle = 'Accessibility is off';
   static const String disclosureTitle = 'Why Smart App Lock uses Accessibility';
   static const String disclosureBody =
-      'Smart App Lock uses the Android Accessibility service for one '
-      'purpose only: to notice which app has just opened, so it can lock '
-      'the apps you chose to protect right away.\n\n'
-      'While the service is on, even when Smart App Lock is closed, Android '
-      'tells Smart App Lock the app name (package name, for example '
-      'com.example.app) and the window type each time an app window opens. '
-      'Smart App Lock checks the app name against your protected apps on '
-      'this phone and shows the lock screen when it matches. Without it, '
-      'Smart App Lock can only use Usage access, which is slower.';
+      'Smart App Lock uses the Android Accessibility service to lock apps '
+      'you choose.\n\n'
+      '• When an app window opens, Android provides the app name (package '
+      'name) and window type, even when Smart App Lock is closed.\n'
+      '• The name is checked against protected apps on this phone; a '
+      'match shows the lock screen.\n'
+      '• Without this service, Usage access is slower.';
   static const String disclosureNever =
-      'Smart App Lock does not read the text or anything else on your '
-      'screen, does not tap, type or act for you, and does not keep a list '
-      'of the apps you open. This information never leaves your phone and '
-      'is not shared. If someone fails to unlock a protected app, that '
-      "app's name can be saved in your encrypted security records on this "
-      'phone.';
+      '• Smart App Lock does not read the text or other screen content '
+      'or keep a list of apps you open.\n'
+      '• It does not tap, type or act for you.\n'
+      '• This information never leaves your phone and is not shared.\n'
+      '• After a failed unlock, the app name may be saved in encrypted '
+      'security records on this phone.';
   static const String notUsedElsewhere = 'Not used for anything else.';
 
   /// P19/M1: the separate, affirmative consent request. "Agree" is the
@@ -69,10 +74,9 @@ class AccessibilitySetupScreen extends StatefulWidget {
   /// destination so the user can always manage (or revoke) the service.
   static const String manageSettingsLabel = 'Manage Settings';
   static const String settingsNote =
-      "Agree opens Android's Accessibility settings. Android will show its "
-      'own warning — this is normal. Find Smart App Lock in the list, turn '
-      'it on, then come back. You can turn it off there at any time. If you '
-      'choose Not now, nothing is turned on.';
+      "Agree opens Android settings. Find Smart App Lock, turn it on, "
+      'then return. Android may show a warning. You can turn it off later. '
+      'Not now leaves it off.';
   static const String enabledTitle = 'Accessibility enabled';
   static const String enabledMessage =
       'Early event-driven protection detection is active.';
@@ -194,21 +198,24 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
 
   @override
   Widget build(BuildContext context) {
+    final Widget content = AnimatedSwitcher(
+      duration: const Duration(milliseconds: 200),
+      child: switch (_state) {
+        _ServiceState.checking => const Center(
+            key: ValueKey<String>('checking'),
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        _ServiceState.enabled => _buildEnabled(),
+        _ServiceState.notEnabled => _buildNotEnabled(),
+        _ServiceState.unavailable => _buildUnavailable(),
+      },
+    );
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: switch (_state) {
-            _ServiceState.checking => const Center(
-                key: ValueKey<String>('checking'),
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-            _ServiceState.enabled => _buildEnabled(),
-            _ServiceState.notEnabled => _buildNotEnabled(),
-            _ServiceState.unavailable => _buildUnavailable(),
-          },
-        ),
+        child: widget.onboardingStyle
+            ? OnboardingPermissionFrame(child: content)
+            : content,
       ),
     );
   }
@@ -218,22 +225,28 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('enabled'),
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: palette.success.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.success.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.check_rounded, color: palette.success)
+        else
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: palette.success.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.success.withValues(alpha: 0.4),
+                ),
               ),
+              child:
+                  Icon(Icons.check_rounded, size: 44, color: palette.success),
             ),
-            child: Icon(Icons.check_rounded, size: 44, color: palette.success),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -255,6 +268,7 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         // The user can always return to the system Accessibility screen —
         // essential on OEM devices where the setting is hard to find.
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('accessibility_manage_settings'),
           label: AccessibilitySetupScreen.manageSettingsLabel,
           variant: DsButtonVariant.secondary,
@@ -263,6 +277,7 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         ),
         const SizedBox(height: DsSpacing.md),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           label: AccessibilitySetupScreen.doneLabel,
           expand: true,
           onPressed: () => Navigator.of(context).pop(true),
@@ -277,47 +292,86 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('not_enabled'),
-      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+      padding: EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 8, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: palette.warning.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.warning.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionHero(
+            icon: Icons.accessibility_new_rounded,
+            title: 'Accessibility Access',
+            status: AccessibilitySetupScreen.notEnabledTitle,
+            statusColor: palette.warning,
+          )
+        else ...<Widget>[
+          Center(
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: palette.warning.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.warning.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.accessibility_new,
+                  size: 40, color: palette.warning),
             ),
-            child:
-                Icon(Icons.accessibility_new, size: 40, color: palette.warning),
           ),
-        ),
-        const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: Text(
-            AccessibilitySetupScreen.notEnabledTitle,
-            style: theme.textTheme.headlineSmall,
+          const SizedBox(height: DsSpacing.xl),
+          Center(
+            child: Text(
+              AccessibilitySetupScreen.notEnabledTitle,
+              style: theme.textTheme.headlineSmall,
+            ),
           ),
-        ),
+        ],
+        if (widget.onboardingStyle) ...<Widget>[
+          const SizedBox(height: DsSpacing.sm),
+          Text(
+            'Required to detect protected apps as they open.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: palette.textSecondary,
+            ),
+          ),
+        ],
         const SizedBox(height: DsSpacing.lg),
         // -- The disclosure card: the exact reason, and the exact non-uses.
         DsCard(
-          title: AccessibilitySetupScreen.disclosureTitle,
+          color: widget.onboardingStyle ? const Color(0xFFFFFFFF) : null,
+          title: widget.onboardingStyle
+              ? null
+              : AccessibilitySetupScreen.disclosureTitle,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
+              if (widget.onboardingStyle) ...<Widget>[
+                const OnboardingDisclosureHeading(
+                  icon: Icons.visibility_outlined,
+                  title: 'Why we use it',
+                ),
+                const SizedBox(height: DsSpacing.md),
+              ],
               Text(
                 AccessibilitySetupScreen.disclosureBody,
                 style: theme.textTheme.bodyMedium,
               ),
-              const SizedBox(height: DsSpacing.sm),
+              const SizedBox(height: DsSpacing.md),
+              if (widget.onboardingStyle) ...<Widget>[
+                const Divider(),
+                const SizedBox(height: DsSpacing.md),
+                const OnboardingDisclosureHeading(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Your privacy',
+                ),
+                const SizedBox(height: DsSpacing.md),
+              ],
               Text(
                 AccessibilitySetupScreen.disclosureNever,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: palette.textSecondary,
-                ),
+                    color: widget.onboardingStyle
+                        ? palette.textPrimary
+                        : palette.textSecondary),
               ),
               const SizedBox(height: DsSpacing.md),
               Container(
@@ -351,6 +405,7 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         const SizedBox(height: DsSpacing.md),
         // P19/M1: affirmative consent first; the Android hand-off follows.
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('accessibility_open_settings'),
           label: AccessibilitySetupScreen.openSettingsLabel,
           expand: true,
@@ -359,6 +414,7 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         const SizedBox(height: DsSpacing.md),
         // P19/M1: a genuine decline — opens nothing, records nothing.
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           key: const Key('accessibility_decline'),
           label: AccessibilitySetupScreen.declineLabel,
           variant: DsButtonVariant.secondary,
@@ -384,22 +440,27 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('unavailable'),
-      padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+      padding:
+          EdgeInsets.fromLTRB(24, widget.onboardingStyle ? 20 : 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              color: palette.danger.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.danger.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          OnboardingPermissionArtwork(
+              icon: Icons.error_outline, color: palette.danger)
+        else
+          Center(
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                color: palette.danger.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.danger.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.error_outline, size: 40, color: palette.danger),
             ),
-            child: Icon(Icons.error_outline, size: 40, color: palette.danger),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -423,6 +484,7 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         ),
         const SizedBox(height: DsSpacing.xxl),
         DsButton(
+          wrapLabel: widget.onboardingStyle,
           label: AccessibilitySetupScreen.retryLabel,
           expand: true,
           onPressed: _check,

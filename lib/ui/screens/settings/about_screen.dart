@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show appBuildName, appBuildNumber;
 
 import '../../../design_system/design_system.dart';
+import '../../widgets/premium_icon_tile.dart';
 
 /// Settings module: About Smart App Lock.
 ///
@@ -37,48 +38,114 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String shownVersion = _orNotAvailable(version);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color surface = dark ? const Color(0xFF102C40) : Colors.white;
+    final Color border =
+        dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8);
     return Scaffold(
-      appBar: AppBar(title: const Text('About')),
-      body: ListView(
-        padding: DsInsets.screen,
-        children: <Widget>[
+      appBar: AppBar(
+          title: const Text('About'),
+          backgroundColor: dark ? const Color(0xFF071222) : null),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: dark
+                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+        child: ListView(padding: DsInsets.screen, children: <Widget>[
+          Column(
+              key: const Key('about_info_card'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const SizedBox(height: 12),
+                const Center(
+                    child:
+                        PremiumIconTile(icon: Icons.shield_rounded, size: 76)),
+                const SizedBox(height: 14),
+                Text(appName,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context)
+                        .textTheme
+                        .headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w900)),
+                const SizedBox(height: 4),
+                Text('App lock for Android.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: context.dsColors.textSecondary)),
+                const SizedBox(height: 26),
+                Text('App details',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800)),
+                const SizedBox(height: 8),
+                DsCard(
+                    color: surface,
+                    borderColor: border,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                    child: Column(children: <Widget>[
+                      _InfoRow(
+                          key: const Key('about_version'),
+                          label: 'Version',
+                          value: shownVersion),
+                      Divider(height: 1, color: border),
+                      _InfoRow(
+                          key: const Key('about_build'),
+                          label: 'Build number',
+                          value: _orNotAvailable(buildNumber)),
+                      Divider(height: 1, color: border),
+                      const _InfoRow(label: 'Platform', value: 'Android'),
+                    ])),
+              ]),
+          const SizedBox(height: DsSpacing.lg),
+          Text('Legal',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
           DsCard(
-            key: const Key('about_info_card'),
-            title: appName,
-            subtitle: 'App lock for Android.',
-            child: Padding(
-              padding: const EdgeInsets.only(top: DsSpacing.sm),
-              child: Column(
-                children: <Widget>[
-                  _InfoRow(
-                    key: const Key('about_version'),
-                    label: 'Version',
-                    value: shownVersion,
-                  ),
-                  _InfoRow(
-                    key: const Key('about_build'),
-                    label: 'Build number',
-                    value: _orNotAvailable(buildNumber),
-                  ),
-                  const _InfoRow(label: 'Platform', value: 'Android'),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: DsSpacing.md),
-          DsCard(
-            key: const Key('about_licenses'),
-            title: 'Open-source licenses',
-            subtitle: 'Licenses of the libraries this app uses.',
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: appName,
-              applicationVersion:
-                  shownVersion == notAvailable ? null : shownVersion,
-            ),
-          ),
-        ],
+              key: const Key('about_licenses'),
+              color: surface,
+              borderColor: border,
+              padding: const EdgeInsets.all(14),
+              onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: appName,
+                  applicationVersion:
+                      shownVersion == notAvailable ? null : shownVersion),
+              child: Row(children: <Widget>[
+                const PremiumIconTile(
+                    icon: Icons.description_rounded, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                      Text('Open-source licenses',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Text('Licenses of the libraries this app uses.',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: context.dsColors.textSecondary)),
+                    ])),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded,
+                    color: context.dsColors.textSecondary),
+              ])),
+        ]),
       ),
     );
   }
@@ -104,7 +171,13 @@ class _InfoRow extends StatelessWidget {
                   ),
             ),
           ),
-          Text(value, style: Theme.of(context).textTheme.bodyMedium),
+          Expanded(
+              child: Text(value,
+                  textAlign: TextAlign.end,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(fontWeight: FontWeight.w700))),
         ],
       ),
     );

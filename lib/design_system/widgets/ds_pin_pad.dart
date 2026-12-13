@@ -31,11 +31,21 @@ class DsPinPad extends StatelessWidget {
     this.showBiometric = false,
     this.enabled = true,
     this.digitOrder = defaultDigitOrder,
+    this.showKeyBackground = false,
   });
 
   /// The standard, accessible 1-9 layout (with 0 bottom-center).
   static const List<String> defaultDigitOrder = <String>[
-    '1', '2', '3', '4', '5', '6', '7', '8', '9', '0',
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '0',
   ];
 
   /// Fired with '0'..'9'.
@@ -60,6 +70,9 @@ class DsPinPad extends StatelessWidget {
   /// `Key('pin_key_5')` always refers to digit '5' wherever it is rendered.
   final List<String> digitOrder;
 
+  /// Optional visual treatment; does not change keypad order or hit targets.
+  final bool showKeyBackground;
+
   @override
   Widget build(BuildContext context) {
     final List<String> grid = digitOrder.sublist(0, 9);
@@ -76,9 +89,8 @@ class DsPinPad extends StatelessWidget {
                 _PinKey(
                   key: Key('pin_key_${grid[row * 3 + col]}'),
                   label: grid[row * 3 + col],
-                  onTap: enabled
-                      ? () => onDigit(grid[row * 3 + col])
-                      : null,
+                  showBackground: showKeyBackground,
+                  onTap: enabled ? () => onDigit(grid[row * 3 + col]) : null,
                 ),
             ],
           ),
@@ -100,14 +112,17 @@ class DsPinPad extends StatelessWidget {
             _PinKey(
               key: Key('pin_key_$bottomCenter'),
               label: bottomCenter,
+              showBackground: showKeyBackground,
               onTap: enabled ? () => onDigit(bottomCenter) : null,
             ),
             _PinKey(
               key: const Key('pin_key_backspace'),
               label: '',
               icon: Icons.backspace_outlined,
+              showBackground: showKeyBackground,
               onTap: enabled ? onDelete : null,
-              onLongPress: (enabled && onDeleteAll != null) ? onDeleteAll : null,
+              onLongPress:
+                  (enabled && onDeleteAll != null) ? onDeleteAll : null,
             ),
           ],
         ),
@@ -139,8 +154,10 @@ class _PinKey extends StatelessWidget {
     this.icon,
     this.onTap,
     this.onLongPress,
+    this.showBackground = false,
   });
 
+  final bool showBackground;
   final String label;
   final IconData? icon;
   final VoidCallback? onTap;
@@ -152,6 +169,30 @@ class _PinKey extends StatelessWidget {
     final DsPalette palette = context.dsColors;
     final bool inert = onTap == null && onLongPress == null;
 
+    final Widget content = icon != null
+        ? Icon(
+            icon,
+            size: 24,
+            semanticLabel: showBackground && icon == Icons.backspace_outlined
+                ? 'Delete last digit'
+                : null,
+            color: inert
+                ? palette.textSecondary.withValues(alpha: 0.4)
+                : palette.textPrimary,
+          )
+        : label.isEmpty
+            ? const SizedBox.shrink()
+            : Text(
+                label,
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  fontWeight:
+                      showBackground ? FontWeight.w700 : FontWeight.w600,
+                  color: inert
+                      ? palette.textSecondary.withValues(alpha: 0.4)
+                      : palette.textPrimary,
+                ),
+              );
+
     return SizedBox(
       width: 84,
       height: 72,
@@ -162,27 +203,34 @@ class _PinKey extends StatelessWidget {
           customBorder: const CircleBorder(),
           onTap: onTap,
           onLongPress: onLongPress,
-      child: Center(
-        child: icon != null
-            ? Icon(
-                icon,
-                size: 24,
-                color: inert
-                    ? palette.textSecondary.withValues(alpha: 0.4)
-                    : palette.textPrimary,
-              )
-            : label.isEmpty
-                ? const SizedBox.shrink()
-                : Text(
-                    label,
-                    style: theme.textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: inert
-                          ? palette.textSecondary.withValues(alpha: 0.4)
-                          : palette.textPrimary,
+          child: Center(
+            child: showBackground
+                ? Ink(
+                    width: 62,
+                    height: 62,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: <Color>[
+                          palette.surface,
+                          palette.surfaceElevated
+                        ],
+                      ),
+                      border: Border.all(
+                          color: palette.border.withValues(alpha: .3)),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                            color: palette.textPrimary.withValues(alpha: .06),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3))
+                      ],
                     ),
-                  ),
-      ),
+                    child: Center(child: content),
+                  )
+                : content,
+          ),
         ),
       ),
     );

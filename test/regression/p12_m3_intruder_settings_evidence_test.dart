@@ -154,6 +154,7 @@ void main() {
       await c.auth.enrollPin(_pin);
       await seed(<int>[1, 2]);
       await pump(tester, const Scaffold(body: SecurityScreen()));
+      await tapKey(tester, 'security_shortcut_advanced');
       await tapKey(tester, 'intruder_settings_row');
       expect(find.byType(IntruderSettingsScreen), findsOneWidget);
       expect(find.byType(PinUnlockScreen), findsNothing);
@@ -738,6 +739,7 @@ void main() {
         (WidgetTester tester) async {
       await c.auth.enrollPin(_pin);
       await pump(tester, const Scaffold(body: SecurityScreen()));
+      await tapKey(tester, 'security_shortcut_advanced');
       await tapPhoto(tester);
       expect(find.text(SecurityScreen.intruderConsentTitle), findsNothing,
           reason: 'verification comes first');
@@ -756,6 +758,7 @@ void main() {
         (WidgetTester tester) async {
       await c.auth.enrollPin(_pin);
       await pump(tester, const Scaffold(body: SecurityScreen()));
+      await tapKey(tester, 'security_shortcut_advanced');
       await tapPhoto(tester);
       await typePin(tester, _pin);
       await tester.tap(find.byKey(const Key('intruder_consent_accept')));
@@ -772,6 +775,7 @@ void main() {
           .write(const IntruderDefenseSettings(evidenceEnabled: true));
       await seed(<int>[1]);
       await pump(tester, const Scaffold(body: SecurityScreen()));
+      await tapKey(tester, 'security_shortcut_advanced');
       await tapPhoto(tester);
       await typePin(tester, _pin);
       expect(find.text(SecurityScreen.intruderConsentTitle), findsNothing);

@@ -19,6 +19,9 @@ import '../../../data/models/app_security_level.dart';
 import '../../../data/models/protected_app.dart';
 import '../../../design_system/design_system.dart';
 import '../../../profiles/security_profile.dart';
+import '../../widgets/app_icon.dart';
+import '../../widgets/premium_icon_tile.dart';
+import '../../widgets/secondary_screen_background.dart';
 import 'profile_change.dart';
 import 'profile_presentation.dart';
 import 'smart_wide_button.dart';
@@ -256,11 +259,15 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF071222)
+              : null,
           title: Text(
             _isNew ? ProfileText.editorNewTitle : ProfileText.editorEditTitle,
           ),
         ),
-        body: SafeArea(
+        body: SecondaryScreenBackground(
+            child: SafeArea(
           child: ListView(
             key: const Key('profile_editor_list'),
             padding: DsInsets.screen,
@@ -275,6 +282,12 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                   decoration: InputDecoration(
                     labelText: ProfileText.nameLabel,
                     errorText: _nameError,
+                    filled: true,
+                    fillColor: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF102C40)
+                        : Colors.white,
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16)),
                   ),
                   onChanged: (_) => setState(() => _nameError = null),
                 )
@@ -295,52 +308,103 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                 ),
               ],
               const SizedBox(height: DsSpacing.md),
-              Text(
-                ProfileText.allLabel,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              Semantics(
+                  header: true,
+                  child: Text(
+                    ProfileText.allLabel,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  )),
               const SizedBox(height: DsSpacing.xs),
-              _levelChoice(
-                keyPrefix: 'profile_editor_all',
-                label: ProfileText.allLabel,
-                value: _all,
-                onChanged: (AppSecurityLevel? v) => setState(() => _all = v),
-              ),
+              _profileSurface(
+                  context,
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(children: <Widget>[
+                          const PremiumIconTile(
+                              icon: Icons.shield_rounded, size: 42),
+                          const SizedBox(width: DsSpacing.sm),
+                          Expanded(
+                              child: Text('Extra protection for all',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w800))),
+                        ]),
+                        const SizedBox(height: DsSpacing.sm),
+                        _levelChoice(
+                          keyPrefix: 'profile_editor_all',
+                          label: ProfileText.allLabel,
+                          value: _all,
+                          onChanged: (AppSecurityLevel? v) =>
+                              setState(() => _all = v),
+                        ),
+                      ])),
               const SizedBox(height: DsSpacing.lg),
-              Text(
-                ProfileText.appsLabel,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              Semantics(
+                  header: true,
+                  child: Text(
+                    ProfileText.appsLabel,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  )),
               const SizedBox(height: DsSpacing.xs),
               if (widget.protectedApps.isEmpty)
                 Text(ProfileText.noProtectedApps, style: secondary),
               for (final ProtectedApp app in widget.protectedApps)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: DsSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(app.label),
-                      Text(
-                        'Saved level: '
-                        '${ProfileText.levelName(app.securityLevel)}',
-                        style: secondary,
-                      ),
-                      const SizedBox(height: DsSpacing.xxs),
-                      _levelChoice(
-                        keyPrefix: 'profile_editor_app_${app.packageName}',
-                        label: app.label,
-                        value: _apps[app.packageName],
-                        onChanged: (AppSecurityLevel? v) => setState(() {
-                          if (v == null) {
-                            _apps.remove(app.packageName);
-                          } else {
-                            _apps[app.packageName] = v;
-                          }
-                        }),
-                      ),
-                    ],
-                  ),
+                  padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                  child: _profileSurface(
+                      context,
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(children: <Widget>[
+                            if (AppScope.read(context) case final container?)
+                              AppIcon(
+                                  packageName: app.packageName,
+                                  repository: container.installedApps,
+                                  size: 40)
+                            else
+                              const PremiumIconTile(
+                                  icon: Icons.apps_rounded, size: 40),
+                            const SizedBox(width: DsSpacing.sm),
+                            Expanded(
+                                child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                  Text(app.label,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(
+                                              fontWeight: FontWeight.w800)),
+                                  Text(
+                                      'Saved level: ${ProfileText.levelName(app.securityLevel)}',
+                                      style: secondary),
+                                ])),
+                          ]),
+                          const SizedBox(height: DsSpacing.sm),
+                          _levelChoice(
+                            keyPrefix: 'profile_editor_app_${app.packageName}',
+                            label: app.label,
+                            value: _apps[app.packageName],
+                            onChanged: (AppSecurityLevel? v) => setState(() {
+                              if (v == null) {
+                                _apps.remove(app.packageName);
+                              } else {
+                                _apps[app.packageName] = v;
+                              }
+                            }),
+                          ),
+                        ],
+                      )),
                 ),
               if (kept > 0)
                 Text(
@@ -369,8 +433,18 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
               ),
             ],
           ),
-        ),
+        )),
       ),
+    );
+  }
+
+  Widget _profileSurface(BuildContext context, Widget child) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return DsCard(
+      color: dark ? const Color(0xFF102C40) : Colors.white,
+      borderColor: dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8),
+      padding: const EdgeInsets.all(14),
+      child: child,
     );
   }
 
@@ -397,7 +471,15 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
             button: true,
             child: ChoiceChip(
               key: Key('${keyPrefix}_${option?.storageId ?? 'none'}'),
-              label: Text(ProfileText.levelName(option)),
+              label: Text(ProfileText.levelName(option),
+                  style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: value == option
+                          ? context.dsColors.onPrimary
+                          : context.dsColors.textPrimary)),
+              selectedColor: context.dsColors.primary,
+              checkmarkColor: context.dsColors.onPrimary,
+              showCheckmark: true,
               selected: value == option,
               onSelected: _saving ? null : (_) => onChanged(option),
             ),

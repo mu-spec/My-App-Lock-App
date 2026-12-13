@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/router.dart';
@@ -14,9 +15,13 @@ import '../../widgets/secure_storage_unavailable.dart';
 import '../pattern/pattern_setup_screen.dart';
 import '../pin/pin_setup_screen.dart';
 import '../security/app_credential_verification.dart';
+import 'group_one_artwork.dart';
+import 'group_two_artwork.dart';
+import 'group_two_background.dart';
 import 'onboarding_apps_step.dart';
 import 'onboarding_health_step.dart';
 import 'onboarding_permissions_step.dart';
+import 'onboarding_theme.dart';
 
 /// Onboarding steps: M1 (welcome, authentication, biometric), M2
 /// (permissions, apps) and M3 (health check + completion).
@@ -57,9 +62,9 @@ enum OnboardingStep {
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
-  static const String welcomeTitle = 'Welcome to Smart App Lock';
+  static const String welcomeTitle = 'Your Apps. Your Privacy.';
   static const String getStartedLabel = 'Get started';
-  static const String authTitle = 'Choose how you unlock';
+  static const String authTitle = 'Choose Your Lock';
   static const String pinOptionTitle = 'PIN';
   static const String patternOptionTitle = 'Pattern';
   static const String authNotSetMessage =
@@ -162,9 +167,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       }
       await Navigator.of(context).push<Object?>(
         MaterialPageRoute<Object?>(
-          builder: (BuildContext context) => type == AuthType.pin
-              ? PinSetupScreen(credentialManager: auth)
-              : PatternSetupScreen(credentialManager: auth),
+          builder: (BuildContext context) => Theme(
+            data: onboardingTheme,
+            child: type == AuthType.pin
+                ? PinSetupScreen(credentialManager: auth, onboardingStyle: true)
+                : PatternSetupScreen(
+                    credentialManager: auth, onboardingStyle: true),
+          ),
         ),
       );
       if (!mounted) {
@@ -302,149 +311,209 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return PopScope(
-      canPop: _step == OnboardingStep.welcome,
-      onPopInvokedWithResult: (bool didPop, Object? result) {
-        if (!didPop) {
-          _back();
-        }
-      },
-      child: Scaffold(
-        appBar: _step == OnboardingStep.authentication ||
-                _step == OnboardingStep.apps
-            ? AppBar(
-                leading: BackButton(onPressed: _busy ? null : _back),
-              )
-            : null,
-        body: SafeArea(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: switch (_step) {
-              OnboardingStep.welcome => _buildWelcome(),
-              OnboardingStep.authentication => _buildAuthentication(),
-              OnboardingStep.biometric => _buildBiometric(),
-              OnboardingStep.permissions => OnboardingPermissionsStep(
-                  key: const ValueKey<String>('onboarding_permissions_step'),
-                  onContinue: () => _goTo(OnboardingStep.apps),
-                ),
-              OnboardingStep.apps => OnboardingAppsStep(
-                  key: const ValueKey<String>('onboarding_apps_step'),
-                  onDone: () => _goTo(OnboardingStep.health),
-                ),
-              OnboardingStep.health => OnboardingHealthStep(
-                  key: const ValueKey<String>('onboarding_health_step'),
-                  onFinish: _finish,
-                  onReviewSetup: _toPermissions,
-                  onReviewApps: () => _goTo(OnboardingStep.apps),
-                ),
+    // Keep the visual treatment scoped to onboarding and its enrollment
+    // routes. The app's chosen theme is not changed.
+    return Theme(
+      data: onboardingTheme,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.dark,
+        child: Builder(builder: (BuildContext context) {
+          return PopScope(
+            canPop: _step == OnboardingStep.welcome,
+            onPopInvokedWithResult: (bool didPop, Object? result) {
+              if (!didPop) {
+                _back();
+              }
             },
-          ),
-        ),
+            child: Scaffold(
+              appBar: _step == OnboardingStep.authentication ||
+                      _step == OnboardingStep.apps
+                  ? AppBar(
+                      leading: BackButton(onPressed: _busy ? null : _back),
+                    )
+                  : null,
+              body: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: _step == OnboardingStep.biometric
+                      ? GroupTwoBackground.gradient
+                      : const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
+                        ),
+                ),
+                child: SafeArea(
+                  child: Column(
+                    children: <Widget>[
+                      if (_step != OnboardingStep.welcome)
+                        _SetupProgress(step: _step),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 240),
+                          child: switch (_step) {
+                            OnboardingStep.welcome => _buildWelcome(context),
+                            OnboardingStep.authentication =>
+                              _buildAuthentication(context),
+                            OnboardingStep.biometric =>
+                              _buildBiometric(context),
+                            OnboardingStep.permissions =>
+                              OnboardingPermissionsStep(
+                                key: const ValueKey<String>(
+                                    'onboarding_permissions_step'),
+                                onContinue: () => _goTo(OnboardingStep.apps),
+                              ),
+                            OnboardingStep.apps => OnboardingAppsStep(
+                                key: const ValueKey<String>(
+                                    'onboarding_apps_step'),
+                                onDone: () => _goTo(OnboardingStep.health),
+                              ),
+                            OnboardingStep.health => OnboardingHealthStep(
+                                key: const ValueKey<String>(
+                                    'onboarding_health_step'),
+                                onFinish: _finish,
+                                onReviewSetup: _toPermissions,
+                                onReviewApps: () => _goTo(OnboardingStep.apps),
+                              ),
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          );
+        }),
       ),
     );
   }
 
-  Widget _buildWelcome() {
+  Widget _buildWelcome(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
-    return ListView(
-      key: const ValueKey<String>('onboarding_welcome'),
-      padding: DsInsets.screen,
-      children: <Widget>[
-        const SizedBox(height: DsSpacing.xxl),
-        Center(
-          child: Container(
-            width: 88,
-            height: 88,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: palette.primary.withValues(alpha: 0.12),
-            ),
-            child: Icon(Icons.lock_rounded, size: 44, color: palette.primary),
-          ),
-        ),
-        const SizedBox(height: DsSpacing.xl),
+    return _WelcomeLayout(
+      illustration: const _WelcomeIllustration(),
+      content: <Widget>[
         Text(
           OnboardingScreen.welcomeTitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: DsSpacing.sm),
-        Text(
-          'Keep your private apps private. Set up takes about a minute.',
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
+          style: theme.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.6,
+            height: 1.12,
           ),
         ),
-        const SizedBox(height: DsSpacing.xl),
-        const _Point(
-          icon: Icons.apps_rounded,
-          title: 'Lock the apps you choose',
-          body: 'Protected apps ask for your PIN, pattern or biometrics '
-              'before they open.',
-        ),
-        const _Point(
-          icon: Icons.phonelink_lock_rounded,
-          title: 'Stays on this device',
-          body: 'Your PIN or pattern is stored only as a protected hash on '
-              'this phone.',
-        ),
-        const _Point(
-          icon: Icons.tune_rounded,
-          title: 'You stay in control',
-          body: 'Android permissions are explained before you grant them.',
-        ),
-        const SizedBox(height: DsSpacing.xl),
-        DsButton(
-          label: OnboardingScreen.getStartedLabel,
-          expand: true,
-          onPressed: _start,
+        const SizedBox(height: 12),
+        Text(
+          'Lock and protect your personal apps.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: const Color(0xFF64748B),
+            fontSize: 16,
+            height: 1.4,
+          ),
         ),
       ],
+      action: DsButton(
+        label: OnboardingScreen.getStartedLabel,
+        onPressed: _start,
+        expand: true,
+        wrapLabel: true,
+      ),
     );
   }
 
-  Widget _buildAuthentication() {
+  Widget _buildAuthentication(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
     final String? message = _message;
-    return ListView(
-      key: const ValueKey<String>('onboarding_authentication'),
-      padding: DsInsets.screen,
+    return _OnboardingPage(
+      pageKey: const ValueKey<String>('onboarding_authentication'),
       children: <Widget>[
-        Text(OnboardingScreen.authTitle, style: theme.textTheme.headlineSmall),
-        const SizedBox(height: DsSpacing.sm),
+        const SizedBox(height: 28),
         Text(
-          'You\'ll use it to open protected apps and to change Smart App '
-          'Lock settings.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
+          OnboardingScreen.authTitle,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+            height: 1.18,
           ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Choose how to unlock your protected apps.',
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium
+              ?.copyWith(color: const Color(0xFF64748B)),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
           _Notice(message: message),
         ],
-        const SizedBox(height: DsSpacing.xl),
-        DsCard(
+        const SizedBox(height: 32),
+        _UnlockOption(
           title: OnboardingScreen.pinOptionTitle,
-          subtitle: '4 or 6 digits',
-          trailing: Icon(Icons.dialpad_rounded, color: palette.primary),
+          subtitle: 'Use a 4- or 6-digit code',
+          glyph: GroupOneGlyph.pin,
+          prominent: true,
           onTap: _busy ? null : () => _setUp(AuthType.pin),
         ),
-        const SizedBox(height: DsSpacing.md),
-        DsCard(
+        const SizedBox(height: 12),
+        _UnlockOption(
           title: OnboardingScreen.patternOptionTitle,
           subtitle: 'Connect at least 4 dots',
-          trailing: Icon(Icons.pattern_rounded, color: palette.primary),
+          glyph: GroupOneGlyph.pattern,
           onTap: _busy ? null : () => _setUp(AuthType.pattern),
+        ),
+        const SizedBox(height: 24),
+        // Informational only: a primary credential is always established first.
+        Container(
+          key: const Key('onboarding_biometrics_information'),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFFFF),
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+                color: const Color(0xFF94A3B8).withValues(alpha: .35)),
+          ),
+          child: Row(children: <Widget>[
+            Container(
+              width: 58,
+              height: 58,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(
+                    color: const Color(0xFF94A3B8).withValues(alpha: .25)),
+              ),
+              child: const GroupOneIcon(
+                glyph: GroupOneGlyph.biometric,
+                size: 36,
+                color: Color(0xFF475569),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                  Text('Biometrics',
+                      style: theme.textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 4),
+                  Text('You can also set up biometrics next, if available.',
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: const Color(0xFF64748B))),
+                ])),
+          ]),
         ),
       ],
     );
   }
 
-  Widget _buildBiometric() {
+  Widget _buildBiometric(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final String? message = _message;
@@ -452,18 +521,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final String body;
     switch (_biometric) {
       case _BiometricAvailability.checking:
-        body = '';
+        body = 'Checking biometric availability…';
         actions = const <Widget>[
           Center(child: CircularProgressIndicator()),
         ];
       case _BiometricAvailability.available:
-        body = 'Use your fingerprint or face to open protected apps. Your '
-            'PIN or pattern always works too. You\'ll confirm it once to '
-            'turn this on.';
+        body = 'Use a strong fingerprint or face to unlock. Confirm your PIN '
+            'or pattern once to turn it on.';
         actions = <Widget>[
           DsButton(
             label: OnboardingScreen.enableBiometricLabel,
             expand: true,
+            wrapLabel: true,
             loading: _busy,
             onPressed: _busy ? null : _enableBiometric,
           ),
@@ -484,81 +553,330 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           DsButton(
             label: OnboardingScreen.continueLabel,
             expand: true,
+            wrapLabel: true,
             onPressed: _busy ? null : _toPermissions,
           ),
         ];
     }
-    return ListView(
-      key: const ValueKey<String>('onboarding_biometric'),
-      padding: DsInsets.screen,
-      children: <Widget>[
-        const SizedBox(height: DsSpacing.xxl),
+    return _BiometricLayout(
+      content: <Widget>[
         Center(
-          child: Icon(
-            Icons.fingerprint_rounded,
-            size: 64,
-            color: palette.primary,
+          child: GroupTwoAmbientGlow(
+            child: BiometricSetupArtwork(
+              unavailable: _biometric == _BiometricAvailability.unsupported ||
+                  _biometric == _BiometricAvailability.notEnrolled,
+            ),
           ),
         ),
         const SizedBox(height: DsSpacing.xl),
+        Center(
+          child: Text('OPTIONAL',
+              style: theme.textTheme.labelSmall?.copyWith(
+                  color: const Color(0xFF64748B),
+                  letterSpacing: 1.4,
+                  fontWeight: FontWeight.w700)),
+        ),
+        const SizedBox(height: DsSpacing.sm),
         Text(
           OnboardingScreen.biometricTitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontSize: 30,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.4,
+          ),
         ),
-        const SizedBox(height: DsSpacing.sm),
+        const SizedBox(height: DsSpacing.md),
         Text(
           body,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: palette.textSecondary,
+            fontSize: 16,
+            height: 1.4,
           ),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
           _Notice(message: message),
         ],
-        const SizedBox(height: DsSpacing.xl),
-        ...actions,
+      ],
+      actions: actions,
+    );
+  }
+}
+
+/// Shows the current stage, not a claim that earlier steps were completed.
+class _SetupProgress extends StatelessWidget {
+  const _SetupProgress({required this.step});
+  final OnboardingStep step;
+
+  @override
+  Widget build(BuildContext context) {
+    final (int position, String name) = switch (step) {
+      OnboardingStep.welcome => (1, 'Unlock'),
+      OnboardingStep.authentication => (1, 'Unlock'),
+      OnboardingStep.biometric => (2, 'Biometrics'),
+      OnboardingStep.permissions => (3, 'Permissions'),
+      OnboardingStep.apps => (4, 'Choose apps'),
+      OnboardingStep.health => (5, 'Protection check'),
+    };
+    return Semantics(
+      label: 'Setup step $position of 5: $name',
+      child: ExcludeSemantics(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('SETUP  $position OF 5  ·  ${name.toUpperCase()}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: const Color(0xFF64748B),
+                          letterSpacing: 1.1,
+                          fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  Row(
+                      children: List<Widget>.generate(
+                          5,
+                          (int i) => Expanded(
+                                child: Container(
+                                  height: 3,
+                                  margin:
+                                      EdgeInsets.only(right: i == 4 ? 0 : 5),
+                                  decoration: BoxDecoration(
+                                    color: i == position - 1
+                                        ? const Color(0xFF475569)
+                                        : const Color(0xFF94A3B8),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                ),
+                              ))),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Keeps the decision in reach while allowing text and errors to scroll.
+class _BiometricLayout extends StatelessWidget {
+  const _BiometricLayout({required this.content, required this.actions});
+  final List<Widget> content;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          key: const ValueKey<String>('onboarding_biometric'),
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: 420,
+                minHeight:
+                    (constraints.maxHeight - 48).clamp(0, double.infinity),
+              ),
+              child: IntrinsicHeight(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    const Spacer(flex: 2),
+                    ...content,
+                    const Spacer(flex: 3),
+                    const SizedBox(height: DsSpacing.xl),
+                    ...actions,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+/// Responsive welcome layout: a single illustration, message, and action.
+/// On a short screen or with large text the same content scrolls instead.
+class _WelcomeLayout extends StatelessWidget {
+  const _WelcomeLayout({
+    required this.illustration,
+    required this.content,
+    required this.action,
+  });
+
+  final Widget illustration;
+  final List<Widget> content;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
+      return SingleChildScrollView(
+        key: const ValueKey<String>('onboarding_welcome'),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              minHeight: (constraints.maxHeight - 40).clamp(0, double.infinity),
+            ),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text(
+                    'SMART APP LOCK',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: const Color(0xFF64748B),
+                          letterSpacing: 2.4,
+                          fontWeight: FontWeight.w700,
+                        ),
+                  ),
+                  const Spacer(flex: 3),
+                  illustration,
+                  const SizedBox(height: 24),
+                  ...content,
+                  const Spacer(flex: 4),
+                  const SizedBox(height: 28),
+                  action,
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    });
+  }
+}
+
+/// Vector security artwork, decorative rather than a protection status.
+class _WelcomeIllustration extends StatelessWidget {
+  const _WelcomeIllustration();
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: reduceMotion ? 1 : .96, end: 1),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 500),
+      curve: Curves.easeOutCubic,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: const Center(child: WelcomePrivacyArtwork()),
+    );
+  }
+}
+
+/// A bounded, scrollable layout that remains usable at large text sizes.
+class _OnboardingPage extends StatelessWidget {
+  const _OnboardingPage({required this.pageKey, required this.children});
+
+  final Key pageKey;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      key: pageKey,
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      children: <Widget>[
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 460),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
-class _Point extends StatelessWidget {
-  const _Point({required this.icon, required this.title, required this.body});
+class _UnlockOption extends StatelessWidget {
+  const _UnlockOption({
+    required this.title,
+    required this.subtitle,
+    required this.glyph,
+    required this.onTap,
+    this.prominent = false,
+  });
 
-  final IconData icon;
   final String title;
-  final String body;
+  final String subtitle;
+  final GroupOneGlyph glyph;
+  final VoidCallback? onTap;
+  final bool prominent;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: DsSpacing.lg),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Icon(icon, color: palette.primary),
-          const SizedBox(width: DsSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(title, style: theme.textTheme.titleSmall),
-                const SizedBox(height: 2),
-                Text(
-                  body,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.textSecondary,
-                  ),
+    final text = Theme.of(context).textTheme;
+    const slate = Color(0xFF475569);
+    const accent = Color(0xFF94A3B8);
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      child: Ink(
+        decoration: BoxDecoration(
+          color: prominent ? const Color(0xFFF1F5F9) : const Color(0xFFFFFFFF),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+              color: prominent
+                  ? slate.withValues(alpha: .48)
+                  : accent.withValues(alpha: .35)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+                color: const Color(0xFF0F172A).withValues(alpha: .05),
+                blurRadius: 14,
+                offset: const Offset(0, 5)),
+          ],
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+                horizontal: 18, vertical: prominent ? 20 : 18),
+            child: Row(children: <Widget>[
+              Container(
+                width: 58,
+                height: 58,
+                decoration: BoxDecoration(
+                  color: prominent ? slate : const Color(0xFFF1F5F9),
+                  borderRadius: BorderRadius.circular(17),
+                  border: Border.all(color: accent.withValues(alpha: .25)),
                 ),
-              ],
-            ),
+                child: GroupOneIcon(
+                    glyph: glyph,
+                    size: 36,
+                    color: prominent ? const Color(0xFFFFFFFF) : slate),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                    Text(title,
+                        style: text.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    Text(subtitle,
+                        style: text.bodyMedium
+                            ?.copyWith(color: const Color(0xFF64748B))),
+                  ])),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, size: 23, color: slate),
+            ]),
           ),
-        ],
+        ),
       ),
     );
   }

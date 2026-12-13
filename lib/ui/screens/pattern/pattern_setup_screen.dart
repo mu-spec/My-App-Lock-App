@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../onboarding/onboarding_visuals.dart';
+import '../onboarding/group_one_artwork.dart';
+import '../onboarding/group_two_artwork.dart';
+import '../onboarding/group_two_background.dart';
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../security/credentials/credential_manager.dart';
@@ -23,6 +27,7 @@ class PatternSetupScreen extends StatefulWidget {
     super.key,
     this.credentialManager,
     this.title = 'Set up pattern',
+    this.onboardingStyle = false,
   });
 
   /// Overrides the manager resolved from [AppScope] (tests/previews).
@@ -30,6 +35,9 @@ class PatternSetupScreen extends StatefulWidget {
 
   /// App-bar title (the change-pattern flow passes a different one).
   final String title;
+
+  /// Controls only the appearance of the initial onboarding flow.
+  final bool onboardingStyle;
 
   static const String enterTitle = 'Draw your new pattern';
   static const String confirmTitle = 'Confirm your pattern';
@@ -200,22 +208,45 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 200),
-          child: switch (_step) {
-            PatternSetupStep.enter => _buildEntry(confirming: false),
-            PatternSetupStep.confirm => _buildEntry(confirming: true),
-            PatternSetupStep.mismatch => _buildMismatch(),
-            PatternSetupStep.success => _buildSuccess(),
-          },
+      appBar: AppBar(
+        title: Text(widget.title,
+            style: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800)),
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF071222)
+            : null,
+      ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: widget.onboardingStyle
+                ? GroupTwoBackground.gradient
+                : LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: Theme.of(context).brightness == Brightness.dark
+                        ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                        : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+        child: SafeArea(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: switch (_step) {
+              PatternSetupStep.enter => _buildEntry(confirming: false),
+              PatternSetupStep.confirm => _buildEntry(confirming: true),
+              PatternSetupStep.mismatch => _buildMismatch(),
+              PatternSetupStep.success => _buildSuccess(),
+            },
+          ),
         ),
       ),
     );
   }
 
   Widget _buildEntry({required bool confirming}) {
+    if (widget.onboardingStyle) {
+      return _buildOnboardingEntry(confirming: confirming);
+    }
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return ListView(
@@ -224,11 +255,21 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
       children: <Widget>[
         const SizedBox(height: DsSpacing.sm),
         Center(
+            child: Text(
+                confirming ? 'STEP 2 OF 2 · CONFIRM' : 'STEP 1 OF 2 · CREATE',
+                style: theme.textTheme.labelMedium?.copyWith(
+                    color: palette.primary,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .6))),
+        const SizedBox(height: DsSpacing.md),
+        Center(
           child: Text(
             confirming
                 ? PatternSetupScreen.confirmTitle
                 : PatternSetupScreen.enterTitle,
-            style: theme.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(height: DsSpacing.xs),
@@ -237,6 +278,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
             confirming
                 ? 'Draw the same pattern again'
                 : 'Connect at least 4 dots without lifting your finger',
+            textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,
             ),
@@ -253,9 +295,17 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
         const SizedBox(height: DsSpacing.md),
         Center(
           child: shakeWrap(
-            SizedBox(
+            Container(
               width: PatternSetupScreen.gridSize,
               height: PatternSetupScreen.gridSize,
+              decoration: widget.onboardingStyle
+                  ? BoxDecoration(
+                      gradient: RadialGradient(colors: <Color>[
+                        palette.primary.withValues(alpha: 0.09),
+                        palette.primary.withValues(alpha: 0),
+                      ]),
+                    )
+                  : null,
               child: DsPatternGrid(
                 nodes: _nodes,
                 onNodeAdded: _onNodeAdded,
@@ -301,6 +351,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
   }
 
   Widget _buildMismatch() {
+    if (widget.onboardingStyle) return _buildOnboardingResult(success: false);
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return ListView(
@@ -308,20 +359,25 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
       padding: DsInsets.screen,
       children: <Widget>[
         const SizedBox(height: DsSpacing.lg),
-        Center(
-          child: Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: palette.danger.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.danger.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          Center(
+              child: OnboardingStatusArtwork(
+                  icon: Icons.sync_problem_rounded, color: palette.danger))
+        else
+          Center(
+            child: Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: palette.danger.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.danger.withValues(alpha: 0.4),
+                ),
               ),
+              child: Icon(Icons.sync_problem, size: 36, color: palette.danger),
             ),
-            child: Icon(Icons.sync_problem, size: 36, color: palette.danger),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -371,26 +427,33 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
   }
 
   Widget _buildSuccess() {
+    if (widget.onboardingStyle) return _buildOnboardingResult(success: true);
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('success'),
       padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
       children: <Widget>[
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              color: palette.success.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: palette.success.withValues(alpha: 0.4),
+        if (widget.onboardingStyle)
+          Center(
+              child: OnboardingStatusArtwork(
+                  icon: Icons.check_rounded, color: palette.success))
+        else
+          Center(
+            child: Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: palette.success.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: palette.success.withValues(alpha: 0.4),
+                ),
               ),
+              child:
+                  Icon(Icons.check_rounded, size: 44, color: palette.success),
             ),
-            child: Icon(Icons.check_rounded, size: 44, color: palette.success),
           ),
-        ),
         const SizedBox(height: DsSpacing.xl),
         Center(
           child: Text(
@@ -401,7 +464,9 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
         const SizedBox(height: DsSpacing.sm),
         Center(
           child: Text(
-            'Your pattern protects your apps from now on.',
+            widget.onboardingStyle
+                ? 'Next, finish setting up protection.'
+                : 'Your pattern protects your apps from now on.',
             textAlign: TextAlign.center,
             style: theme.textTheme.bodyMedium?.copyWith(
               color: palette.textSecondary,
@@ -416,6 +481,217 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
         ),
       ],
     );
+  }
+
+  // Presentation only: gestures, visibility, validation and persistence use
+  // the same state and callbacks as the original setup screen.
+  Widget _buildOnboardingEntry({required bool confirming}) {
+    final text = Theme.of(context).textTheme;
+    final palette = context.dsColors;
+    final double scaled = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final double errorHeight = 56 + (scaled - 1).clamp(0, 2) * 112;
+    return ListView(
+      key: ValueKey<String>(confirming ? 'confirm' : 'enter'),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      children: <Widget>[
+        Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _PatternStage(confirming: confirming),
+                const SizedBox(height: 14),
+                const Center(
+                    child: GroupTwoAmbientGlow(child: PatternSetupArtwork())),
+                const SizedBox(height: 10),
+                Text(
+                    confirming
+                        ? PatternSetupScreen.confirmTitle
+                        : PatternSetupScreen.enterTitle,
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.4)),
+                const SizedBox(height: 8),
+                Text(
+                    confirming
+                        ? 'Draw the same pattern again'
+                        : 'Connect at least 4 dots without lifting your finger',
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(
+                        color: palette.textSecondary,
+                        fontSize: 16,
+                        height: 1.4)),
+                // Fixed within a text scale: the grid never shifts during a stroke.
+                SizedBox(
+                    height: errorHeight,
+                    child: _error == null
+                        ? null
+                        : Center(child: _ErrorBanner(message: _error!))),
+                Center(
+                    child: shakeWrap(SizedBox(
+                  width: PatternSetupScreen.gridSize,
+                  height: PatternSetupScreen.gridSize,
+                  child: DecoratedBox(
+                    decoration: GroupTwoBackground.patternSurface,
+                    child: DsPatternGrid(
+                        nodes: _nodes,
+                        onNodeAdded: _onNodeAdded,
+                        onDragEnd: _onDragEnd,
+                        enabled: !_saving,
+                        showFeedback: _patternVisible,
+                        premiumStyle: true),
+                  ),
+                ))),
+                if (!_patternVisible) ...<Widget>[
+                  const SizedBox(height: 8),
+                  Text('Pattern trail hidden for privacy',
+                      textAlign: TextAlign.center,
+                      style: text.bodySmall
+                          ?.copyWith(color: palette.textSecondary)),
+                ],
+                const SizedBox(height: 12),
+                Center(
+                    child: DsButton(
+                        label: PatternSetupScreen.clearLabel,
+                        variant: DsButtonVariant.ghost,
+                        size: DsButtonSize.small,
+                        wrapLabel: true,
+                        onPressed: _saving ? null : _clear)),
+                if (_saving) ...<Widget>[
+                  const SizedBox(height: 16),
+                  const Center(
+                      child: SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2.5))),
+                ],
+              ]),
+        )),
+      ],
+    );
+  }
+
+  Widget _buildOnboardingResult({required bool success}) {
+    final text = Theme.of(context).textTheme;
+    final palette = context.dsColors;
+    return ListView(
+      key: ValueKey<String>(success ? 'success' : 'mismatch'),
+      padding: const EdgeInsets.fromLTRB(24, 30, 24, 32),
+      children: <Widget>[
+        Center(
+            child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 400),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Center(
+                    child: GroupTwoAmbientGlow(
+                        child: PinResultArtwork(success: success))),
+                const SizedBox(height: 24),
+                Text(
+                    success
+                        ? PatternSetupScreen.successTitle
+                        : PatternSetupScreen.mismatchTitle,
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.4)),
+                const SizedBox(height: 12),
+                Text(
+                    success
+                        ? 'Next, finish setting up protection.'
+                        : PatternSetupScreen.mismatchMessage,
+                    textAlign: TextAlign.center,
+                    style: text.bodyMedium?.copyWith(
+                        color: palette.textSecondary,
+                        fontSize: 16,
+                        height: 1.4)),
+                if (!success) ...<Widget>[
+                  const SizedBox(height: 22),
+                  Center(
+                      child: SizedBox(
+                          width: 112,
+                          height: 112,
+                          child: DsPatternGrid(
+                              nodes: const <int>[],
+                              enabled: false,
+                              error: true,
+                              nodeRadius: 9,
+                              premiumStyle: true))),
+                ],
+                const SizedBox(height: 32),
+                if (success)
+                  DsButton(
+                      label: 'Done',
+                      expand: true,
+                      wrapLabel: true,
+                      onPressed: () => Navigator.of(context).pop(true))
+                else ...<Widget>[
+                  DsButton(
+                      label: PatternSetupScreen.reconfirmLabel,
+                      expand: true,
+                      wrapLabel: true,
+                      onPressed: _reconfirm),
+                  const SizedBox(height: 12),
+                  DsButton(
+                      label: PatternSetupScreen.startOverLabel,
+                      variant: DsButtonVariant.outline,
+                      expand: true,
+                      wrapLabel: true,
+                      onPressed: _startOver),
+                ],
+              ]),
+        )),
+      ],
+    );
+  }
+}
+
+/// Current step only; it makes no claim that the credential has been saved.
+class _PatternStage extends StatelessWidget {
+  const _PatternStage({required this.confirming});
+  final bool confirming;
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.dsColors;
+    final text = Theme.of(context).textTheme.labelMedium;
+    final muted = palette.primary.withValues(alpha: .78);
+    final inactiveBar = palette.primary.withValues(alpha: .48);
+    return Column(children: <Widget>[
+      Row(children: <Widget>[
+        Expanded(
+            child: Text('1  CREATE',
+                key: const Key('pattern_stage_create_label'),
+                style: text?.copyWith(
+                    color: confirming ? muted : palette.primary,
+                    fontWeight: FontWeight.w800))),
+        Text('2  CONFIRM',
+            key: const Key('pattern_stage_confirm_label'),
+            style: text?.copyWith(
+                color: confirming ? palette.primary : muted,
+                fontWeight: FontWeight.w800)),
+      ]),
+      const SizedBox(height: 8),
+      Row(children: <Widget>[
+        Expanded(
+            child: Container(
+                height: 5,
+                decoration: BoxDecoration(
+                    color: confirming ? inactiveBar : palette.primary,
+                    borderRadius: BorderRadius.circular(4)))),
+        const SizedBox(width: 6),
+        Expanded(
+            child: Container(
+                height: 5,
+                decoration: BoxDecoration(
+                    color: confirming ? palette.primary : inactiveBar,
+                    borderRadius: BorderRadius.circular(4)))),
+      ]),
+    ]);
   }
 }
 

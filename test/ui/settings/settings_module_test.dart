@@ -41,7 +41,8 @@ class _Fx {
       : privacy = privacy ?? StaticNotificationPrivacyService(),
         kv = _ThrowingKv() {
     c = container ??
-        AppContainer.inMemory(keyValueStore: kv, notificationPrivacy: this.privacy);
+        AppContainer.inMemory(
+            keyValueStore: kv, notificationPrivacy: this.privacy);
   }
 
   final StaticNotificationPrivacyService privacy;
@@ -77,6 +78,14 @@ MaterialApp _app(WidgetTester tester) =>
 Brightness _shownBrightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byKey(const Key('settings_list')))).brightness;
 
+Future<void> _openTheme(WidgetTester tester) async {
+  final toggle = find.byKey(const Key('settings_theme_toggle'));
+  await tester.ensureVisible(toggle);
+  await tester.pumpAndSettle();
+  await tester.tap(toggle);
+  await tester.pumpAndSettle();
+}
+
 void main() {
   group('Settings screen', () {
     testWidgets('S1 placeholder replaced by the three functional sections',
@@ -86,9 +95,12 @@ void main() {
       await _openSettings(tester);
 
       expect(find.text(SettingsScreen.description), findsOneWidget);
-      expect(find.text('Appearance & theme'), findsOneWidget);
-      expect(find.text('Notifications'), findsWidgets);
+      expect(find.text('Preferences'), findsOneWidget);
+      expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('About & support'), findsOneWidget);
+      expect(find.text('Follows system appearance'), findsOneWidget);
+      expect(find.byKey(const Key('settings_theme_selector')), findsNothing,
+          reason: 'theme choices are available on demand');
       // Old placeholder feature list and postponed features are gone.
       expect(find.text('Appearance & theme options'), findsNothing);
       expect(find.text('Backup & restore your locks'), findsNothing);
@@ -130,6 +142,7 @@ void main() {
       await _openSettings(tester);
       expect(_app(tester).themeMode, ThemeMode.system);
       expect(_shownBrightness(tester), Brightness.light);
+      await _openTheme(tester);
 
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
@@ -164,13 +177,15 @@ void main() {
       final _Fx fx = _Fx();
       await _pumpApp(tester, fx.c);
       await _openSettings(tester);
+      await _openTheme(tester);
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(await fx.c.preferences.getThemeMode(), 'dark');
 
       // Restart: a new container over the same preferences tier, loaded the
       // way main() does before the first frame.
-      final AppContainer restarted = AppContainer.inMemory(keyValueStore: fx.kv);
+      final AppContainer restarted =
+          AppContainer.inMemory(keyValueStore: fx.kv);
       final AppThemePreference loaded =
           await AppThemePreference.load(restarted.preferences);
       expect(loaded, AppThemePreference.dark);
@@ -178,6 +193,7 @@ void main() {
       await _pumpApp(tester, restarted, initial: loaded);
       expect(_app(tester).themeMode, ThemeMode.dark);
       await _openSettings(tester);
+      await _openTheme(tester);
       final Finder selector = find.byKey(const Key('settings_theme_selector'));
       final SegmentedButton<AppThemePreference> button =
           tester.widget<SegmentedButton<AppThemePreference>>(find.descendant(
@@ -213,6 +229,7 @@ void main() {
       await _pumpApp(tester, fx.c);
       await _openSettings(tester);
       fx.kv.failWrites = true;
+      await _openTheme(tester);
       await tester.tap(find.text('Dark'));
       await tester.pumpAndSettle();
       expect(_app(tester).themeMode, ThemeMode.dark);
@@ -279,8 +296,8 @@ void main() {
 
     testWidgets('NS1 shows the real states and re-reads them on resume',
         (WidgetTester tester) async {
-      final _Fx fx = _Fx(
-          privacy: StaticNotificationPrivacyService(accessGranted: false));
+      final _Fx fx =
+          _Fx(privacy: StaticNotificationPrivacyService(accessGranted: false));
       fx.watcher
         ..sdkInt = 34
         ..notificationPermissionGranted = true;
@@ -306,7 +323,8 @@ void main() {
       expect(pill(tester, 'notif_settings_access_status'), 'Allowed');
     });
 
-    testWidgets('NS2 opens Android notification settings via the existing '
+    testWidgets(
+        'NS2 opens Android notification settings via the existing '
         'hand-off; an unavailable destination shows a message',
         (WidgetTester tester) async {
       final _Fx fx = _Fx();
@@ -345,8 +363,8 @@ void main() {
       await tester.tap(find.byKey(const Key('notif_settings_privacy')));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationPrivacyScreen), findsOneWidget);
-      final ModalRoute<dynamic>? route = ModalRoute.of(
-          tester.element(find.byType(NotificationPrivacyScreen)));
+      final ModalRoute<dynamic>? route =
+          ModalRoute.of(tester.element(find.byType(NotificationPrivacyScreen)));
       expect(route?.settings.name, notificationPrivacyRouteName);
       expect(fx.privacy.configured.length, configured,
           reason: 'opening changes nothing');
@@ -367,7 +385,8 @@ void main() {
       expect(find.byType(AboutScreen), findsOneWidget);
       expect(find.text(AboutScreen.appName), findsWidgets);
       // The compiled values (or "Not available" when a build has none).
-      final AboutScreen about = tester.widget<AboutScreen>(find.byType(AboutScreen));
+      final AboutScreen about =
+          tester.widget<AboutScreen>(find.byType(AboutScreen));
       expect(about.version, appBuildNameForTest);
     });
 
@@ -402,7 +421,6 @@ void main() {
 }
 
 /// The value the About screen defaults to in this test build.
-const String? appBuildNameForTest =
-    bool.hasEnvironment('FLUTTER_BUILD_NAME')
-        ? String.fromEnvironment('FLUTTER_BUILD_NAME')
-        : null;
+const String? appBuildNameForTest = bool.hasEnvironment('FLUTTER_BUILD_NAME')
+    ? String.fromEnvironment('FLUTTER_BUILD_NAME')
+    : null;

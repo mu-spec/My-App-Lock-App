@@ -42,6 +42,8 @@ import '../../../security/timeline/security_timeline.dart';
 import '../../../security/timeline/security_timeline_grouping.dart';
 import '../../../services/screen_state_service.dart';
 import '../../../utilities/result.dart';
+import '../../widgets/premium_icon_tile.dart';
+import '../../widgets/secondary_screen_background.dart';
 import 'app_credential_verification.dart';
 import 'intruder_owner_verification.dart';
 import 'security_timeline_detail_screen.dart';
@@ -697,6 +699,9 @@ class _SecurityTimelineScreenState extends State<SecurityTimelineScreen>
     final bool canClear = snap != null && !_secureFailed;
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF071222)
+            : null,
         title: const Text(SecurityTimelineText.title),
         actions: <Widget>[
           if (canClear)
@@ -708,7 +713,7 @@ class _SecurityTimelineScreenState extends State<SecurityTimelineScreen>
             ),
         ],
       ),
-      body: body,
+      body: SecondaryScreenBackground(child: body),
     );
   }
 }
@@ -819,6 +824,19 @@ class _TimelineList extends StatelessWidget {
     }
     final List<TimelineRow> all = buildTimelineRows(entries);
     final int shown = visibleRowCount(all, visible);
+    if (shown > 0) {
+      rows.add(Padding(
+        padding: const EdgeInsets.fromLTRB(
+            DsSpacing.lg, DsSpacing.md, DsSpacing.lg, DsSpacing.xs),
+        child: Semantics(
+            header: true,
+            child: Text('Recorded events',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800))),
+      ));
+    }
     for (int i = 0; i < shown; i++) {
       final TimelineRow r = all[i];
       switch (r) {
@@ -919,8 +937,12 @@ class _GroupHeader extends StatelessWidget {
     ];
     return ListTile(
       key: Key('security_timeline_group_failedAttempts_${g.lastSeq}'),
-      leading: const Icon(Icons.lock_outline),
-      title: Text('${SecurityTimelineText.attempts(g.count)} · $apps · $span'),
+      leading: const PremiumIconTile(icon: Icons.lock_outline, size: 42),
+      title: Text('${SecurityTimelineText.attempts(g.count)} · $apps · $span',
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(fontWeight: FontWeight.w800)),
       subtitle: badges.isEmpty ? null : Text(badges.join(' · ')),
       trailing: TextButton(
         key: Key('security_timeline_group_details_${g.lastSeq}'),
@@ -974,8 +996,12 @@ class _EntryTile extends StatelessWidget {
         : text;
     return ListTile(
       key: Key('security_timeline_entry_${e.source.name}_${e.sourceSeq}'),
-      leading: Icon(icon),
-      title: Text(title),
+      leading: PremiumIconTile(icon: icon, size: 42),
+      title: Text(title,
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(fontWeight: FontWeight.w800)),
       subtitle: Text(detached
           ? '$subtitle\n${SecurityTimelineText.detachedOutcome}'
           : subtitle),
@@ -992,8 +1018,8 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: Icon(icon),
-        title: Text(text),
+        leading: PremiumIconTile(icon: icon, size: 40),
+        title: Text(text, style: Theme.of(context).textTheme.bodyMedium),
       );
 }
 

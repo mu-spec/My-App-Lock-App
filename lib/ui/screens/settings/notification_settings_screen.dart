@@ -7,6 +7,7 @@ import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
 import '../../../services/watcher_service.dart';
 import '../../../utilities/result.dart';
+import '../../widgets/premium_icon_tile.dart';
 import '../security/notification_privacy_screen.dart';
 import 'settings_notification_status.dart';
 
@@ -124,57 +125,170 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   @override
   Widget build(BuildContext context) {
     final AppContainer? c = AppScope.maybeOf(context);
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color surface = dark ? const Color(0xFF102C40) : Colors.white;
+    final Color border =
+        dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8);
     return Scaffold(
       appBar: AppBar(title: const Text('Notifications')),
-      body: ListView(
-        padding: DsInsets.screen,
-        children: <Widget>[
-          DsCard(
-            key: const Key('notif_settings_permission_card'),
-            title: 'App notifications',
-            subtitle: 'Lets Smart App Lock show its protection status and '
-                'privacy placeholders.',
-            trailing: _status('notif_settings_permission_status', _permission),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('notif_settings_open_android'),
-                onPressed: c == null
-                    ? null
-                    : () => _open(() => c.watcher.openProtectionSettings(
-                          ProtectionSettingsTarget.notifications,
-                        )),
-                child: const Text('Open Android notification settings'),
-              ),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: dark
+                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+        child: ListView(
+          padding: DsInsets.screen,
+          children: <Widget>[
+            Text('Android permissions',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: DsSpacing.sm),
+            DsCard(
+              color: surface,
+              borderColor: border,
+              padding: EdgeInsets.zero,
+              child: Column(children: <Widget>[
+                _NotificationPermissionCard(
+                  key: const Key('notif_settings_permission_card'),
+                  icon: Icons.notifications_active_rounded,
+                  title: 'App notifications',
+                  description:
+                      'Lets Smart App Lock show its protection status and privacy placeholders.',
+                  status:
+                      _status('notif_settings_permission_status', _permission),
+                  actionKey: const Key('notif_settings_open_android'),
+                  actionLabel: 'Open Android notification settings',
+                  onPressed: c == null
+                      ? null
+                      : () => _open(() => c.watcher.openProtectionSettings(
+                          ProtectionSettingsTarget.notifications)),
+                ),
+                Divider(height: 1, indent: 16, endIndent: 16, color: border),
+                _NotificationPermissionCard(
+                  key: const Key('notif_settings_access_card'),
+                  icon: Icons.security_rounded,
+                  title: 'Notification access',
+                  description: 'Needed only for Notification Privacy.',
+                  status: _status('notif_settings_access_status', _access),
+                  actionKey: const Key('notif_settings_open_access'),
+                  actionLabel: 'Open Notification access settings',
+                  onPressed: c == null
+                      ? null
+                      : () => _open(
+                          c.notificationPrivacyService.openAccessSettings),
+                ),
+              ]),
             ),
-          ),
-          const SizedBox(height: DsSpacing.md),
-          DsCard(
-            key: const Key('notif_settings_access_card'),
-            title: 'Notification access',
-            subtitle: 'Needed only for Notification Privacy.',
-            trailing: _status('notif_settings_access_status', _access),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                key: const Key('notif_settings_open_access'),
-                onPressed: c == null
-                    ? null
-                    : () => _open(c.notificationPrivacyService.openAccessSettings),
-                child: const Text('Open Notification access settings'),
-              ),
+            const SizedBox(height: DsSpacing.lg),
+            Text('Privacy controls',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: DsSpacing.sm),
+            DsCard(
+              key: const Key('notif_settings_privacy'),
+              color: surface,
+              borderColor: border,
+              padding: const EdgeInsets.all(14),
+              onTap: c == null ? null : () => _openPrivacy(c),
+              child: Row(children: <Widget>[
+                const PremiumIconTile(
+                    icon: Icons.notifications_off_rounded, size: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                      Text('Notification Privacy',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 3),
+                      Text('Hide notification content of protected apps.',
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(
+                                  color: context.dsColors.textSecondary)),
+                    ])),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right_rounded,
+                    color: context.dsColors.textSecondary),
+              ]),
             ),
-          ),
-          const SizedBox(height: DsSpacing.md),
-          DsCard(
-            key: const Key('notif_settings_privacy'),
-            title: 'Notification Privacy',
-            subtitle: 'Hide notification content of protected apps.',
-            trailing: const Icon(Icons.chevron_right),
-            onTap: c == null ? null : () => _openPrivacy(c),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// A permission's current state remains visible independently of its action.
+class _NotificationPermissionCard extends StatelessWidget {
+  const _NotificationPermissionCard(
+      {super.key,
+      required this.icon,
+      required this.title,
+      required this.description,
+      required this.status,
+      required this.actionKey,
+      required this.actionLabel,
+      required this.onPressed});
+  final IconData icon;
+  final String title;
+  final String description;
+  final Widget status;
+  final Key actionKey;
+  final String actionLabel;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              PremiumIconTile(icon: icon, size: 48),
+              const SizedBox(width: 14),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                    Text(title,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    status,
+                    const SizedBox(height: 8),
+                    Text(description,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: context.dsColors.textSecondary,
+                            height: 1.4)),
+                    const SizedBox(height: 4),
+                    TextButton(
+                      key: actionKey,
+                      onPressed: onPressed,
+                      style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          alignment: Alignment.centerLeft),
+                      child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Flexible(child: Text(actionLabel)),
+                            const SizedBox(width: 6),
+                            const Icon(Icons.arrow_outward_rounded, size: 17),
+                          ]),
+                    ),
+                  ])),
+            ]),
+      );
 }

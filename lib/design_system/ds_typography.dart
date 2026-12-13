@@ -33,24 +33,24 @@ abstract final class DsTypography {
         height: 1.25,
       ),
       headlineSmall: const TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        height: 1.3,
+        fontSize: 24,
+        fontWeight: FontWeight.w800,
+        height: 1.22,
       ),
       titleLarge: const TextStyle(
-        fontSize: 19,
-        fontWeight: FontWeight.w600,
-        height: 1.3,
+        fontSize: 20,
+        fontWeight: FontWeight.w800,
+        height: 1.25,
       ),
       titleMedium: const TextStyle(
         fontSize: 16,
-        fontWeight: FontWeight.w600,
-        height: 1.35,
+        fontWeight: FontWeight.w700,
+        height: 1.3,
       ),
       titleSmall: const TextStyle(
         fontSize: 14,
-        fontWeight: FontWeight.w600,
-        height: 1.35,
+        fontWeight: FontWeight.w700,
+        height: 1.3,
       ),
       bodyLarge: const TextStyle(
         fontSize: 16,
@@ -63,9 +63,9 @@ abstract final class DsTypography {
         height: 1.45,
       ),
       bodySmall: const TextStyle(
-        fontSize: 12,
+        fontSize: 13,
         fontWeight: FontWeight.w400,
-        height: 1.4,
+        height: 1.35,
       ),
       labelLarge: const TextStyle(
         fontSize: 14,

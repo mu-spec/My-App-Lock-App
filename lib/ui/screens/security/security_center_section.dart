@@ -65,14 +65,19 @@ class SecurityCenterSection extends StatefulWidget {
   const SecurityCenterSection({
     super.key,
     this.isActive = true,
+    this.showIntroduction = true,
     this.onNavigate,
     this.healthMonitor,
     this.settingsRevision = 0,
     this.onShowSetting,
+    this.overviewNavigation,
   });
 
   /// Whether the Security tab is the visible tab.
   final bool isActive;
+
+  /// The tab supplies its own heading; standalone use retains the introduction.
+  final bool showIntroduction;
 
   /// Main-shell tab switch (Apps tab for "Manage apps").
   final ValueChanged<int>? onNavigate;
@@ -90,6 +95,9 @@ class SecurityCenterSection extends StatefulWidget {
   /// Phase 9 / M3: asks the Security tab to scroll to one of its existing
   /// controls (nothing is changed).
   final ValueChanged<SecurityCenterTarget>? onShowSetting;
+
+  /// Optional tab shortcuts following the read-only assessment overview.
+  final Widget? overviewNavigation;
 
   static const String title = 'Security Center';
   static const String intro =
@@ -486,67 +494,85 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
     final ProtectionHealthController? health = _health;
     final ProtectionHealthReport? report = health?.report;
     return Column(
-      key: const Key('security_center'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Semantics(
-          header: true,
-          child: Text(
-            SecurityCenterSection.title,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
+        if (widget.showIntroduction) ...<Widget>[
+          Semantics(
+            header: true,
+            child: Text(
+              SecurityCenterSection.title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: DsSpacing.xs),
-        Text(
-          SecurityCenterSection.intro,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: palette.textSecondary,
+          const SizedBox(height: DsSpacing.xs),
+          Text(
+            SecurityCenterSection.intro,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: palette.textSecondary,
+            ),
           ),
-        ),
-        const SizedBox(height: DsSpacing.lg),
-        _HealthCard(
-          controller: health,
-          report: report,
-          onOpenDetails: _openDetails,
-        ),
-        const SizedBox(height: DsSpacing.lg),
-        SecurityScoreCard(
-          assessment: _assessment(health),
-          onOpenDetails: (health?.available ?? false) ? _openDetails : null,
-          onCheckAgain: (health?.available ?? false)
-              ? () => unawaited(health!.refresh(afterChange: true))
-              : null,
-          onRetry: () => unawaited(_loadSummary()),
-          onManageApps: widget.onNavigate == null ? null : _openApps,
-        ),
-        const SizedBox(height: DsSpacing.lg),
-        _AppsCard(
-          load: _appsLoad,
-          summary: _summary,
-          onManageApps: widget.onNavigate == null ? null : _openApps,
-          onRetry: () => unawaited(_loadSummary()),
-        ),
-        if (_appsLoad == _AppsLoad.loaded && _summary != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
-          _CriticalCard(
-            summary: _summary!,
-            status: CriticalProtectionStatus.of(_summary!.critical, report),
-            onManageApps: widget.onNavigate == null ? null : _openApps,
+        ],
+        if (widget.overviewNavigation != null) ...<Widget>[
+          _SecurityOverviewHero(
+            assessment: _assessment(health),
+            health: health,
             onOpenDetails: (health?.available ?? false) ? _openDetails : null,
           ),
+          const SizedBox(height: DsSpacing.md),
+          widget.overviewNavigation!,
+          const SizedBox(height: DsSpacing.xl),
         ],
-        const SizedBox(height: DsSpacing.lg),
-        SecurityRecommendationsCard(
-          assessment: _recommendations(health),
-          onAction: _onRecommendation,
-          onDismiss: (SecurityCenterRecommendation r) =>
-              unawaited(_dismissRecommendation(r)),
-          onRetry: () => unawaited(_loadSummary()),
-          onCheckAgain: (health?.available ?? false)
-              ? () => unawaited(health!.refresh(afterChange: true))
-              : null,
+        Column(
+          key: const Key('security_center'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _HealthCard(
+              controller: health,
+              report: report,
+              onOpenDetails: _openDetails,
+            ),
+            const SizedBox(height: DsSpacing.lg),
+            SecurityScoreCard(
+              assessment: _assessment(health),
+              onOpenDetails: (health?.available ?? false) ? _openDetails : null,
+              onCheckAgain: (health?.available ?? false)
+                  ? () => unawaited(health!.refresh(afterChange: true))
+                  : null,
+              onRetry: () => unawaited(_loadSummary()),
+              onManageApps: widget.onNavigate == null ? null : _openApps,
+            ),
+            const SizedBox(height: DsSpacing.lg),
+            _AppsCard(
+              load: _appsLoad,
+              summary: _summary,
+              onManageApps: widget.onNavigate == null ? null : _openApps,
+              onRetry: () => unawaited(_loadSummary()),
+            ),
+            if (_appsLoad == _AppsLoad.loaded && _summary != null) ...<Widget>[
+              const SizedBox(height: DsSpacing.lg),
+              _CriticalCard(
+                summary: _summary!,
+                status: CriticalProtectionStatus.of(_summary!.critical, report),
+                onManageApps: widget.onNavigate == null ? null : _openApps,
+                onOpenDetails:
+                    (health?.available ?? false) ? _openDetails : null,
+              ),
+            ],
+            const SizedBox(height: DsSpacing.lg),
+            SecurityRecommendationsCard(
+              assessment: _recommendations(health),
+              onAction: _onRecommendation,
+              onDismiss: (SecurityCenterRecommendation r) =>
+                  unawaited(_dismissRecommendation(r)),
+              onRetry: () => unawaited(_loadSummary()),
+              onCheckAgain: (health?.available ?? false)
+                  ? () => unawaited(health!.refresh(afterChange: true))
+                  : null,
+            ),
+          ],
         ),
       ],
     );
@@ -555,6 +581,123 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
 
 /// Phase 9 / M3: existing Security tab controls a recommendation can show.
 enum SecurityCenterTarget { authentication, relock }
+
+/// Reference-inspired overview, using the same assessment as the full score.
+/// No percentage or progress ring: these are product-defined setup points,
+/// not a measured probability of preventing a bypass.
+class _SecurityOverviewHero extends StatelessWidget {
+  const _SecurityOverviewHero(
+      {required this.assessment, required this.health, this.onOpenDetails});
+  final SecurityScoreAssessment assessment;
+  final ProtectionHealthController? health;
+  final VoidCallback? onOpenDetails;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.dsColors;
+    final bool hasScore = assessment.status == SecurityScoreStatus.available ||
+        assessment.status == SecurityScoreStatus.provisional;
+    final HealthStatusView healthStatus = HealthPresentation.status(
+      health?.report,
+      checking: health?.checking ?? false,
+      failed: health?.failed ?? false,
+    );
+    final String state = switch (assessment.status) {
+      SecurityScoreStatus.available => 'Last protection check passed',
+      SecurityScoreStatus.provisional =>
+        'Provisional · protection needs attention',
+      SecurityScoreStatus.assessing => SecurityScoreCard.assessingTitle,
+      SecurityScoreStatus.unavailable => SecurityScoreCard.unavailableTitle,
+      SecurityScoreStatus.withheldOffline => SecurityScoreCard.withheldTitle,
+      SecurityScoreStatus.setupNeeded => SecurityScoreCard.setupTitle,
+    };
+    return Container(
+      key: const Key('security_overview_hero'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? const <Color>[Color(0xFF0C3C43), Color(0xFF102838)]
+                : const <Color>[Color(0xFFE0F5EF), Color(0xFFF8FCFC)]),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colors.primary.withValues(alpha: .36)),
+      ),
+      child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: <Widget>[
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('Security assessment',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w800))),
+            const SizedBox(height: 16),
+            Semantics(
+              container: true,
+              label:
+                  'Overview. ${SecurityScoreCard.semanticsSummary(assessment)}',
+              excludeSemantics: true,
+              child: hasScore
+                  ? Column(children: <Widget>[
+                      Text('${assessment.points}',
+                          key: const Key('security_hero_score'),
+                          style: Theme.of(context)
+                              .textTheme
+                              .displaySmall
+                              ?.copyWith(
+                                  color: colors.textPrimary,
+                                  fontWeight: FontWeight.w900)),
+                      Text('out of 100 points',
+                          style: Theme.of(context).textTheme.labelLarge),
+                    ])
+                  : Icon(Icons.shield_outlined,
+                      size: 42, color: colors.textSecondary),
+            ),
+            const SizedBox(height: 12),
+            Text(state,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: assessment.status == SecurityScoreStatus.provisional
+                        ? colors.warning
+                        : colors.textPrimary)),
+            if (health?.report?.state != ProtectionHealthState.secure ||
+                (health?.report?.stale ?? false)) ...<Widget>[
+              const SizedBox(height: 8),
+              Text(healthStatus.title,
+                  key: const Key('security_hero_health_status'),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+              Text(healthStatus.message,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: colors.textSecondary)),
+              if (onOpenDetails != null)
+                TextButton(
+                    onPressed: onOpenDetails,
+                    child: const Text('View protection details')),
+            ],
+            const SizedBox(height: 5),
+            Text('An assessment, not a guarantee against bypasses.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: colors.textSecondary)),
+          ]),
+    );
+  }
+}
 
 /// Phase 7 status banner, the same rules as Home's PROTECTION STATUS card.
 class _HealthCard extends StatelessWidget {

@@ -14,6 +14,7 @@ import '../../../design_system/design_system.dart';
 import '../../../profiles/security_profile.dart';
 import '../../../rules/smart_rule.dart';
 import '../../../utilities/result.dart';
+import '../../widgets/premium_icon_tile.dart';
 import 'profile_change.dart';
 import 'profile_editor_screen.dart';
 import 'profile_presentation.dart';
@@ -190,21 +191,34 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(ProfileText.manageTitle)),
-      body: SafeArea(
-        child: ListView(
-          key: const Key('profiles_list'),
-          padding: DsInsets.screen,
-          children: <Widget>[
-            Text(
-              ProfileText.intro,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: context.dsColors.textSecondary,
-                  ),
-            ),
-            const SizedBox(height: DsSpacing.lg),
-            ..._body(context),
-          ],
+      appBar: AppBar(
+          title: const Text(ProfileText.manageTitle),
+          backgroundColor: Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFF071222)
+              : null),
+      body: DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: Theme.of(context).brightness == Brightness.dark
+                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
+                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+        child: SafeArea(
+          child: ListView(
+            key: const Key('profiles_list'),
+            padding: DsInsets.screen,
+            children: <Widget>[
+              Text(
+                ProfileText.intro,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: context.dsColors.textSecondary,
+                    ),
+              ),
+              const SizedBox(height: DsSpacing.lg),
+              ..._body(context),
+            ],
+          ),
         ),
       ),
     );
@@ -277,6 +291,14 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
           ),
         ),
       const SizedBox(height: DsSpacing.lg),
+      Semantics(
+          header: true,
+          child: Text('Available profiles',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800))),
+      const SizedBox(height: DsSpacing.sm),
       for (final SecurityProfile p in set.profiles) ...<Widget>[
         _tile(context, set, p, status),
         const SizedBox(height: DsSpacing.md),
@@ -302,10 +324,22 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       excludeSemantics: false,
       child: DsCard(
         key: Key('profile_tile_${p.id}'),
+        color: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF102C40)
+            : Colors.white,
+        borderColor: active
+            ? context.dsColors.primary
+            : (Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF315263)
+                : const Color(0xFFD3E2E8)),
         onTap: active || _busy ? null : () => _switchTo(p),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            if (MediaQuery.textScalerOf(context).scale(14) < 20) ...<Widget>[
+              const PremiumIconTile(icon: Icons.layers_rounded, size: 44),
+              const SizedBox(width: DsSpacing.sm),
+            ],
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +349,10 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                   ExcludeSemantics(
                     child: Text(
                       p.name,
-                      style: Theme.of(context).textTheme.titleMedium,
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
                   ),
                   const SizedBox(height: DsSpacing.xxs),

@@ -42,7 +42,7 @@ class SmartWideButton extends StatelessWidget {
             vertical: DsSpacing.sm,
           ),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(DsRadii.md),
+            borderRadius: BorderRadius.circular(DsRadii.xl),
           ),
         ),
         onPressed: busy ? null : onPressed,
@@ -53,7 +53,9 @@ class SmartWideButton extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Icon(icon, size: 18),
-        label: Text(label, textAlign: TextAlign.center),
+        label: Text(label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w800)),
       ),
     );
   }

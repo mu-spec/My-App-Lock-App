@@ -5,6 +5,7 @@ import '../../../app/router.dart';
 import '../../../design_system/design_system.dart';
 import '../../../services/watcher_service.dart';
 import '../../../utilities/result.dart';
+import 'onboarding_visuals.dart';
 
 /// What Android reported for one capability.
 enum OnboardingPermissionStatus {
@@ -157,8 +158,7 @@ class OnboardingPermissionsStep extends StatefulWidget {
 
   static const String title = 'Set Up Protection';
   static const String subtitle =
-      'Android asks you to allow each item yourself. Follow one step at a '
-      'time; this screen updates when you come back.';
+      'Allow the required permissions to protect your apps.';
   static const String enabledLabel = 'Enabled';
   static const String notEnabledRequiredLabel = 'Required';
   static const String notEnabledRecommendedLabel = 'Recommended';
@@ -167,7 +167,7 @@ class OnboardingPermissionsStep extends StatefulWidget {
   static const String skipLabel = 'Skip for now';
   static const String incompleteNote =
       'Protected apps will not lock until Accessibility and the lock shield '
-      'are both enabled. You can finish this later in Security → App '
+      'are both enabled. You can finish this later under Security, then App '
       'lock permissions.';
   static const String openFailedMessage =
       "Couldn't open that setup screen. Please try again.";
@@ -197,13 +197,9 @@ class OnboardingPermissionsStep extends StatefulWidget {
 
   /// What the user does for each item (shown on the current step).
   static const Map<String, String> howTo = <String, String>{
-    'accessibility': 'Tap Allow and read why it is needed. If you agree, '
-        'Android opens its Accessibility settings: find Smart App Lock, '
-        'turn it on, then come back.',
-    'overlay': 'Tap Allow, then Open Settings. Turn on Smart App Lock in '
-        '"Display over other apps", then come back.',
-    'usage': 'Recommended, not required. Tap Allow, then Open Settings. '
-        'Turn on usage access for Smart App Lock, then come back.',
+    'accessibility': 'Review the disclosure, then allow in Android settings.',
+    'overlay': 'Review the details, then allow in Android settings.',
+    'usage': 'Allow in Android settings, then return here.',
   };
 
   // -- Troubleshooting (only after repeated returns without a grant) ------
@@ -224,8 +220,7 @@ class OnboardingPermissionsStep extends StatefulWidget {
   static const String restrictedHeading =
       'If Android says "Controlled by restricted setting" or "App was '
       'denied access"';
-  static const String restrictedSteps =
-      '1. Open Smart App Lock\'s App info.\n'
+  static const String restrictedSteps = '1. Open Smart App Lock\'s App info.\n'
       '2. Tap the \u22EE menu and choose "Allow restricted settings", if you '
       'see it.\n'
       '3. Come back here and tap Try Again.';
@@ -247,41 +242,33 @@ class OnboardingPermissionsStep extends StatefulWidget {
   static const String optionalHeading = 'Optional — not needed for app locking';
   static const String notificationsTitle = 'Notifications';
   static const String notificationsWhy =
-      'Lets Smart App Lock show its protection status notification (and '
-      'notification privacy placeholders, if you use them). App locking '
-      'does not depend on it: protected apps still lock without it, but you '
-      'may not notice if protection stops. Opens Android notification '
-      'settings.';
+      'Shows status and privacy placeholders. Without notifications, you may '
+      'miss protection failures; app locking still works. Opens Android settings.';
   static const String notificationsOptionalLabel = 'Optional';
 
   static const List<OnboardingPermission> permissions = <OnboardingPermission>[
     OnboardingPermission(
       id: 'accessibility',
       title: 'Accessibility service',
-      why: 'Tells Smart App Lock which app just opened, so a protected app '
-          'is covered right away. It never reads your screen, types or '
-          'taps for you, or collects data.',
+      why: 'Detects protected apps when they are opened.',
       route: RouteNames.accessibilitySetup,
-      icon: Icons.accessibility_new,
+      icon: Icons.accessibility_new_rounded,
       required: true,
     ),
     OnboardingPermission(
       id: 'overlay',
       title: 'Draw over apps',
-      why: 'Shows the lock shield over a protected app while the PIN, '
-          'pattern or biometric screen opens. Used only for the lock '
-          'screen.',
+      why: 'Covers protected apps while the lock screen opens.',
       route: RouteNames.overlaySetup,
-      icon: Icons.layers,
+      icon: Icons.layers_rounded,
       required: true,
     ),
     OnboardingPermission(
       id: 'usage',
       title: 'Usage access',
-      why: 'A slower backup that notices protected apps if the '
-          'Accessibility service is stopped. Optional but recommended.',
+      why: 'A slower backup if Accessibility is unavailable.',
       route: RouteNames.usageAccess,
-      icon: Icons.insights,
+      icon: Icons.insights_rounded,
       required: false,
     ),
   ];
@@ -522,10 +509,10 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
     return null;
   }
 
-  List<OnboardingPermission> get _required => OnboardingPermissionsStep
-      .permissions
-      .where((OnboardingPermission p) => p.required)
-      .toList();
+  List<OnboardingPermission> get _required =>
+      OnboardingPermissionsStep.permissions
+          .where((OnboardingPermission p) => p.required)
+          .toList();
 
   int get _requiredAllowedCount => _required
       .where(
@@ -555,15 +542,19 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final String? message = _message;
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) >= 20;
     return ListView(
       key: const ValueKey<String>('onboarding_permissions'),
       padding: DsInsets.screen,
       children: <Widget>[
         Text(OnboardingPermissionsStep.title,
-            style: theme.textTheme.headlineSmall),
+            textAlign: TextAlign.center,
+            style: theme.textTheme.headlineMedium
+                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4)),
         const SizedBox(height: DsSpacing.sm),
         Text(
           OnboardingPermissionsStep.subtitle,
+          textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
             color: palette.textSecondary,
           ),
@@ -571,122 +562,83 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
         const SizedBox(height: DsSpacing.lg),
         _buildProgress(theme, palette),
         const SizedBox(height: DsSpacing.lg),
-        if (!_checking) ...<Widget>[
+        if (!_checking && _current == null) ...<Widget>[
           _buildCurrent(theme, palette),
-          const SizedBox(height: DsSpacing.xl),
+          const SizedBox(height: DsSpacing.lg),
         ],
-        Text(
-          OnboardingPermissionsStep.checklistHeading,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: palette.textSecondary,
-          ),
-        ),
-        const SizedBox(height: DsSpacing.sm),
         for (final OnboardingPermission p
             in OnboardingPermissionsStep.permissions) ...<Widget>[
-          DsCard(
-            key: Key('onboarding_perm_${p.id}'),
-            onTap: _checking || _opening ? null : () => _open(p),
-            child: Row(
-              children: <Widget>[
-                Icon(
-                  _of(p.id) == OnboardingPermissionStatus.enabled
-                      ? Icons.check_circle
-                      : p.icon,
-                  color: _of(p.id) == OnboardingPermissionStatus.enabled
-                      ? palette.success
-                      : palette.primary,
-                ),
-                const SizedBox(width: DsSpacing.md),
-                Expanded(
-                  child: Text(p.title, style: theme.textTheme.titleSmall),
-                ),
-                const SizedBox(width: DsSpacing.sm),
-                if (_checking)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  DsStatusPill(
-                    key: Key('onboarding_perm_${p.id}_status'),
-                    label: _label(p),
-                    tone: switch (_of(p.id)) {
-                      OnboardingPermissionStatus.enabled => DsTone.success,
-                      OnboardingPermissionStatus.notEnabled =>
-                        p.required ? DsTone.danger : DsTone.warning,
-                      OnboardingPermissionStatus.unknown => DsTone.warning,
-                    },
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: DsSpacing.sm),
-        ],
-        if (_notifications.applicable) ...<Widget>[
-          const SizedBox(height: DsSpacing.sm),
-          Text(
-            OnboardingPermissionsStep.optionalHeading,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: palette.textSecondary,
-            ),
-          ),
-          const SizedBox(height: DsSpacing.sm),
-          DsCard(
-            key: const Key('onboarding_perm_notifications'),
-            onTap: _checking || _opening ? null : _openNotifications,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Icon(Icons.notifications_outlined, color: palette.primary),
-                const SizedBox(width: DsSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        OnboardingPermissionsStep.notificationsTitle,
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: DsSpacing.xs),
-                      Text(
-                        OnboardingPermissionsStep.notificationsWhy,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
+          if (!_checking && _current?.id == p.id)
+            DsCard(
+              key: Key('onboarding_perm_${p.id}'),
+              color: palette.surfaceElevated,
+              borderColor: palette.primary,
+              padding: const EdgeInsets.all(16),
+              onTap: _opening ? null : () => _open(p),
+              child: _buildCurrent(theme, palette),
+            )
+          else
+            DsCard(
+              key: Key('onboarding_perm_${p.id}'),
+              color: palette.surface,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              onTap: _checking || _opening ? null : () => _open(p),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        OnboardingIcon(
+                            icon: p.icon, color: palette.primary, size: 42),
+                        const SizedBox(width: DsSpacing.md),
+                        Expanded(
+                          child: Text(p.title,
+                              style: theme.textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w800)),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: DsSpacing.sm),
-                if (_checking)
-                  const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                else
-                  DsStatusPill(
-                    key: const Key('onboarding_perm_notifications_status'),
-                    label: switch (_notifications.status) {
-                      OnboardingPermissionStatus.enabled =>
-                        OnboardingPermissionsStep.enabledLabel,
-                      OnboardingPermissionStatus.notEnabled =>
-                        OnboardingPermissionsStep.notificationsOptionalLabel,
-                      OnboardingPermissionStatus.unknown =>
-                        OnboardingPermissionsStep.unknownLabel,
-                    },
-                    tone: switch (_notifications.status) {
-                      OnboardingPermissionStatus.enabled => DsTone.success,
-                      OnboardingPermissionStatus.notEnabled => DsTone.neutral,
-                      OnboardingPermissionStatus.unknown => DsTone.warning,
-                    },
-                  ),
-              ],
+                        if (!largeText) ...<Widget>[
+                          const SizedBox(width: DsSpacing.sm),
+                          _buildPermissionStatus(p, palette),
+                          const SizedBox(width: DsSpacing.xs),
+                          Icon(Icons.chevron_right_rounded,
+                              size: 20, color: palette.textSecondary),
+                        ],
+                      ]),
+                  const SizedBox(height: DsSpacing.xs),
+                  Text(p.why,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: palette.textSecondary)),
+                  if (largeText) ...<Widget>[
+                    const SizedBox(height: DsSpacing.sm),
+                    _buildPermissionStatus(p, palette),
+                  ],
+                  if (!_checking &&
+                      _of(p.id) ==
+                          OnboardingPermissionStatus.notEnabled) ...<Widget>[
+                    const SizedBox(height: DsSpacing.xs),
+                    Text('Not enabled',
+                        key: Key('onboarding_perm_${p.id}_state'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                            fontWeight: FontWeight.w700)),
+                  ],
+                  if (!_checking &&
+                      _of(p.id) !=
+                          OnboardingPermissionStatus.notEnabled) ...<Widget>[
+                    const SizedBox(height: DsSpacing.xs),
+                    Text(
+                        p.required
+                            ? 'Required'
+                            : OnboardingPermissionsStep.recommendedTag,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                            fontWeight: FontWeight.w700)),
+                  ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: DsSpacing.md),
+          const SizedBox(height: DsSpacing.sm),
         ],
         if (message != null) ...<Widget>[
           Text(message, style: TextStyle(color: palette.danger)),
@@ -701,6 +653,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
         ],
         const SizedBox(height: DsSpacing.sm),
         DsButton(
+          wrapLabel: true,
           label: !_checking && _coreReady
               ? OnboardingPermissionsStep.continueLabel
               : OnboardingPermissionsStep.skipLabel,
@@ -710,9 +663,113 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           expand: true,
           onPressed: _checking || _opening ? null : widget.onContinue,
         ),
+        const SizedBox(height: DsSpacing.lg),
+        if (_notifications.applicable) ...<Widget>[
+          const SizedBox(height: DsSpacing.sm),
+          Text(
+            OnboardingPermissionsStep.optionalHeading,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: palette.textSecondary,
+            ),
+          ),
+          const SizedBox(height: DsSpacing.sm),
+          DsCard(
+            key: const Key('onboarding_perm_notifications'),
+            onTap: _checking || _opening ? null : _openNotifications,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Row(children: <Widget>[
+                  const OnboardingIcon(
+                      icon: Icons.notifications_outlined, size: 42),
+                  const SizedBox(width: DsSpacing.md),
+                  Expanded(
+                      child: Text(OnboardingPermissionsStep.notificationsTitle,
+                          style: theme.textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800))),
+                  if (!largeText) ...<Widget>[
+                    const SizedBox(width: DsSpacing.sm),
+                    if (_checking)
+                      const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2))
+                    else
+                      DsStatusPill(
+                        key: const Key('onboarding_perm_notifications_status'),
+                        label: switch (_notifications.status) {
+                          OnboardingPermissionStatus.enabled =>
+                            OnboardingPermissionsStep.enabledLabel,
+                          OnboardingPermissionStatus.notEnabled =>
+                            OnboardingPermissionsStep
+                                .notificationsOptionalLabel,
+                          OnboardingPermissionStatus.unknown =>
+                            OnboardingPermissionsStep.unknownLabel,
+                        },
+                        tone: switch (_notifications.status) {
+                          OnboardingPermissionStatus.enabled => DsTone.success,
+                          OnboardingPermissionStatus.notEnabled =>
+                            DsTone.neutral,
+                          OnboardingPermissionStatus.unknown => DsTone.warning,
+                        },
+                      ),
+                  ],
+                ]),
+                const SizedBox(height: DsSpacing.sm),
+                Text(OnboardingPermissionsStep.notificationsWhy,
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: palette.textSecondary)),
+                if (largeText) ...<Widget>[
+                  const SizedBox(height: DsSpacing.sm),
+                  if (_checking)
+                    const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                  else
+                    Text(
+                        switch (_notifications.status) {
+                          OnboardingPermissionStatus.enabled =>
+                            OnboardingPermissionsStep.enabledLabel,
+                          OnboardingPermissionStatus.notEnabled =>
+                            OnboardingPermissionsStep
+                                .notificationsOptionalLabel,
+                          OnboardingPermissionStatus.unknown =>
+                            OnboardingPermissionsStep.unknownLabel,
+                        },
+                        key: const Key('onboarding_perm_notifications_status'),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                            fontWeight: FontWeight.w700)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: DsSpacing.md),
+        ],
       ],
     );
   }
+
+  Widget _buildPermissionStatus(OnboardingPermission p, DsPalette palette) {
+    if (_checking) {
+      return const SizedBox(
+          width: 16,
+          height: 16,
+          child: CircularProgressIndicator(strokeWidth: 2));
+    }
+    return DsStatusPill(
+      key: Key('onboarding_perm_${p.id}_status'),
+      label: _label(p),
+      tone: switch (_of(p.id)) {
+        OnboardingPermissionStatus.enabled => DsTone.success,
+        OnboardingPermissionStatus.notEnabled =>
+          p.required ? DsTone.danger : DsTone.neutral,
+        OnboardingPermissionStatus.unknown => DsTone.warning,
+      },
+    );
+  }
+
   Widget _buildProgress(ThemeData theme, DsPalette palette) {
     final int total = _required.length;
     final int done = _checking ? 0 : _requiredAllowedCount;
@@ -783,7 +840,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
     final bool helpOpen = trouble && _helpOpenFor == p.id;
     final String? helpMessage = _helpMessage;
     final bool busy = _checking || _opening;
-    return DsCard(
+    return KeyedSubtree(
       key: const Key('onboarding_current_step'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -801,31 +858,64 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           const SizedBox(height: DsSpacing.sm),
           Row(
             children: <Widget>[
-              Icon(p.icon, color: palette.primary),
-              const SizedBox(width: DsSpacing.sm),
+              OnboardingIcon(icon: p.icon, size: 40),
+              const SizedBox(width: DsSpacing.md),
               Expanded(
                 child: Text(
                   p.title,
                   key: const Key('onboarding_current_step_title'),
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              if (!p.required)
-                const DsStatusPill(
-                  label: OnboardingPermissionsStep.recommendedTag,
-                  tone: DsTone.neutral,
+              if (MediaQuery.textScalerOf(context).scale(14) < 20)
+                const SizedBox(width: DsSpacing.sm),
+              if (MediaQuery.textScalerOf(context).scale(14) < 20)
+                DsStatusPill(
+                  key: Key('onboarding_perm_${p.id}_status'),
+                  label: _label(p),
+                  tone: status == OnboardingPermissionStatus.unknown
+                      ? DsTone.warning
+                      : p.required
+                          ? DsTone.danger
+                          : DsTone.neutral,
                 ),
             ],
           ),
+          if (MediaQuery.textScalerOf(context).scale(14) >= 20) ...<Widget>[
+            const SizedBox(height: DsSpacing.sm),
+            Text(_label(p),
+                key: Key('onboarding_perm_${p.id}_status'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: status == OnboardingPermissionStatus.unknown
+                      ? palette.warning
+                      : p.required
+                          ? palette.danger
+                          : palette.textSecondary,
+                  fontWeight: FontWeight.w700,
+                )),
+          ],
+          if (status == OnboardingPermissionStatus.unknown) ...<Widget>[
+            const SizedBox(height: DsSpacing.xs),
+            Text(
+                p.required
+                    ? 'Required'
+                    : OnboardingPermissionsStep.recommendedTag,
+                style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary, fontWeight: FontWeight.w700)),
+          ],
+          if (status == OnboardingPermissionStatus.notEnabled) ...<Widget>[
+            const SizedBox(height: DsSpacing.xs),
+            Text('Not enabled',
+                key: Key('onboarding_perm_${p.id}_state'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                    color: palette.textSecondary, fontWeight: FontWeight.w700)),
+          ],
           const SizedBox(height: DsSpacing.sm),
-          Text(p.why, style: theme.textTheme.bodyMedium),
-          const SizedBox(height: DsSpacing.sm),
-          Text(
-            OnboardingPermissionsStep.howTo[p.id] ?? '',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-            ),
-          ),
+          Text(p.why,
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: palette.textSecondary)),
           if (status == OnboardingPermissionStatus.unknown) ...<Widget>[
             const SizedBox(height: DsSpacing.md),
             Text(
@@ -863,6 +953,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           ],
           const SizedBox(height: DsSpacing.md),
           DsButton(
+            wrapLabel: true,
             key: const Key('onboarding_current_action'),
             label: returns > 0
                 ? OnboardingPermissionsStep.tryAgainLabel
@@ -873,6 +964,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           if (status == OnboardingPermissionStatus.unknown) ...<Widget>[
             const SizedBox(height: DsSpacing.sm),
             DsButton(
+              wrapLabel: true,
               key: const Key('onboarding_current_check_again'),
               label: OnboardingPermissionsStep.checkAgainLabel,
               variant: DsButtonVariant.ghost,
@@ -883,6 +975,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           if (trouble) ...<Widget>[
             const SizedBox(height: DsSpacing.sm),
             DsButton(
+              wrapLabel: true,
               key: const Key('onboarding_setup_help_toggle'),
               label: helpOpen
                   ? OnboardingPermissionsStep.hideHelpLabel
@@ -929,6 +1022,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             Text(OnboardingPermissionsStep.restrictedTrust, style: muted),
             const SizedBox(height: DsSpacing.sm),
             DsButton(
+              wrapLabel: true,
               key: const Key('onboarding_open_app_info'),
               label: OnboardingPermissionsStep.openAppInfoLabel,
               variant: DsButtonVariant.secondary,

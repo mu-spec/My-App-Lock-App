@@ -516,8 +516,17 @@ void main() {
                 .startsWith('onboarding_health_issue_')),
         findsWidgets,
       );
+      final issue = find
+          .byWidgetPredicate((Widget w) =>
+              w.key is ValueKey<String> &&
+              (w.key! as ValueKey<String>)
+                  .value
+                  .startsWith('onboarding_health_issue_'))
+          .first;
+      await tapFinder(tester, issue);
+      expect(reviewed, 1, reason: 'the issue provides a direct repair action');
       await tapText(tester, OnboardingHealthStep.reviewSetupLabel);
-      expect(reviewed, 1);
+      expect(reviewed, 2);
       await tapText(tester, OnboardingHealthStep.finishAnywayLabel);
       expect(finished, 1, reason: 'the outcome never gates leaving');
       await tester.pumpWidget(const SizedBox());

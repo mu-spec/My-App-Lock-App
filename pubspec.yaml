@@ -41,6 +41,21 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/branding/launcher_foreground.png
+    - assets/illustrations/shield_padlock_hero.png
+    - assets/illustrations/welcome_isometric_phone.png
+    - assets/illustrations/unlock_methods_hero.png
+    - assets/illustrations/pin_length_hero.png
+    - assets/illustrations/shield_check_hero.png
+    - assets/illustrations/shield_warning_hero.png
+    - assets/illustrations/shield_blank_hero.png
+    - assets/illustrations/pattern_setup_hero.png
+    - assets/illustrations/biometric_scanner_hero.png
+    - assets/illustrations/permissions_layers_hero.png
+    - assets/illustrations/accessibility_hero.png
+    - assets/illustrations/usage_access_hero.png
+    - assets/illustrations/choose_apps_hero.png
 
   # Assets, fonts, and native plugin declarations get added here in later
   # phases (app icons cache, lock screen assets, platform plugins, ...).

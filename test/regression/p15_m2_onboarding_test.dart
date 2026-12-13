@@ -329,8 +329,7 @@ void main() {
       await tapFinder(
           tester, find.byKey(const Key('onboarding_perm_accessibility')));
       expect(find.byType(AccessibilitySetupScreen), findsOneWidget);
-      expect(
-          find.text(AccessibilitySetupScreen.disclosureTitle), findsOneWidget);
+      expect(find.text('Why we use it'), findsOneWidget);
       await tapText(tester, AccessibilitySetupScreen.openSettingsLabel);
       expect(a11y(c).requestServiceEnableCalls, 1);
       await tester.binding.handlePopRoute();

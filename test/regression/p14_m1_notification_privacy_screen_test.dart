@@ -96,6 +96,8 @@ void main() {
       'W-1 Security screen row opens the screen without verification; both '
       'protected apps listed as Off', (WidgetTester tester) async {
     await pump(tester, const SecurityScreen());
+    await tester.tap(find.byKey(const Key('security_shortcut_advanced')));
+    await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
         find.byKey(const ValueKey<String>('notification_privacy_row')), 200,
         scrollable: find.byType(Scrollable).first);
