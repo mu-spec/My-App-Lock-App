@@ -477,6 +477,19 @@ void main() {
       // Delayed recovery lost, early path kept: attention, not offline.
       expect(inHealth(HealthPresentation.attentionTitle), findsOneWidget);
       expectIssueNamed('Usage Access was turned off');
+      // The grown health/recommendations content pushed the permissions
+      // section below the built region of the lazy security_screen_list;
+      // materialize it through the production scrollable so the badge and
+      // row assertions below inspect the real controls.
+      await tester.scrollUntilVisible(
+        securityRow('Usage access'),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('security_screen_list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
       // Usage Access is recommended, not required: no attention dot
       // (Phase 4F badge rule, unchanged).
       expect(shownBadge(), findsNothing);
@@ -505,6 +518,19 @@ void main() {
 
       expect(inHealth(HealthPresentation.attentionTitle), findsOneWidget);
       expectIssueNamed('Accessibility service was turned off');
+      // The grown health/recommendations content pushed the permissions
+      // section below the built region of the lazy security_screen_list;
+      // materialize it through the production scrollable so the badge and
+      // row assertions below inspect the real controls.
+      await tester.scrollUntilVisible(
+        securityRow('Usage access'),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('security_screen_list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
       expect(shownBadge(), findsOneWidget);
       expectSecurityLabel(tester, 'Accessibility service', 'Required');
       expectSecurityLabel(tester, 'Usage access', 'Enabled');
@@ -557,6 +583,18 @@ void main() {
         of: find.byType(DsSectionTitle),
         matching: find.text('Set up'),
       );
+      // The grown health content pushed the permissions section title
+      // below the built region of the lazy security_screen_list;
+      // materialize it through the production scrollable first.
+      await tester.scrollUntilVisible(
+        setUp,
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('security_screen_list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      await tester.pumpAndSettle();
       await tester.ensureVisible(setUp);
       await tester.tap(setUp);
       await tester.pumpAndSettle();

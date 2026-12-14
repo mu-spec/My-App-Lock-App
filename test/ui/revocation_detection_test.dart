@@ -156,8 +156,15 @@ void main() {
 
     expect(permissionsBadge(), findsOneWidget);
     expect(inHealth(HealthPresentation.secureTitle), findsNothing);
+    // Scoped to the Protection Health banner: the same approved wording is
+    // also legitimately surfaced by the Security assessment hero (one
+    // wording source, two designed regions), so a global textContaining
+    // match would count both.
     expect(
-      find.textContaining('Setup is not finished yet.'),
+      find.descendant(
+        of: find.byKey(const Key('sc_health_banner')),
+        matching: find.textContaining('Setup is not finished yet.'),
+      ),
       findsOneWidget,
     );
 

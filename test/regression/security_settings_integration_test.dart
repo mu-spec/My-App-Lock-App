@@ -286,6 +286,18 @@ void main() {
       SecurityStatusItem,
       SecurityScreen.changePinTitle,
     );
+    // The Authentication card sits below the built region of the lazy
+    // security_screen_list at this viewport; materialize the production
+    // row before tapping it.
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('security_screen_list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
@@ -313,6 +325,18 @@ void main() {
       SecurityStatusItem,
       SecurityScreen.changePatternTitle,
     );
+    // The Authentication card sits below the built region of the lazy
+    // security_screen_list at this viewport; materialize the production
+    // row before tapping it.
+    await tester.scrollUntilVisible(
+      row,
+      200,
+      scrollable: find.descendant(
+        of: find.byKey(const Key('security_screen_list')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.pumpAndSettle();
     await tester.ensureVisible(row);
     await tester.pumpAndSettle();
     await tester.tap(row);
