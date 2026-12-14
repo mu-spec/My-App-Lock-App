@@ -508,7 +508,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                   colors: <Color>[
@@ -1175,7 +1175,6 @@ class _UnlockOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final DsPalette palette = context.dsColors;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(22),
@@ -1222,7 +1221,7 @@ class _UnlockOption extends StatelessWidget {
                             PremiumSetup.deepPrimary,
                           ],
                         )
-                      : const LinearGradient(
+                      : LinearGradient(
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                           colors: <Color>[

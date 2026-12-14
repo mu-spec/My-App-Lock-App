@@ -76,12 +76,12 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
   });
 
-  final GlobalKey _frame = GlobalKey(debugLabel: 'captureFrame');
+  final GlobalKey captureFrameKey = GlobalKey(debugLabel: 'captureFrame');
 
   /// Pumps [app] inside a dedicated RepaintBoundary used only for capture.
   Future<void> frame(WidgetTester tester, Widget app) async {
     await tester
-        .pumpWidget(RepaintBoundary(key: _frame, child: app));
+        .pumpWidget(RepaintBoundary(key: captureFrameKey, child: app));
   }
 
   Future<void> standardPhone(WidgetTester tester) async {
@@ -98,7 +98,7 @@ void main() {
       return;
     }
     final RenderRepaintBoundary boundary = tester
-        .renderObject<RenderRepaintBoundary>(find.byKey(_frame));
+        .renderObject<RenderRepaintBoundary>(find.byKey(captureFrameKey));
     // Rasterization, PNG encoding and file I/O are real asynchronous work;
     // widget tests run inside a FakeAsync zone where those futures never
     // settle, so perform them through tester.runAsync.
@@ -106,7 +106,7 @@ void main() {
           final ui.Image image = await boundary.toImage(
               pixelRatio: tester.view.devicePixelRatio);
           final ByteData? data =
-              await image.toByteData(format: ui.ImageFormat.png);
+              await image.toByteData(format: ui.ImageByteFormat.png);
           image.dispose();
           if (data == null) {
             return 0;
@@ -760,7 +760,7 @@ List<String> get _robotoFonts {
   final String? envRoot = Platform.environment['FLUTTER_ROOT'];
   final List<String> roots = <String>[
     if (envRoot != null && envRoot.trim().isNotEmpty)
-      envRoot.trim().trimRight(RegExp(r'[/\\]')),
+      envRoot.trim().replaceFirst(RegExp(r'[/\\]+$'), ''),
     if (_testerSdkRoot != null) _testerSdkRoot!,
     ..._flutterRootsFromPath(),
     Directory.current.parent.path,

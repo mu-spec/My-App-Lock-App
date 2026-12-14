@@ -11,7 +11,7 @@ class PatternSetupArtwork extends StatelessWidget {
   const PatternSetupArtwork({super.key});
 
   @override
-  Widget build(BuildContext context) => const ExcludeSemantics(
+  Widget build(BuildContext context) => ExcludeSemantics(
         child: SizedBox(
           // Same footprint as the original vector artwork so the pattern
           // entry layout (and its gesture geometry) is unchanged.
@@ -45,7 +45,7 @@ class BiometricSetupArtwork extends StatelessWidget {
         width: 184,
         height: 184,
         child: Stack(alignment: Alignment.center, children: <Widget>[
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(6),
             child: Image.asset(
               'assets/illustrations/onboarding/fingerprint_scanner.png',

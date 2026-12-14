@@ -6,7 +6,6 @@ import 'package:smart_app_lock/app/app_scope.dart';
 import 'package:smart_app_lock/design_system/design_system.dart';
 import 'package:smart_app_lock/design_system/ds_palette_override.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_screen.dart';
-import 'package:smart_app_lock/ui/screens/onboarding/onboarding_theme.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/premium_setup.dart';
 
 /// Phase 2 presentation coverage: the premium midnight identity is scoped
