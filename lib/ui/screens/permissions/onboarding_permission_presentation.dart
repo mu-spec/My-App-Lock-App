@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../widgets/premium_icon_tile.dart';
 import '../onboarding/onboarding_visuals.dart';
+import '../onboarding/premium_setup.dart';
 
 /// Visual framing used only when a permission detail is opened from onboarding.
 /// It is purely presentational and does not imply a permission has been granted.
@@ -27,7 +28,7 @@ class OnboardingPermissionFrame extends StatelessWidget {
                       child: Text(
                         'SETUP  3 OF 5  ·  PERMISSIONS',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: const Color(0xFF64748B),
+                              color: PremiumSetup.palette.textSecondary,
                               letterSpacing: 1.1,
                               fontWeight: FontWeight.w700,
                             ),
@@ -40,12 +41,19 @@ class OnboardingPermissionFrame extends StatelessWidget {
                         5,
                         (int i) => Expanded(
                               child: Container(
-                                height: 3,
+                                height: 4,
                                 margin: EdgeInsets.only(right: i == 4 ? 0 : 5),
                                 decoration: BoxDecoration(
-                                  color: i == 2
-                                      ? const Color(0xFF475569)
-                                      : const Color(0xFF94A3B8),
+                                  gradient: i == 2
+                                      ? const LinearGradient(
+                                          colors: <Color>[
+                                            PremiumSetup.accent,
+                                            PremiumSetup.cyan,
+                                          ],
+                                        )
+                                      : null,
+                                  color:
+                                      i == 2 ? null : PremiumSetup.palette.border,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -70,22 +78,43 @@ class OnboardingPermissionFrame extends StatelessWidget {
 }
 
 /// Decorative artwork; the accompanying status text remains authoritative.
+///
+/// When [image] is supplied (onboarding presentation), the approved
+/// bundled illustration renders instead of the icon disc; state colours
+/// still come from the caller's real status through [color] on the icon
+/// fallback.
 class OnboardingPermissionArtwork extends StatelessWidget {
   const OnboardingPermissionArtwork(
-      {super.key, required this.icon, required this.color});
+      {super.key, required this.icon, required this.color, this.image});
 
   final IconData icon;
   final Color color;
 
+  /// Optional bundled illustration path (assets/illustrations/onboarding).
+  final String? image;
+
   @override
-  Widget build(BuildContext context) => Center(
-        child: OnboardingStatusArtwork(
-          icon: icon,
-          color: color,
-          size: 104,
-          iconSize: 52,
+  Widget build(BuildContext context) {
+    final String? asset = image;
+    if (asset != null) {
+      return Center(
+        child: ExcludeSemantics(
+          child: SizedBox(
+            height: 148,
+            child: Image.asset(asset, fit: BoxFit.contain),
+          ),
         ),
       );
+    }
+    return Center(
+      child: OnboardingStatusArtwork(
+        icon: icon,
+        color: color,
+        size: 104,
+        iconSize: 52,
+      ),
+    );
+  }
 }
 
 /// A labelled visual section for important information; the icon is decorative.

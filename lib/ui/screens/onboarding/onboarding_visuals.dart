@@ -64,3 +64,44 @@ class OnboardingStatusArtwork extends StatelessWidget {
     );
   }
 }
+
+/// Shared premium illustration slot for setup screens: a locally bundled
+/// PNG with a restrained one-shot entrance (fade + rise). Static under the
+/// reduced-motion setting, so routes still settle deterministically — it
+/// never loops. Decorative only; copy and controls remain real widgets.
+class SetupIllustration extends StatelessWidget {
+  const SetupIllustration({
+    super.key,
+    required this.asset,
+    this.height = 140,
+  });
+
+  /// Asset path under `assets/illustrations/onboarding/`.
+  final String asset;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: height,
+        width: double.infinity,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+          duration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 480),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Opacity(
+            opacity: t.clamp(0.0, 1.0),
+            child: Transform.translate(
+              offset: Offset(0, (1 - t) * 12),
+              child: child,
+            ),
+          ),
+          child: Image.asset(asset, fit: BoxFit.contain),
+        ),
+      ),
+    );
+  }
+}

@@ -57,6 +57,19 @@ flutter:
     - assets/branding/launcher_foreground.png
     - assets/illustrations/shield_padlock_hero.png
     - assets/illustrations/welcome_isometric_phone.png
+    - assets/illustrations/onboarding/unlock_methods.png
+    - assets/illustrations/onboarding/pin_length.png
+    - assets/illustrations/onboarding/pin_security.png
+    - assets/illustrations/onboarding/pattern_security.png
+    - assets/illustrations/onboarding/fingerprint_scanner.png
+    - assets/illustrations/onboarding/permission_layers.png
+    - assets/illustrations/onboarding/permission_accessibility.png
+    - assets/illustrations/onboarding/permission_overlay.png
+    - assets/illustrations/onboarding/permission_usage.png
+    - assets/illustrations/onboarding/app_selection.png
+    - assets/illustrations/onboarding/protection_success.png
+    - assets/illustrations/onboarding/protection_incomplete.png
+    - assets/illustrations/onboarding/protection_unknown.png
 
   # Assets, fonts, and native plugin declarations get added here in later
   # phases (app icons cache, lock screen assets, platform plugins, ...).

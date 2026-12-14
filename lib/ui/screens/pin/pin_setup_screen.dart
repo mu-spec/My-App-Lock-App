@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../onboarding/onboarding_visuals.dart';
+import '../onboarding/premium_setup.dart';
 import '../onboarding/group_one_artwork.dart';
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
@@ -253,18 +254,21 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                 .textTheme
                 .titleLarge
                 ?.copyWith(fontWeight: FontWeight.w800)),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF071222)
-            : null,
+        backgroundColor: widget.onboardingStyle
+            ? PremiumTokens.background
+            : Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF071222)
+                : null,
       ),
       body: DecoratedBox(
-        decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: widget.onboardingStyle
-                    ? const <Color>[Color(0xFFF8FAFC), Color(0xFFF1F5F9)]
-                    : Theme.of(context).brightness == Brightness.dark
+        decoration: widget.onboardingStyle
+            // Premium midnight setup surface (onboarding only).
+            ? const BoxDecoration(color: PremiumTokens.background)
+            : BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: Theme.of(context).brightness == Brightness.dark
                         ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
                         : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
         child: SafeArea(
@@ -545,7 +549,12 @@ class _PinSetupScreenState extends State<PinSetupScreen>
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const SizedBox(height: 34),
+                const SizedBox(height: 10),
+                const SetupIllustration(
+                  asset: 'assets/illustrations/onboarding/pin_length.png',
+                  height: 150,
+                ),
+                const SizedBox(height: 14),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: <Widget>[
@@ -553,12 +562,19 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                       width: 58,
                       height: 58,
                       decoration: BoxDecoration(
-                        color: palette.primary,
+                        gradient: const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: <Color>[
+                            PremiumSetup.accent,
+                            PremiumSetup.deepPrimary,
+                          ],
+                        ),
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: GroupOneIcon(
                         glyph: GroupOneGlyph.pin,
-                        color: palette.onPrimary,
+                        color: Colors.white,
                         size: 36,
                       ),
                     ),
@@ -599,10 +615,20 @@ class _PinSetupScreenState extends State<PinSetupScreen>
     final text = Theme.of(context).textTheme;
     final palette = context.dsColors;
     final int length = _length!;
+    // Tall phones get the security artwork; compact heights keep the
+    // keypad and dots in immediate reach (320x568, accessibility scales).
+    final bool tall = MediaQuery.sizeOf(context).height >= 700;
     return ListView(
       key: ValueKey<String>(confirming ? 'confirm' : 'enter'),
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
       children: <Widget>[
+        if (tall) ...<Widget>[
+          const SetupIllustration(
+            asset: 'assets/illustrations/onboarding/pin_security.png',
+            height: 88,
+          ),
+          const SizedBox(height: 10),
+        ],
         Center(
             child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 400),
@@ -832,14 +858,14 @@ class _PinStage extends StatelessWidget {
                 style: text?.copyWith(
                     color: !confirming
                         ? palette.primary
-                        : palette.primary.withValues(alpha: .78),
+                        : palette.textSecondary.withValues(alpha: .7),
                     fontWeight: FontWeight.w800))),
         Text('2  CONFIRM',
             key: const Key('pin_stage_confirm_label'),
             style: text?.copyWith(
                 color: confirming
                     ? palette.primary
-                    : palette.primary.withValues(alpha: .78),
+                    : palette.textSecondary.withValues(alpha: .7),
                 fontWeight: FontWeight.w800)),
       ]),
       const SizedBox(height: 8),
@@ -848,18 +874,30 @@ class _PinStage extends StatelessWidget {
             child: Container(
                 height: 5,
                 decoration: BoxDecoration(
-                    color: !confirming
-                        ? palette.primary
-                        : palette.primary.withValues(alpha: .48),
+                    gradient: !confirming
+                        ? const LinearGradient(
+                            colors: <Color>[
+                              PremiumSetup.accent,
+                              PremiumSetup.cyan,
+                            ],
+                          )
+                        : null,
+                    color: !confirming ? null : palette.border,
                     borderRadius: BorderRadius.circular(4)))),
         const SizedBox(width: 6),
         Expanded(
             child: Container(
                 height: 5,
                 decoration: BoxDecoration(
-                    color: confirming
-                        ? palette.primary
-                        : palette.primary.withValues(alpha: .48),
+                    gradient: confirming
+                        ? const LinearGradient(
+                            colors: <Color>[
+                              PremiumSetup.accent,
+                              PremiumSetup.cyan,
+                            ],
+                          )
+                        : null,
+                    color: confirming ? null : palette.border,
                     borderRadius: BorderRadius.circular(4)))),
       ]),
     ]);

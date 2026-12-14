@@ -41,3 +41,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Phase 2 screenshot-capture harness output (explicit opt-in runs)
+test/goldens_onboarding/

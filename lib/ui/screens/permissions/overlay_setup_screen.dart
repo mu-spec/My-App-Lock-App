@@ -283,6 +283,8 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
             title: 'Draw Over Apps',
             status: OverlaySetupScreen.notGrantedTitle,
             statusColor: palette.warning,
+            image:
+                'assets/illustrations/onboarding/permission_overlay.png',
           )
         else ...<Widget>[
           Center(
@@ -310,7 +312,6 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         const SizedBox(height: DsSpacing.lg),
         // -- The disclosure card: the exact reason, and the exact non-uses.
         DsCard(
-          color: widget.onboardingStyle ? const Color(0xFFFFFFFF) : null,
           title: widget.onboardingStyle
               ? null
               : OverlaySetupScreen.disclosureTitle,

@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
-import 'classic_slate.dart';
+import '../../../design_system/design_system.dart';
 
-/// First-run pattern and biometrics only; all colors come from Classic Slate.
+/// First-run pattern and biometrics surfaces; all colors come from the
+/// locked premium midnight identity (deep navy with restrained cobalt
+/// depth — no Classic Slate light gradient remains on setup routes).
 abstract final class GroupTwoBackground {
   static final Gradient gradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: <Color>[
-      ClassicSlate.background,
-      ClassicSlate.surface,
-      Color.lerp(ClassicSlate.surface, ClassicSlate.accent, .13)!,
+      PremiumTokens.background,
+      PremiumTokens.surface,
+      Color.lerp(PremiumTokens.surface, PremiumTokens.primaryLight, .10)!,
     ],
     stops: const <double>[0, .56, 1],
   );
@@ -21,15 +23,16 @@ abstract final class GroupTwoBackground {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: <Color>[
-            ClassicSlate.card.withValues(alpha: .42),
-            ClassicSlate.surface.withValues(alpha: .30),
+            PremiumTokens.card.withValues(alpha: .55),
+            PremiumTokens.surface.withValues(alpha: .40),
           ],
         ),
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: ClassicSlate.accent.withValues(alpha: .16)),
+        border:
+            Border.all(color: PremiumTokens.border.withValues(alpha: .55)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: ClassicSlate.primary.withValues(alpha: .035),
+            color: PremiumTokens.primary.withValues(alpha: .10),
             blurRadius: 22,
             offset: const Offset(0, 8),
           ),
@@ -64,9 +67,9 @@ class _AmbientGlowPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: <Color>[
-            ClassicSlate.accent.withValues(alpha: .17),
-            ClassicSlate.card.withValues(alpha: .13),
-            ClassicSlate.background.withValues(alpha: 0),
+            PremiumTokens.primaryLight.withValues(alpha: .16),
+            PremiumTokens.cyanAccent.withValues(alpha: .07),
+            PremiumTokens.background.withValues(alpha: 0),
           ],
           stops: const <double>[0, .52, 1],
         ).createShader(bounds),
@@ -74,5 +77,5 @@ class _AmbientGlowPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _AmbientGlowPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

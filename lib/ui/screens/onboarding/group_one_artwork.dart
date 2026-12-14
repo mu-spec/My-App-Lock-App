@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../design_system/design_system.dart';
 import 'classic_slate.dart';
+import 'premium_setup.dart';
 
 /// Decorative artwork for Group 1 only. It is not a protection indicator.
 class WelcomePrivacyArtwork extends StatelessWidget {
@@ -234,7 +236,7 @@ class _PinResultPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Color color = success ? ClassicSlate.primary : ClassicSlate.warning;
+    final Color color = success ? PremiumSetup.accent : PremiumTokens.warning;
     canvas.drawOval(
         Rect.fromCenter(
             center: Offset(size.width / 2, size.height * .53),
@@ -250,8 +252,8 @@ class _PinResultPainter extends CustomPainter {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: success
-                ? const [ClassicSlate.primaryLight, ClassicSlate.primary]
-                : const [ClassicSlate.card, ClassicSlate.background],
+                ? const [PremiumSetup.accent, PremiumSetup.deepPrimary]
+                : const [PremiumTokens.textPrimary, PremiumTokens.surface],
           ).createShader(const Rect.fromLTWH(42, 12, 92, 128)));
     canvas.drawPath(
         shield,
@@ -264,14 +266,16 @@ class _PinResultPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color =
-              (success ? ClassicSlate.card : color).withValues(alpha: .25));
+          ..color = (success
+                  ? PremiumTokens.textPrimary
+                  : color)
+              .withValues(alpha: .25));
     final ink = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = success ? ClassicSlate.card : color;
+      ..color = success ? PremiumTokens.textPrimary : color;
     if (success) {
       canvas.drawPath(
           Path()

@@ -9,6 +9,7 @@ import '../health/health_presentation.dart';
 import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
 import 'onboarding_visuals.dart';
+import 'premium_setup.dart';
 
 /// Outcome of the first Protection Health check (Phase 15 / M3).
 enum OnboardingCompletion {
@@ -173,6 +174,233 @@ class OnboardingHealthStep extends StatefulWidget {
   State<OnboardingHealthStep> createState() => _OnboardingHealthStepState();
 }
 
+/// Premium shield illustration for each genuine protection outcome.
+/// Decorative only: the status text, pill and issue cards remain the
+/// authoritative presentation of real state. The three shields are drawn
+/// in-app (same vector family as the setup artwork) so they ship with the
+/// code, render identically everywhere, and can never imply a state the
+/// text does not already report.
+class _ProtectionStateArtwork extends StatelessWidget {
+  const _ProtectionStateArtwork({required this.outcome});
+  final OnboardingCompletion outcome;
+
+  /// Bundled 3D renders — one per genuine outcome. The in-app vector
+  /// shield below is retained as the [Image.errorBuilder] fallback so a
+  /// missing asset can never break the health step.
+  static const Map<OnboardingCompletion, String> _assets =
+      <OnboardingCompletion, String>{
+    OnboardingCompletion.protectionActive:
+        'assets/illustrations/onboarding/protection_success.png',
+    OnboardingCompletion.setupIncomplete:
+        'assets/illustrations/onboarding/protection_incomplete.png',
+    OnboardingCompletion.unableToVerify:
+        'assets/illustrations/onboarding/protection_unknown.png',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final String? asset = _assets[outcome];
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 184,
+        height: 184,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 520),
+          curve: Curves.easeOutCubic,
+          builder: (context, t, child) => Opacity(
+            opacity: t.clamp(0.0, 1.0),
+            child: Transform.scale(scale: .94 + .06 * t, child: child),
+          ),
+          child: asset == null
+              ? CustomPaint(painter: _ProtectionShieldPainter(outcome: outcome))
+              : Image.asset(
+                  asset,
+                  fit: BoxFit.contain,
+                  gaplessPlayback: true,
+                  errorBuilder: (context, error, stackTrace) => CustomPaint(
+                    painter: _ProtectionShieldPainter(outcome: outcome),
+                  ),
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rounded dimensional shield, one treatment per [OnboardingCompletion]:
+/// verified (check), incomplete (notched shield + amber caution mark) and
+/// unable-to-verify (fogged shield with an orbiting uncertainty ring).
+class _ProtectionShieldPainter extends CustomPainter {
+  const _ProtectionShieldPainter({required this.outcome});
+  final OnboardingCompletion outcome;
+
+  static Path _shield(Rect b) => Path()
+    ..moveTo(b.center.dx, b.top)
+    ..lineTo(b.right - 12, b.top + 13)
+    ..quadraticBezierTo(b.right, b.top + 17, b.right, b.top + 36)
+    ..lineTo(b.right, b.top + b.height * .52)
+    ..quadraticBezierTo(b.right, b.bottom - 20, b.center.dx, b.bottom)
+    ..quadraticBezierTo(b.left, b.bottom - 20, b.left,
+        b.top + b.height * .52)
+    ..lineTo(b.left, b.top + 36)
+    ..quadraticBezierTo(b.left, b.top + 17, b.left + 12, b.top + 13)
+    ..close();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final Rect box = Rect.fromCenter(
+        center: c + const Offset(0, 2), width: 108, height: 130);
+
+    // Atmospheric halo behind the shield.
+    final Color halo = switch (outcome) {
+      OnboardingCompletion.protectionActive => PremiumSetup.cyan,
+      OnboardingCompletion.setupIncomplete => PremiumTokens.warning,
+      OnboardingCompletion.unableToVerify => PremiumTokens.textSecondary,
+    };
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..shader = RadialGradient(
+          center: Alignment.center,
+          radius: .55,
+          colors: <Color>[
+            halo.withValues(alpha: .16),
+            halo.withValues(alpha: 0),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+
+    Path body = _shield(box);
+    if (outcome == OnboardingCompletion.setupIncomplete) {
+      // A real missing segment: the notch is part of the silhouette.
+      final Path notch = Path()
+        ..addRRect(RRect.fromRectAndRadius(
+          Rect.fromLTWH(box.right - 40, box.bottom - 52, 56, 60),
+          const Radius.circular(16),
+        ));
+      body = Path.combine(PathOperation.difference, body, notch);
+    }
+
+    // Soft drop shadow, then the dimensional fill.
+    canvas.drawPath(
+      body,
+      Paint()
+        ..color = Colors.black.withValues(alpha: .38)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9)
+        ..blendMode = BlendMode.srcOver,
+    );
+    final Rect fillRect = box;
+    canvas.drawPath(
+      body,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: outcome == OnboardingCompletion.unableToVerify
+              ? const <Color>[Color(0xFF31558C), Color(0xFF12295B)]
+              : outcome == OnboardingCompletion.setupIncomplete
+                  ? const <Color>[Color(0xFF4E7BE8), Color(0xFF16346F)]
+                  : const <Color>[
+                      PremiumSetup.accent,
+                      PremiumSetup.deepPrimary,
+                    ],
+        ).createShader(fillRect),
+    );
+
+    // Rim light + inner hairline.
+    canvas.drawPath(
+      body,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.6
+        ..color = (outcome == OnboardingCompletion.protectionActive
+                ? PremiumSetup.cyan
+                : Colors.white)
+            .withValues(alpha: outcome ==
+                    OnboardingCompletion.protectionActive
+                ? .75
+                : .34),
+    );
+
+    switch (outcome) {
+      case OnboardingCompletion.protectionActive:
+        final Paint check = Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 10
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+        canvas.drawPath(
+          Path()
+            ..moveTo(c.dx - 24, c.dy + 2)
+            ..lineTo(c.dx - 7, c.dy + 19)
+            ..lineTo(c.dx + 26, c.dy - 17),
+          check,
+        );
+      case OnboardingCompletion.setupIncomplete:
+        // Amber caution badge in the clear lower-left area.
+        final Rect badge = Rect.fromCenter(
+            center: Offset(box.left + 22, box.bottom - 30),
+            width: 40,
+            height: 36);
+        final Path tri = Path()
+          ..moveTo(badge.center.dx, badge.top + 4)
+          ..lineTo(badge.right - 2, badge.bottom - 4)
+          ..quadraticBezierTo(badge.right, badge.bottom, badge.right - 6,
+              badge.bottom)
+          ..lineTo(badge.left + 6, badge.bottom)
+          ..quadraticBezierTo(badge.left, badge.bottom, badge.left + 2,
+              badge.bottom - 4)
+          ..close();
+        canvas.drawPath(
+          tri,
+          Paint()
+            ..color = Colors.black.withValues(alpha: .35)
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        );
+        canvas.drawPath(tri, Paint()..color = PremiumTokens.warning);
+        final Paint mark = Paint()
+          ..color = const Color(0xFF3B2405)
+          ..strokeWidth = 4.4
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(Offset(badge.center.dx, badge.top + 13),
+            Offset(badge.center.dx, badge.bottom - 13), mark);
+        canvas.drawCircle(Offset(badge.center.dx, badge.bottom - 7.5), 2.6,
+            Paint()..color = const Color(0xFF3B2405));
+      case OnboardingCompletion.unableToVerify:
+        // Fog veil across the shield face.
+        final Rect veil = Rect.fromCenter(
+            center: c, width: 116, height: 64);
+        canvas.drawRect(
+          veil,
+          Paint()
+            ..shader = RadialGradient(
+              colors: <Color>[
+                Colors.white.withValues(alpha: .30),
+                Colors.white.withValues(alpha: 0),
+              ],
+            ).createShader(veil),
+        );
+        // Orbiting uncertainty dots (a question mark would be typography;
+        // scattered signal reads as "not confirmed" without words).
+        final Paint dot = Paint()..color = PremiumTokens.textSecondary;
+        final Paint dotCyan = Paint()..color = PremiumSetup.cyan;
+        canvas.drawCircle(Offset(box.right + 16, box.top + 44), 5, dot);
+        canvas.drawCircle(Offset(box.right + 26, box.top + 70), 3.6, dotCyan);
+        canvas.drawCircle(Offset(box.right + 12, box.top + 92), 4.2, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProtectionShieldPainter oldDelegate) =>
+      oldDelegate.outcome != outcome;
+}
+
 class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
   ProtectionHealthController? _controller;
 
@@ -282,25 +510,18 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
       report,
       failed: controller.failed || !controller.available,
     );
-    final (IconData icon, Color color, String title, String message) =
-        switch (outcome) {
+    final (String title, String message) = switch (outcome) {
       OnboardingCompletion.protectionActive => (
-          Icons.verified_user_rounded,
-          palette.success,
           OnboardingHealthStep.activeTitle,
           OnboardingHealthStep.activeMessage,
         ),
       OnboardingCompletion.setupIncomplete => (
-          Icons.gpp_maybe_rounded,
-          palette.warning,
           OnboardingHealthStep.incompleteTitle,
           onboardingOnlyNotificationsMissing(report)
               ? OnboardingHealthStep.notificationsOnlyMessage
               : OnboardingHealthStep.incompleteMessage,
         ),
       OnboardingCompletion.unableToVerify => (
-          Icons.help_outline_rounded,
-          palette.warning,
           OnboardingHealthStep.unableTitle,
           OnboardingHealthStep.unableMessage,
         ),
@@ -318,8 +539,8 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
       key: ValueKey<String>('onboarding_health_${outcome.name}'),
       padding: DsInsets.screen,
       children: <Widget>[
-        const SizedBox(height: DsSpacing.xxl),
-        Center(child: OnboardingStatusArtwork(icon: icon, color: color)),
+        const SizedBox(height: DsSpacing.lg),
+        Center(child: _ProtectionStateArtwork(outcome: outcome)),
         const SizedBox(height: DsSpacing.lg),
         Text(
           title,

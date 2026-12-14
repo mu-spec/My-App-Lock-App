@@ -559,7 +559,12 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             color: palette.textSecondary,
           ),
         ),
-        const SizedBox(height: DsSpacing.lg),
+        const SizedBox(height: DsSpacing.md),
+        const SetupIllustration(
+          asset: 'assets/illustrations/onboarding/permission_layers.png',
+          height: 148,
+        ),
+        const SizedBox(height: DsSpacing.md),
         _buildProgress(theme, palette),
         const SizedBox(height: DsSpacing.lg),
         if (!_checking && _current == null) ...<Widget>[

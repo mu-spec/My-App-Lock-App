@@ -300,6 +300,8 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
             title: 'Accessibility Access',
             status: AccessibilitySetupScreen.notEnabledTitle,
             statusColor: palette.warning,
+            image:
+                'assets/illustrations/onboarding/permission_accessibility.png',
           )
         else ...<Widget>[
           Center(
@@ -338,7 +340,6 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         const SizedBox(height: DsSpacing.lg),
         // -- The disclosure card: the exact reason, and the exact non-uses.
         DsCard(
-          color: widget.onboardingStyle ? const Color(0xFFFFFFFF) : null,
           title: widget.onboardingStyle
               ? null
               : AccessibilitySetupScreen.disclosureTitle,

@@ -10,8 +10,8 @@ import 'package:smart_app_lock/security/credentials/credential_change_authorizat
 import 'package:smart_app_lock/security/credentials/credential_manager.dart';
 import 'package:smart_app_lock/security/pin_policy.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_theme.dart';
-import 'package:smart_app_lock/ui/screens/onboarding/classic_slate.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_screen.dart';
+import 'package:smart_app_lock/ui/screens/onboarding/premium_setup.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/group_one_artwork.dart';
 import 'package:smart_app_lock/ui/screens/pin/pin_setup_screen.dart';
 import 'package:smart_app_lock/utilities/result.dart';
@@ -74,7 +74,7 @@ void main() {
                 .text('You can also set up biometrics next, if available.')),
         findsOneWidget);
     expect((tester.widget<Container>(info).decoration! as BoxDecoration).color,
-        ClassicSlate.card);
+        PremiumSetup.palette.surface);
     await tester.tap(find.text(OnboardingScreen.pinOptionTitle));
     await tester.pumpAndSettle();
     final pinGlyphs = tester
@@ -101,11 +101,11 @@ void main() {
     ));
     Text label(String name) =>
         tester.widget<Text>(find.byKey(Key('pin_stage_${name}_label')));
-    expect(label('create').style!.color, ClassicSlate.primary);
-    expect(label('confirm').style!.color, isNot(ClassicSlate.primary));
+    expect(label('create').style!.color, PremiumSetup.palette.primary);
+    expect(label('confirm').style!.color, isNot(PremiumSetup.palette.primary));
     await digits(tester, '1234');
-    expect(label('confirm').style!.color, ClassicSlate.primary);
-    expect(label('create').style!.color, isNot(ClassicSlate.primary));
+    expect(label('confirm').style!.color, PremiumSetup.palette.primary);
+    expect(label('create').style!.color, isNot(PremiumSetup.palette.primary));
     expect((await c.auth.status()).valueOrNull!.hasAnyCredential, isFalse);
     expect(tester.takeException(), isNull);
   });

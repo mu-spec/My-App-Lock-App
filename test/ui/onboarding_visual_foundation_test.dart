@@ -4,6 +4,7 @@ import 'package:smart_app_lock/app/app_container.dart';
 import 'package:smart_app_lock/app/app_scope.dart';
 import 'package:smart_app_lock/design_system/design_system.dart';
 import 'package:smart_app_lock/ui/screens/onboarding/onboarding_screen.dart';
+import 'package:smart_app_lock/ui/screens/onboarding/premium_setup.dart';
 import 'package:smart_app_lock/ui/screens/pattern/pattern_setup_screen.dart';
 import 'package:smart_app_lock/ui/screens/pin/pin_setup_screen.dart';
 
@@ -55,8 +56,9 @@ void main() {
         Brightness.light);
     final scoped =
         Theme.of(tester.element(find.text(OnboardingScreen.welcomeTitle)));
-    expect(scoped.colorScheme.primary, const Color(0xFF475569));
-    expect(scoped.scaffoldBackgroundColor, const Color(0xFFF8FAFC));
+    // Visual selectors track the approved premium identity.
+    expect(scoped.colorScheme.primary, PremiumSetup.palette.primary);
+    expect(scoped.scaffoldBackgroundColor, PremiumSetup.palette.background);
     await _tap(tester, OnboardingScreen.getStartedLabel);
     expect(find.text(OnboardingScreen.pinOptionTitle), findsOneWidget);
     expect(find.text(OnboardingScreen.patternOptionTitle), findsOneWidget);

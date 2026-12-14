@@ -12,6 +12,7 @@ class OnboardingPermissionHero extends StatelessWidget {
     required this.status,
     required this.statusColor,
     this.recommended = false,
+    this.image,
   });
 
   final IconData icon;
@@ -20,12 +21,16 @@ class OnboardingPermissionHero extends StatelessWidget {
   final Color statusColor;
   final bool recommended;
 
+  /// Optional bundled illustration for onboarding presentation.
+  final String? image;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = context.dsColors;
     return Column(children: <Widget>[
-      OnboardingPermissionArtwork(icon: icon, color: palette.primary),
+      OnboardingPermissionArtwork(
+          icon: icon, color: palette.primary, image: image),
       const SizedBox(height: DsSpacing.md),
       Text(title,
           textAlign: TextAlign.center,

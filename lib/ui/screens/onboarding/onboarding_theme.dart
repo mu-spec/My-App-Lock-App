@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
 import '../../../design_system/design_system.dart';
 import '../../../design_system/ds_palette_override.dart';
-import 'classic_slate.dart';
+import 'premium_setup.dart';
 
-/// Classic Slate is confined to first-run setup and its detail routes.
-final TextTheme _baseText = DsTypography.buildTextTheme(ClassicSlate.palette);
+/// Premium midnight setup theme — scoped to first-run presentation only
+/// (onboarding steps plus their enrollment and permission-detail routes).
+/// The app's chosen theme is never changed.
+///
+/// The base stays `DsThemes.build(Brightness.light)` so every component
+/// metric (button sizing, typography scale) is identical to the reviewed
+/// baseline; [PremiumSetup.palette] supplies the approved midnight colors
+/// through the scoped palette override and color scheme.
+final TextTheme _baseText = DsTypography.buildTextTheme(PremiumSetup.palette);
 final TextTheme _setupText = _baseText.copyWith(
   headlineMedium: _baseText.headlineMedium?.copyWith(
       fontSize: 31,
@@ -28,28 +37,37 @@ final TextTheme _setupText = _baseText.copyWith(
 );
 
 final ThemeData onboardingTheme = DsThemes.build(Brightness.light).copyWith(
-  colorScheme: ClassicSlate.palette.toColorScheme(),
-  scaffoldBackgroundColor: ClassicSlate.background,
+  colorScheme: PremiumSetup.palette.toColorScheme(),
+  scaffoldBackgroundColor: PremiumSetup.palette.background,
   textTheme: _setupText,
-  appBarTheme: const AppBarTheme(
-      backgroundColor: ClassicSlate.background,
-      foregroundColor: ClassicSlate.text,
-      elevation: 0),
+  appBarTheme: AppBarTheme(
+    backgroundColor: PremiumSetup.palette.background,
+    foregroundColor: PremiumSetup.palette.textPrimary,
+    elevation: 0,
+    iconTheme:
+        IconThemeData(color: PremiumSetup.palette.textPrimary),
+    // Pushed setup routes (PIN/pattern) are midnight too: keep the light
+    // status-icon treatment there as well.
+    systemOverlayStyle: SystemUiOverlayStyle.light,
+  ),
   cardTheme: CardThemeData(
-    color: ClassicSlate.card,
+    color: PremiumSetup.palette.surface,
     elevation: 0,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: BorderSide(color: ClassicSlate.accent.withValues(alpha: .3)),
+      side: BorderSide(color: PremiumSetup.palette.border),
     ),
   ),
   dividerTheme:
-      DividerThemeData(color: ClassicSlate.accent.withValues(alpha: .3)),
-  snackBarTheme: const SnackBarThemeData(
-    backgroundColor: ClassicSlate.primary,
-    contentTextStyle: TextStyle(color: ClassicSlate.card),
+      DividerThemeData(color: PremiumSetup.palette.border),
+  snackBarTheme: SnackBarThemeData(
+    backgroundColor: PremiumSetup.deepPrimary,
+    contentTextStyle: _setupText.bodyMedium?.copyWith(
+      color: PremiumSetup.palette.textPrimary,
+      fontWeight: FontWeight.w600,
+    ),
   ),
   extensions: <ThemeExtension<dynamic>>[
-    const DsPaletteOverride(ClassicSlate.palette)
+    DsPaletteOverride(PremiumSetup.palette)
   ],
 );

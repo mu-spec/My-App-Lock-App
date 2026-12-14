@@ -287,6 +287,8 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
             status: UsageAccessScreen.notGrantedTitle,
             statusColor: palette.textSecondary,
             recommended: true,
+            image:
+                'assets/illustrations/onboarding/permission_usage.png',
           )
         else ...<Widget>[
           Center(

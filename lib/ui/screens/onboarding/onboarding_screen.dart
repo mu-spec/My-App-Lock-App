@@ -22,6 +22,8 @@ import 'onboarding_apps_step.dart';
 import 'onboarding_health_step.dart';
 import 'onboarding_permissions_step.dart';
 import 'onboarding_theme.dart';
+import 'onboarding_visuals.dart';
+import 'premium_setup.dart';
 
 /// Onboarding steps: M1 (welcome, authentication, biometric), M2
 /// (permissions, apps) and M3 (health check + completion).
@@ -316,11 +318,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Theme(
       data: onboardingTheme,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        // The premium midnight-navy welcome needs light status icons; the
-        // remaining Classic Slate steps keep the dark icons they had.
-        value: _step == OnboardingStep.welcome
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
+        key: const ValueKey<String>('onboarding_status_bar'),
+        // Every onboarding surface is premium midnight navy, so the light
+        // status-icon treatment applies to the whole journey.
+        value: SystemUiOverlayStyle.light,
         child: Builder(builder: (BuildContext context) {
           return PopScope(
             canPop: _step == OnboardingStep.welcome,
@@ -340,23 +341,23 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 decoration: _step == OnboardingStep.welcome
                     // Phase 1 premium identity: the welcome surface only.
                     ? const BoxDecoration(color: PremiumTokens.background)
-                    : BoxDecoration(
-                        gradient: _step == OnboardingStep.biometric
-                            ? GroupTwoBackground.gradient
-                            : const LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: <Color>[
-                                  Color(0xFFF8FAFC),
-                                  Color(0xFFF1F5F9)
-                                ],
-                              ),
-                      ),
+                    : _step == OnboardingStep.biometric
+                        // Premium depth gradient behind the scanner scene.
+                        ? BoxDecoration(
+                            gradient: GroupTwoBackground.gradient)
+                        : const BoxDecoration(
+                            color: PremiumTokens.background),
                 child: Stack(children: <Widget>[
                   if (_step == OnboardingStep.welcome)
                     const Positioned.fill(
                       child: ExcludeSemantics(
                         child: CustomPaint(painter: _WelcomeAtmosphere()),
+                      ),
+                    )
+                  else
+                    const Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: CustomPaint(painter: _SetupGlow()),
                       ),
                     ),
                   SafeArea(
@@ -449,7 +450,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return _OnboardingPage(
       pageKey: const ValueKey<String>('onboarding_authentication'),
       children: <Widget>[
-        const SizedBox(height: 28),
+        const SizedBox(height: 8),
+        const SetupIllustration(
+          asset: 'assets/illustrations/onboarding/unlock_methods.png',
+          height: 170,
+        ),
+        const SizedBox(height: 12),
         Text(
           OnboardingScreen.authTitle,
           textAlign: TextAlign.center,
@@ -465,7 +471,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Choose how to unlock your protected apps.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium
-              ?.copyWith(color: const Color(0xFF64748B)),
+              ?.copyWith(color: context.dsColors.textSecondary),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
@@ -492,25 +498,32 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           key: const Key('onboarding_biometrics_information'),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFFFFF),
+            color: PremiumSetup.palette.surface,
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
-                color: const Color(0xFF94A3B8).withValues(alpha: .35)),
+                color: PremiumSetup.palette.border.withValues(alpha: .7)),
           ),
           child: Row(children: <Widget>[
             Container(
               width: 58,
               height: 58,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F5F9),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: <Color>[
+                    PremiumSetup.palette.surfaceElevated,
+                    PremiumSetup.palette.surface,
+                  ],
+                ),
                 borderRadius: BorderRadius.circular(17),
                 border: Border.all(
-                    color: const Color(0xFF94A3B8).withValues(alpha: .25)),
+                    color: PremiumSetup.palette.border.withValues(alpha: .6)),
               ),
               child: const GroupOneIcon(
                 glyph: GroupOneGlyph.biometric,
                 size: 36,
-                color: Color(0xFF475569),
+                color: PremiumSetup.accent,
               ),
             ),
             const SizedBox(width: 16),
@@ -523,8 +536,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           ?.copyWith(fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
                   Text('You can also set up biometrics next, if available.',
-                      style: theme.textTheme.bodyMedium
-                          ?.copyWith(color: const Color(0xFF64748B))),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                          color: PremiumSetup.palette.textSecondary)),
                 ])),
           ]),
         ),
@@ -591,7 +604,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         Center(
           child: Text('OPTIONAL',
               style: theme.textTheme.labelSmall?.copyWith(
-                  color: const Color(0xFF64748B),
+                  color: PremiumSetup.cyan,
                   letterSpacing: 1.4,
                   fontWeight: FontWeight.w700)),
         ),
@@ -653,7 +666,7 @@ class _SetupProgress extends StatelessWidget {
                 children: <Widget>[
                   Text('SETUP  $position OF 5  ·  ${name.toUpperCase()}',
                       style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF64748B),
+                          color: context.dsColors.textSecondary,
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700)),
                   const SizedBox(height: 8),
@@ -662,13 +675,21 @@ class _SetupProgress extends StatelessWidget {
                           5,
                           (int i) => Expanded(
                                 child: Container(
-                                  height: 3,
+                                  height: 4,
                                   margin:
                                       EdgeInsets.only(right: i == 4 ? 0 : 5),
                                   decoration: BoxDecoration(
+                                    gradient: i == position - 1
+                                        ? const LinearGradient(
+                                            colors: <Color>[
+                                              PremiumSetup.accent,
+                                              PremiumSetup.cyan,
+                                            ],
+                                          )
+                                        : null,
                                     color: i == position - 1
-                                        ? const Color(0xFF475569)
-                                        : const Color(0xFF94A3B8),
+                                        ? null
+                                        : context.dsColors.border,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                 ),
@@ -832,6 +853,53 @@ class _WelcomeAtmosphere extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _WelcomeAtmosphere oldDelegate) => false;
+}
+
+/// Restrained atmospheric lighting for every non-welcome setup step: a
+/// soft upper cobalt glow and two faint cyan patches — no curtains, no
+/// circuits (those belong to the welcome screen), nothing behind copy
+/// strong enough to compete with text.
+class _SetupGlow extends CustomPainter {
+  const _SetupGlow();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, -1),
+          radius: 1.05,
+          colors: <Color>[
+            PremiumSetup.deepPrimary.withValues(alpha: .13),
+            PremiumSetup.accent.withValues(alpha: .045),
+            Colors.transparent,
+          ],
+          stops: const <double>[0, .42, 1],
+        ).createShader(bounds),
+    );
+    for (final (double cx, double cy) in <(double, double)>[
+      (.08, .62),
+      (.92, .58),
+    ]) {
+      canvas.drawRect(
+        bounds,
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment(cx * 2 - 1, cy * 2 - 1),
+            radius: .4,
+            colors: <Color>[
+              PremiumSetup.cyan.withValues(alpha: .04),
+              Colors.transparent,
+            ],
+          ).createShader(bounds),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SetupGlow oldDelegate) => false;
 }
 
 /// Responsive welcome layout for the premium midnight-navy identity.
@@ -1107,24 +1175,31 @@ class _UnlockOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    const slate = Color(0xFF475569);
-    const accent = Color(0xFF94A3B8);
+    final DsPalette palette = context.dsColors;
     return Material(
       color: Colors.transparent,
       borderRadius: BorderRadius.circular(22),
       child: Ink(
         decoration: BoxDecoration(
-          color: prominent ? const Color(0xFFF1F5F9) : const Color(0xFFFFFFFF),
+          color: prominent
+              ? PremiumSetup.palette.surfaceElevated
+              : PremiumSetup.palette.surface,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
               color: prominent
-                  ? slate.withValues(alpha: .48)
-                  : accent.withValues(alpha: .35)),
+                  ? PremiumSetup.accent.withValues(alpha: .75)
+                  : PremiumSetup.palette.border.withValues(alpha: .75)),
           boxShadow: <BoxShadow>[
-            BoxShadow(
-                color: const Color(0xFF0F172A).withValues(alpha: .05),
-                blurRadius: 14,
-                offset: const Offset(0, 5)),
+            if (prominent)
+              BoxShadow(
+                  color: PremiumSetup.deepPrimary.withValues(alpha: .28),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8))
+            else
+              BoxShadow(
+                  color: Colors.black.withValues(alpha: .18),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5)),
           ],
         ),
         child: InkWell(
@@ -1138,14 +1213,35 @@ class _UnlockOption extends StatelessWidget {
                 width: 58,
                 height: 58,
                 decoration: BoxDecoration(
-                  color: prominent ? slate : const Color(0xFFF1F5F9),
+                  gradient: prominent
+                      ? const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: <Color>[
+                            PremiumSetup.accent,
+                            PremiumSetup.deepPrimary,
+                          ],
+                        )
+                      : const LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: <Color>[
+                            PremiumSetup.palette.surfaceElevated,
+                            PremiumSetup.palette.surface,
+                          ],
+                        ),
                   borderRadius: BorderRadius.circular(17),
-                  border: Border.all(color: accent.withValues(alpha: .25)),
+                  border: Border.all(
+                      color: prominent
+                          ? Colors.white.withValues(alpha: .22)
+                          : PremiumSetup.palette.border.withValues(alpha: .6)),
                 ),
                 child: GroupOneIcon(
                     glyph: glyph,
                     size: 36,
-                    color: prominent ? const Color(0xFFFFFFFF) : slate),
+                    color: prominent
+                        ? Colors.white
+                        : PremiumSetup.accent),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -1153,15 +1249,20 @@ class _UnlockOption extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                     Text(title,
-                        style: text.titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800)),
+                        style: text.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: PremiumSetup.palette.textPrimary)),
                     const SizedBox(height: 4),
                     Text(subtitle,
-                        style: text.bodyMedium
-                            ?.copyWith(color: const Color(0xFF64748B))),
+                        style: text.bodyMedium?.copyWith(
+                            color: PremiumSetup.palette.textSecondary)),
                   ])),
               const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_rounded, size: 23, color: slate),
+              Icon(Icons.arrow_forward_rounded,
+                  size: 23,
+                  color: prominent
+                      ? PremiumSetup.accent
+                      : PremiumSetup.palette.textSecondary),
             ]),
           ),
         ),

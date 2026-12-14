@@ -325,6 +325,13 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                   color: palette.textSecondary,
                 )),
           ],
+          if (_state == _LoadState.ready && _suggestions.isNotEmpty) ...<Widget>[
+            const SizedBox(height: DsSpacing.md),
+            const SetupIllustration(
+              asset: 'assets/illustrations/onboarding/app_selection.png',
+              height: 116,
+            ),
+          ],
           const SizedBox(height: DsSpacing.xl),
           ...body,
           if (!stickyActions && actions.isNotEmpty) ...<Widget>[
