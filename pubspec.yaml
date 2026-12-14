@@ -55,6 +55,8 @@ flutter:
 
   assets:
     - assets/branding/launcher_foreground.png
+    - assets/illustrations/shield_padlock_hero.png
+    - assets/illustrations/welcome_isometric_phone.png
 
   # Assets, fonts, and native plugin declarations get added here in later
   # phases (app icons cache, lock screen assets, platform plugins, ...).

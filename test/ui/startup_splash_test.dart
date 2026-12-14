@@ -26,8 +26,10 @@ void main() {
     expect(find.byKey(const Key('splash_title')), findsOneWidget);
     expect(find.text('Your Privacy. Protected.'), findsOneWidget);
     final Image logo = tester.widget<Image>(find.byType(Image));
+    // Phase 1: the approved premium 3D emblem artwork is the single brand
+    // image of the splash (same exact-asset pin, new approved artwork).
     expect((logo.image as ExactAssetImage).assetName,
-        'assets/branding/launcher_foreground.png');
+        'assets/illustrations/shield_padlock_hero.png');
     expect(find.byKey(const Key('splash_loading')), findsOneWidget);
     expect(
         tester

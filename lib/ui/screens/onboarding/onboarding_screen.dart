@@ -316,7 +316,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     return Theme(
       data: onboardingTheme,
       child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle.dark,
+        // The premium midnight-navy welcome needs light status icons; the
+        // remaining Classic Slate steps keep the dark icons they had.
+        value: _step == OnboardingStep.welcome
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         child: Builder(builder: (BuildContext context) {
           return PopScope(
             canPop: _step == OnboardingStep.welcome,
@@ -333,17 +337,30 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     )
                   : null,
               body: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: _step == OnboardingStep.biometric
-                      ? GroupTwoBackground.gradient
-                      : const LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: <Color>[Color(0xFFF8FAFC), Color(0xFFF1F5F9)],
-                        ),
-                ),
-                child: SafeArea(
-                  child: Column(
+                decoration: _step == OnboardingStep.welcome
+                    // Phase 1 premium identity: the welcome surface only.
+                    ? const BoxDecoration(color: PremiumTokens.background)
+                    : BoxDecoration(
+                        gradient: _step == OnboardingStep.biometric
+                            ? GroupTwoBackground.gradient
+                            : const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: <Color>[
+                                  Color(0xFFF8FAFC),
+                                  Color(0xFFF1F5F9)
+                                ],
+                              ),
+                      ),
+                child: Stack(children: <Widget>[
+                  if (_step == OnboardingStep.welcome)
+                    const Positioned.fill(
+                      child: ExcludeSemantics(
+                        child: CustomPaint(painter: _WelcomeAtmosphere()),
+                      ),
+                    ),
+                  SafeArea(
+                    child: Column(
                     children: <Widget>[
                       if (_step != OnboardingStep.welcome)
                         _SetupProgress(step: _step),
@@ -382,6 +399,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ],
                   ),
                 ),
+                ]),
               ),
             ),
           );
@@ -399,6 +417,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           OnboardingScreen.welcomeTitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineMedium?.copyWith(
+            fontFamily: 'Roboto',
+            color: PremiumTokens.textPrimary,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.6,
             height: 1.12,
@@ -409,17 +429,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           'Lock and protect your personal apps.',
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: const Color(0xFF64748B),
+            fontFamily: 'Roboto',
+            color: PremiumTokens.textSecondary,
             fontSize: 16,
             height: 1.4,
           ),
         ),
       ],
-      action: DsButton(
+      action: _PremiumCta(
         label: OnboardingScreen.getStartedLabel,
         onPressed: _start,
-        expand: true,
-        wrapLabel: true,
       ),
     );
   }
@@ -700,8 +719,127 @@ class _BiometricLayout extends StatelessWidget {
       );
 }
 
-/// Responsive welcome layout: a single illustration, message, and action.
-/// On a short screen or with large text the same content scrolls instead.
+/// Delicate atmospheric lighting behind the welcome artwork: upper cobalt
+/// illumination, faint angular circuit outlines extending past the art,
+/// restrained cyan patches and carefully controlled vertical light
+/// curtains — all fading smoothly into midnight navy above the copy so
+/// text never sits on bright decoration.
+class _WelcomeAtmosphere extends CustomPainter {
+  const _WelcomeAtmosphere();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double w = size.width;
+    final double h = size.height;
+    final Rect bounds = Offset.zero & size;
+
+    // Upper cobalt illumination.
+    canvas.drawRect(
+      bounds,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(0, -0.9),
+          radius: 1.15,
+          colors: <Color>[
+            PremiumTokens.primary.withValues(alpha: .12),
+            PremiumTokens.primaryLight.withValues(alpha: .045),
+            Colors.transparent,
+          ],
+          stops: const <double>[0, .45, 1],
+        ).createShader(bounds),
+    );
+
+    // Faint atmospheric cyan lighting flanking the artwork.
+    for (final (double cx, double cy) in <(double, double)>[
+      (.10, .30),
+      (.90, .34),
+    ]) {
+      canvas.drawRect(
+        bounds,
+        Paint()
+          ..shader = RadialGradient(
+            center: Alignment(cx * 2 - 1, cy * 2 - 1),
+            radius: .45,
+            colors: <Color>[
+              PremiumTokens.cyanAccent.withValues(alpha: .05),
+              Colors.transparent,
+            ],
+          ).createShader(bounds),
+      );
+    }
+
+    // Delicate angular circuit outlines extending beyond the artwork.
+    final Paint circuit = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    const List<List<Offset>> traces = <List<Offset>>[
+      <Offset>[Offset(.06, .16), Offset(.06, .30), Offset(.16, .30), Offset(.16, .40), Offset(.26, .40)],
+      <Offset>[Offset(.94, .14), Offset(.94, .28), Offset(.84, .28), Offset(.84, .38), Offset(.74, .38)],
+      <Offset>[Offset(.12, .46), Offset(.22, .46), Offset(.22, .52), Offset(.34, .52)],
+      <Offset>[Offset(.88, .44), Offset(.78, .44), Offset(.78, .50), Offset(.66, .50)],
+      <Offset>[Offset(.30, .10), Offset(.30, .18), Offset(.40, .18)],
+      <Offset>[Offset(.70, .09), Offset(.70, .17), Offset(.60, .17)],
+    ];
+    int idx = 0;
+    for (final List<Offset> trace in traces) {
+      final Path path = Path()
+        ..moveTo(trace.first.dx * w, trace.first.dy * h);
+      for (final Offset p in trace.skip(1)) {
+        path.lineTo(p.dx * w, p.dy * h);
+      }
+      circuit.color = idx.isEven
+          ? PremiumTokens.primary.withValues(alpha: .10)
+          : PremiumTokens.cyanAccent.withValues(alpha: .08);
+      canvas.drawPath(path, circuit);
+      idx++;
+    }
+
+    // Carefully controlled vertical light curtains (thin, upper field).
+    final Paint curtain = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: <Color>[
+          PremiumTokens.primaryLight.withValues(alpha: .12),
+          PremiumTokens.cyanAccent.withValues(alpha: .05),
+          Colors.transparent,
+        ],
+        stops: const <double>[0, .4, 1],
+      ).createShader(Rect.fromLTWH(0, 0, w, h * .52));
+    for (final double x in <double>[.20, .315, .685, .80]) {
+      canvas.drawRect(Rect.fromLTWH(x * w - 1.1, 0, 2.2, h * .52), curtain);
+    }
+
+    // Smooth fade into midnight navy above the copy zone.
+    final Rect fadeRect = Rect.fromLTWH(0, h * .50, w, h * .50);
+    canvas.drawRect(
+      fadeRect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: <Color>[
+            PremiumTokens.background.withValues(alpha: 0),
+            PremiumTokens.background.withValues(alpha: .85),
+            PremiumTokens.background,
+          ],
+          stops: const <double>[0, .55, 1],
+        ).createShader(fadeRect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _WelcomeAtmosphere oldDelegate) => false;
+}
+
+/// Responsive welcome layout for the premium midnight-navy identity.
+///
+/// Preferred composition (standard phones): the illustration starts at
+/// ~17.5% of the usable height, occupies ~41.5%, and the headline begins
+/// at ~65% — the approved welcome proportions. Compact screens and large
+/// text fall back to a scrolling flex layout with the same content.
 class _WelcomeLayout extends StatelessWidget {
   const _WelcomeLayout({
     required this.illustration,
@@ -713,9 +851,84 @@ class _WelcomeLayout extends StatelessWidget {
   final List<Widget> content;
   final Widget action;
 
+  Widget _eyebrow(BuildContext context) => Text(
+        'SMART APP LOCK',
+        textAlign: TextAlign.center,
+        // fontFamily is made explicit: ThemeData.copyWith(textTheme:)
+        // drops the baseline's 'Roboto' family, which only shows up in
+        // widget tests (test-font environment). On device the default is
+        // Roboto anyway, so production rendering is unchanged.
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontFamily: 'Roboto',
+              color: PremiumTokens.cyanAccent,
+              letterSpacing: 2.4,
+              fontWeight: FontWeight.w700,
+            ),
+      );
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
+      final bool bounded = constraints.maxHeight.isFinite;
+      final double usable = bounded ? constraints.maxHeight - 40 : 0;
+      final double scale = MediaQuery.textScalerOf(context).scale(1);
+      final bool compose = bounded &&
+          usable >= 690 &&
+          constraints.maxWidth >= 360 &&
+          scale <= 1.3;
+
+      if (compose) {
+        // Fixed-height proportional composition: exact spec positions.
+        return SingleChildScrollView(
+          key: const ValueKey<String>('onboarding_welcome'),
+          padding: const EdgeInsets.fromLTRB(0, 16, 0, 24),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: 440, minHeight: usable),
+              child: SizedBox(
+                height: usable,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: <Widget>[
+                  Positioned(
+                    top: usable * .045,
+                    left: 24,
+                    right: 24,
+                    child: _eyebrow(context),
+                  ),
+                  // Slight horizontal bleed + higher top: the illustration
+                  // reads ~8% larger and the eyebrow-to-art gap shrinks.
+                  Positioned(
+                    top: usable * .14,
+                    left: -16,
+                    right: -16,
+                    height: usable * .412,
+                    child: illustration,
+                  ),
+                  Positioned(
+                    top: usable * .63,
+                    left: 24,
+                    right: 24,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: content,
+                    ),
+                  ),
+                  Positioned(
+                    left: 24,
+                    right: 24,
+                    bottom: 0,
+                    child: action,
+                  ),
+                ],
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
+      // Compact / large-text fallback: the same content scrolls.
       return SingleChildScrollView(
         key: const ValueKey<String>('onboarding_welcome'),
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -723,23 +936,15 @@ class _WelcomeLayout extends StatelessWidget {
           child: ConstrainedBox(
             constraints: BoxConstraints(
               maxWidth: 420,
-              minHeight: (constraints.maxHeight - 40).clamp(0, double.infinity),
+              minHeight: usable.clamp(0, double.infinity),
             ),
             child: IntrinsicHeight(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text(
-                    'SMART APP LOCK',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFF64748B),
-                          letterSpacing: 2.4,
-                          fontWeight: FontWeight.w700,
-                        ),
-                  ),
+                  _eyebrow(context),
                   const Spacer(flex: 3),
-                  illustration,
+                  SizedBox(height: usable * .44, child: illustration),
                   const SizedBox(height: 24),
                   ...content,
                   const Spacer(flex: 4),
@@ -755,7 +960,9 @@ class _WelcomeLayout extends StatelessWidget {
   }
 }
 
-/// Vector security artwork, decorative rather than a protection status.
+/// The approved isometric phone artwork with a restrained entrance motion
+/// (fade + rise). Static under the reduced-motion setting; it never loops,
+/// so routes settle deterministically.
 class _WelcomeIllustration extends StatelessWidget {
   const _WelcomeIllustration();
 
@@ -763,13 +970,94 @@ class _WelcomeIllustration extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: reduceMotion ? 1 : .96, end: 1),
+      tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
       duration:
-          reduceMotion ? Duration.zero : const Duration(milliseconds: 500),
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 550),
       curve: Curves.easeOutCubic,
-      builder: (context, scale, child) =>
-          Transform.scale(scale: scale, child: child),
-      child: const Center(child: WelcomePrivacyArtwork()),
+      builder: (context, t, child) => Opacity(
+        opacity: t.clamp(0.0, 1.0),
+        child: Transform.translate(
+          offset: Offset(0, (1 - t) * 16),
+          child: child,
+        ),
+      ),
+      child: ExcludeSemantics(
+        child: Image.asset(
+          'assets/illustrations/welcome_isometric_phone.png',
+          fit: BoxFit.contain,
+        ),
+      ),
+    );
+  }
+}
+
+/// Premium blue gradient call-to-action with restrained dimensional
+/// highlights (inner hairline + soft brand glow).
+class _PremiumCta extends StatelessWidget {
+  const _PremiumCta({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  static const Radius _radius = Radius.circular(28);
+
+  @override
+  Widget build(BuildContext context) {
+    // The glow lives on an unclipped outer layer: Ink decorations are
+    // painted on the Material's rectangular ink canvas, which used to cut
+    // the old shadow into an awkward edge below the button. Gradient,
+    // border, surface and shadow now share one rounded geometry.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(_radius),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: PremiumTokens.primary.withValues(alpha: .38),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                PremiumTokens.primaryLight,
+                PremiumTokens.primary,
+              ],
+            ),
+            borderRadius: const BorderRadius.all(_radius),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: .16),
+              width: 1.2,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: const BorderRadius.all(_radius),
+            onTap: onPressed,
+            child: SizedBox(
+              height: 56,
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontFamily: 'Roboto',
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: .2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

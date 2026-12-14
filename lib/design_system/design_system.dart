@@ -6,6 +6,7 @@ library;
 
 export 'ds_context.dart';
 export 'ds_palette.dart';
+export 'premium_tokens.dart';
 export 'ds_radii.dart';
 export 'ds_spacing.dart';
 export 'ds_theme.dart';
