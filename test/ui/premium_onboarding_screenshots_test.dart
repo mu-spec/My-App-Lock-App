@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:smart_app_lock/app/app_container.dart';
@@ -10,6 +11,7 @@ import 'package:smart_app_lock/app/app_scope.dart';
 import 'package:smart_app_lock/app/theme/app_theme.dart';
 import 'package:smart_app_lock/data/models/app_entry.dart';
 import 'package:smart_app_lock/design_system/design_system.dart';
+import 'package:smart_app_lock/design_system/ds_palette_override.dart';
 import 'package:smart_app_lock/protection/health/protection_health_engine.dart';
 import 'package:smart_app_lock/protection/health/protection_health_monitor.dart';
 import 'package:smart_app_lock/services/accessibility_lock_service.dart';
@@ -97,14 +99,26 @@ void main() {
     }
     final RenderRepaintBoundary boundary = tester
         .renderObject<RenderRepaintBoundary>(find.byKey(_frame));
-    final ui.Image image =
-        await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
-    final ByteData? data = await image.toByteData(format: ui.ImageFormat.png);
-    expect(data, isNotNull, reason: 'PNG encoding must succeed for $name');
-    final File out = File('test/goldens_onboarding/$name.png');
-    await out.parent.create(recursive: true);
-    await out.writeAsBytes(data!.buffer.asUint8List(), flush: true);
-    image.dispose();
+    // Rasterization, PNG encoding and file I/O are real asynchronous work;
+    // widget tests run inside a FakeAsync zone where those futures never
+    // settle, so perform them through tester.runAsync.
+    final int written = (await tester.runAsync<int>(() async {
+          final ui.Image image = await boundary.toImage(
+              pixelRatio: tester.view.devicePixelRatio);
+          final ByteData? data =
+              await image.toByteData(format: ui.ImageFormat.png);
+          image.dispose();
+          if (data == null) {
+            return 0;
+          }
+          final File out = File('test/goldens_onboarding/$name.png');
+          await out.parent.create(recursive: true);
+          await out.writeAsBytes(data.buffer.asUint8List(), flush: true);
+          return data.lengthInBytes;
+        })) ??
+        0;
+    expect(written, greaterThan(0),
+        reason: 'PNG capture of $name must be written to disk');
   }
 
   Future<void> tapText(WidgetTester tester, String text) async {
@@ -178,109 +192,10 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // ---------------------------------------------------------------- fixtures
-
-  class _Bio implements BiometricService {
-    _Bio(this.supported, this.kinds);
-    final Future<Result<bool>> supported;
-    final Set<BiometricKind> kinds;
-    @override
-    Future<Result<bool>> isSupported() => supported;
-    @override
-    Future<Result<Set<BiometricKind>>> availableKinds() async =>
-        Result.success(kinds);
-    @override
-    Future<Result<bool>> authenticate(
-            {required String reason, BiometricOptions? options}) async =>
-        Result.success(false);
-  }
-
-  class _Accessibility implements AccessibilityLockService {
-    _Accessibility(this.enabled);
-    final bool enabled;
-    @override
-    Future<Result<bool>> isServiceEnabled() async => Result.success(enabled);
-    @override
-    Future<Result<void>> requestServiceEnable() async => Result.success(null);
-    @override
-    Stream<Result<String>> get foregroundPackages =>
-        const Stream<Result<String>>.empty();
-  }
-
-  /// Canned genuine health reports: real `HealthSignals` through the real
-  /// `ProtectionHealthEngine.evaluate` — never a production state override.
-  HealthSignals _signals({bool accessibility = true}) {
-    const DateTime t0 = DateTime(2026, 1, 1, 12);
-    return HealthSignals(
-      observedAt: t0,
-      protectionConfigured: true,
-      credentialConfigured: true,
-      hasProtectedApps: true,
-      nativeProtectionEnabled: true,
-      overlayGranted: true,
-      overlayEverGranted: true,
-      accessibilityEnabled: accessibility,
-      accessibilityEverGranted: true,
-      accessibilityConnected: accessibility,
-      usageAccessGranted: true,
-      usageAccessEverGranted: true,
-      nativeHealthAvailable: true,
-      watcherRunning: true,
-      watcherLastError: null,
-      shieldArmed: true,
-      notificationsGranted: true,
-      backgroundRestricted: false,
-      sdkInt: 34,
-      powerSaveMode: false,
-      biometricUnlockEnabled: false,
-      biometricHardwarePresent: true,
-      biometricEnrolled: true,
-    );
-  }
-
-  ProtectionHealthReport _report({bool accessibility = true}) =>
-      ProtectionHealthEngine.evaluate(_signals(accessibility: accessibility),
-          now: const DateTime(2026, 1, 1, 12));
-
-  class _CannedHealthMonitor extends ProtectionHealthMonitor {
-    _CannedHealthMonitor(AppContainer c, this._report)
-        : super(
-            protectedApps: c.protectedApps,
-            credentials: c.auth,
-            installedApps: c.installedAppsService,
-            accessibility: c.accessibility,
-            overlay: c.overlay,
-            watcher: c.watcher,
-            preferences: c.preferences,
-            biometrics: c.biometrics,
-          );
-    final ProtectionHealthReport? _report;
-    @override
-    Future<ProtectionHealthReport> refresh({bool afterChange = false}) async =>
-        _report!;
-    @override
-    ProtectionHealthReport? latest() => _report;
-  }
-
-  /// Refresh never settles → the genuine "Checking…" state stays put.
-  class _PendingHealthMonitor extends ProtectionHealthMonitor {
-    _PendingHealthMonitor(AppContainer c)
-        : super(
-            protectedApps: c.protectedApps,
-            credentials: c.auth,
-            installedApps: c.installedAppsService,
-            accessibility: c.accessibility,
-            overlay: c.overlay,
-            watcher: c.watcher,
-            preferences: c.preferences,
-            biometrics: c.biometrics,
-          );
-    @override
-    Future<ProtectionHealthReport> refresh({bool afterChange = false}) =>
-        Completer<ProtectionHealthReport>().future;
-    @override
-    ProtectionHealthReport? latest() => null;
-  }
+  // The fixture classes (_Bio, _Accessibility, _CannedHealthMonitor,
+  // _PendingHealthMonitor) and buildHealthReport() are declared at the
+  // library level after main(): Dart does not permit local class
+  // declarations inside a function body.
 
   // ------------------------------------------------------------ A · unlock
 
@@ -566,7 +481,7 @@ void main() {
   testWidgets('capture: protection verified', (tester) async {
     await standardPhone(tester);
     final AppContainer c = AppContainer.inMemory();
-    await pumpHealth(tester, c, monitor: _CannedHealthMonitor(c, _report()));
+    await pumpHealth(tester, c, monitor: _CannedHealthMonitor(c, buildHealthReport()));
     await tester.pumpAndSettle();
     expect(
         find.byKey(const ValueKey<String>('onboarding_health_protectionActive')),
@@ -578,7 +493,7 @@ void main() {
     await standardPhone(tester);
     final AppContainer c = AppContainer.inMemory();
     await pumpHealth(tester, c,
-        monitor: _CannedHealthMonitor(c, _report(accessibility: false)));
+        monitor: _CannedHealthMonitor(c, buildHealthReport(accessibility: false)));
     await tester.pumpAndSettle();
     expect(
         find.byKey(
@@ -732,12 +647,120 @@ void main() {
 
 void _noop() {}
 
+// -- Test fixtures (library level; Dart forbids local class declarations) --
+
+class _Bio implements BiometricService {
+  _Bio(this.supported, this.kinds);
+  final Future<Result<bool>> supported;
+  final Set<BiometricKind> kinds;
+  @override
+  Future<Result<bool>> isSupported() => supported;
+  @override
+  Future<Result<Set<BiometricKind>>> availableKinds() async =>
+      Result.success(kinds);
+  @override
+  Future<Result<bool>> authenticate(
+          {required String reason, BiometricOptions? options}) async =>
+      Result.success(false);
+}
+
+class _Accessibility implements AccessibilityLockService {
+  _Accessibility(this.enabled);
+  final bool enabled;
+  @override
+  Future<Result<bool>> isServiceEnabled() async => Result.success(enabled);
+  @override
+  Future<Result<void>> requestServiceEnable() async => Result.success(null);
+  @override
+  Stream<Result<String>> get foregroundPackages =>
+      const Stream<Result<String>>.empty();
+}
+
+/// Canned genuine health report: real `HealthSignals` through the real
+/// `ProtectionHealthEngine.evaluate` — never a production state override.
+///
+/// Observation and evaluation share ONE clock captured at call time, so
+/// the report's age is exactly zero wherever it is later compared against
+/// wall time: verified protection can never become stale in these fixtures.
+ProtectionHealthReport buildHealthReport({bool accessibility = true}) {
+  final DateTime clock = DateTime.now();
+  return ProtectionHealthEngine.evaluate(
+    HealthSignals(
+      observedAt: clock,
+      protectionConfigured: true,
+      credentialConfigured: true,
+      hasProtectedApps: true,
+      nativeProtectionEnabled: true,
+      overlayGranted: true,
+      overlayEverGranted: true,
+      accessibilityEnabled: accessibility,
+      accessibilityEverGranted: true,
+      accessibilityConnected: accessibility,
+      usageAccessGranted: true,
+      usageAccessEverGranted: true,
+      nativeHealthAvailable: true,
+      watcherRunning: true,
+      watcherLastError: null,
+      shieldArmed: true,
+      notificationsGranted: true,
+      backgroundRestricted: false,
+      sdkInt: 34,
+      powerSaveMode: false,
+      biometricUnlockEnabled: false,
+      biometricHardwarePresent: true,
+      biometricEnrolled: true,
+    ),
+    now: clock,
+  );
+}
+
+class _CannedHealthMonitor extends ProtectionHealthMonitor {
+  _CannedHealthMonitor(AppContainer c, this._report)
+      : super(
+          protectedApps: c.protectedApps,
+          credentials: c.auth,
+          installedApps: c.installedAppsService,
+          accessibility: c.accessibility,
+          overlay: c.overlay,
+          watcher: c.watcher,
+          preferences: c.preferences,
+          biometrics: c.biometrics,
+        );
+  final ProtectionHealthReport? _report;
+  @override
+  Future<ProtectionHealthReport> refresh({bool afterChange = false}) async =>
+      _report!;
+  @override
+  ProtectionHealthReport? latest() => _report;
+}
+
+/// Refresh never settles -> the genuine "Checking..." state stays put.
+class _PendingHealthMonitor extends ProtectionHealthMonitor {
+  _PendingHealthMonitor(AppContainer c)
+      : super(
+          protectedApps: c.protectedApps,
+          credentials: c.auth,
+          installedApps: c.installedAppsService,
+          accessibility: c.accessibility,
+          overlay: c.overlay,
+          watcher: c.watcher,
+          preferences: c.preferences,
+          biometrics: c.biometrics,
+        );
+  @override
+  Future<ProtectionHealthReport> refresh({bool afterChange = false}) =>
+      Completer<ProtectionHealthReport>().future;
+  @override
+  ProtectionHealthReport? latest() => null;
+}
+
 // -- Roboto resolution (deterministic, Windows-compatible) -----------------
 
 List<String> get _robotoFonts {
+  final String? envRoot = Platform.environment['FLUTTER_ROOT'];
   final List<String> roots = <String>[
-    if (Platform.environment['FLUTTER_ROOT'] != null)
-      Platform.environment['FLUTTER_ROOT']!,
+    if (envRoot != null && envRoot.trim().isNotEmpty)
+      envRoot.trim().trimRight(RegExp(r'[/\\]')),
     if (_testerSdkRoot != null) _testerSdkRoot!,
     ..._flutterRootsFromPath(),
     Directory.current.parent.path,
@@ -780,19 +803,41 @@ Iterable<String> _flutterRootsFromPath() sync* {
   if (path == null) {
     return;
   }
+  // Windows installs expose flutter.bat / flutter.cmd / flutter.exe in
+  // <sdk>\bin next to the extensionless POSIX script; accept all four so
+  // PATH resolution works on every host layout.
+  const List<String> names = <String>[
+    'flutter',
+    'flutter.bat',
+    'flutter.cmd',
+    'flutter.exe',
+  ];
   for (final String entry in path.split(Platform.pathSeparator)) {
     if (entry.isEmpty) {
       continue;
     }
-    try {
-      final String resolved =
-          File('$entry/flutter').resolveSymbolicLinksSync();
-      final String root = resolved.replaceFirst(RegExp(r'/bin/flutter$'), '');
-      if (root.isNotEmpty && root != resolved) {
-        yield root;
+    for (final String name in names) {
+      final File script = File('$entry${Platform.pathSeparator}$name');
+      if (!script.existsSync()) {
+        continue;
       }
-    } on FileSystemException {
-      // Not a flutter executable — keep scanning PATH.
+      String resolved;
+      try {
+        resolved = script.resolveSymbolicLinksSync();
+      } on FileSystemException {
+        resolved = script.absolute.path;
+      }
+      resolved = resolved.replaceAll('/', Platform.pathSeparator);
+      final String suffix =
+          '${Platform.pathSeparator}bin${Platform.pathSeparator}$name';
+      if (resolved.endsWith(suffix)) {
+        final String root =
+            resolved.substring(0, resolved.length - suffix.length);
+        if (root.isNotEmpty) {
+          yield root;
+        }
+      }
+      break;
     }
   }
 }
