@@ -89,8 +89,19 @@ class OnboardingScreen extends StatefulWidget {
   static const String couldNotSaveMessage = 'Could not save. Please try again.';
 
   /// The onboarding route. Built directly (never via a route name).
-  static Route<void> route() => MaterialPageRoute<void>(
-        builder: (BuildContext context) => const OnboardingScreen(),
+  static Route<void> route() => PageRouteBuilder<void>(
+        pageBuilder: (
+          BuildContext context,
+          Animation<double> animation,
+          Animation<double> secondaryAnimation,
+        ) =>
+            const OnboardingScreen(),
+        // The initial route must paint its content at full opacity on the
+        // very first frame: a fade-in from transparent would expose the root
+        // theme background (brand navy) while the entrance plays, which reads
+        // as a blank navy screen between the branded splash and Welcome.
+        transitionDuration: Duration.zero,
+        reverseTransitionDuration: Duration.zero,
       );
 
   @override
