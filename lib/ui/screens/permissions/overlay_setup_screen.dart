@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_permission_presentation.dart';
+import '../onboarding/onboarding_typography.dart';
 import 'onboarding_permission_hero.dart';
 
 import '../../../app/app_scope.dart';
@@ -232,7 +233,9 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
         Center(
           child: Text(
             OverlaySetupScreen.grantedTitle,
-            style: theme.textTheme.headlineSmall,
+            style: (widget.onboardingStyle
+                ? OnboardingType.mainHeading(context)
+                : theme.textTheme.headlineSmall),
           ),
         ),
         const SizedBox(height: DsSpacing.sm),
@@ -240,7 +243,10 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
           child: Text(
             OverlaySetupScreen.grantedMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -283,8 +289,7 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
             title: 'Draw Over Apps',
             status: OverlaySetupScreen.notGrantedTitle,
             statusColor: palette.warning,
-            image:
-                'assets/illustrations/onboarding/permission_overlay.png',
+            image: 'assets/illustrations/onboarding/permission_overlay.png',
           )
         else ...<Widget>[
           Center(
@@ -305,7 +310,9 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
           Center(
             child: Text(
               OverlaySetupScreen.notGrantedTitle,
-              style: theme.textTheme.headlineSmall,
+              style: (widget.onboardingStyle
+                  ? OnboardingType.mainHeading(context)
+                  : theme.textTheme.headlineSmall),
             ),
           ),
         ],
@@ -327,15 +334,20 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
               ],
               Text(
                 OverlaySetupScreen.disclosureBody,
-                style: theme.textTheme.bodyMedium,
+                style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium),
               ),
               const SizedBox(height: DsSpacing.sm),
               Text(
                 OverlaySetupScreen.disclosureNever,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                    color: widget.onboardingStyle
-                        ? palette.textPrimary
-                        : palette.textSecondary),
+                style: (widget.onboardingStyle
+                        ? OnboardingType.body(context)
+                        : theme.textTheme.bodyMedium)
+                    ?.copyWith(
+                        color: widget.onboardingStyle
+                            ? palette.textPrimary
+                            : palette.textSecondary),
               ),
               const SizedBox(height: DsSpacing.md),
               Container(
@@ -372,7 +384,10 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
           child: Text(
             OverlaySetupScreen.settingsNote,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.bodySecondary(context)
+                    : theme.textTheme.bodySmall)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -413,7 +428,9 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
             _launchFailed
                 ? OverlaySetupScreen.launchFailedTitle
                 : OverlaySetupScreen.unavailableTitle,
-            style: theme.textTheme.headlineSmall,
+            style: (widget.onboardingStyle
+                ? OnboardingType.mainHeading(context)
+                : theme.textTheme.headlineSmall),
           ),
         ),
         const SizedBox(height: DsSpacing.sm),
@@ -423,7 +440,10 @@ class _OverlaySetupScreenState extends State<OverlaySetupScreen>
                 ? OverlaySetupScreen.launchFailedMessage
                 : OverlaySetupScreen.unavailableMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),

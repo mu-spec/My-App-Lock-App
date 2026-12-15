@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_permission_presentation.dart';
+import '../onboarding/onboarding_typography.dart';
 import 'onboarding_permission_hero.dart';
 
 import '../../../app/app_scope.dart';
@@ -251,7 +252,9 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
         Center(
           child: Text(
             AccessibilitySetupScreen.enabledTitle,
-            style: theme.textTheme.headlineSmall,
+            style: (widget.onboardingStyle
+                ? OnboardingType.mainHeading(context)
+                : theme.textTheme.headlineSmall),
           ),
         ),
         const SizedBox(height: DsSpacing.sm),
@@ -259,7 +262,10 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
           child: Text(
             AccessibilitySetupScreen.enabledMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -323,7 +329,9 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
           Center(
             child: Text(
               AccessibilitySetupScreen.notEnabledTitle,
-              style: theme.textTheme.headlineSmall,
+              style: (widget.onboardingStyle
+                  ? OnboardingType.mainHeading(context)
+                  : theme.textTheme.headlineSmall),
             ),
           ),
         ],
@@ -332,7 +340,10 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
           Text(
             'Required to detect protected apps as they open.',
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -355,7 +366,9 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
               ],
               Text(
                 AccessibilitySetupScreen.disclosureBody,
-                style: theme.textTheme.bodyMedium,
+                style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium),
               ),
               const SizedBox(height: DsSpacing.md),
               if (widget.onboardingStyle) ...<Widget>[
@@ -369,10 +382,13 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
               ],
               Text(
                 AccessibilitySetupScreen.disclosureNever,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                    color: widget.onboardingStyle
-                        ? palette.textPrimary
-                        : palette.textSecondary),
+                style: (widget.onboardingStyle
+                        ? OnboardingType.body(context)
+                        : theme.textTheme.bodyMedium)
+                    ?.copyWith(
+                        color: widget.onboardingStyle
+                            ? palette.textPrimary
+                            : palette.textSecondary),
               ),
               const SizedBox(height: DsSpacing.md),
               Container(
@@ -401,7 +417,9 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
           AccessibilitySetupScreen.consentQuestion,
           key: const Key('accessibility_consent_question'),
           textAlign: TextAlign.center,
-          style: theme.textTheme.titleSmall,
+          style: (widget.onboardingStyle
+              ? OnboardingType.cardTitle(context)
+              : theme.textTheme.titleSmall),
         ),
         const SizedBox(height: DsSpacing.md),
         // P19/M1: affirmative consent first; the Android hand-off follows.
@@ -427,7 +445,10 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
           child: Text(
             AccessibilitySetupScreen.settingsNote,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.bodySecondary(context)
+                    : theme.textTheme.bodySmall)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -468,7 +489,9 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
             _launchFailed
                 ? AccessibilitySetupScreen.launchFailedTitle
                 : AccessibilitySetupScreen.unavailableTitle,
-            style: theme.textTheme.headlineSmall,
+            style: (widget.onboardingStyle
+                ? OnboardingType.mainHeading(context)
+                : theme.textTheme.headlineSmall),
           ),
         ),
         const SizedBox(height: DsSpacing.sm),
@@ -478,7 +501,10 @@ class _AccessibilitySetupScreenState extends State<AccessibilitySetupScreen>
                 ? AccessibilitySetupScreen.launchFailedMessage
                 : AccessibilitySetupScreen.unavailableMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),

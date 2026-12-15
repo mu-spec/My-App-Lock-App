@@ -69,8 +69,8 @@ void main() {
     final FontLoader loader = FontLoader('Roboto');
     for (final String path in files) {
       final Uint8List bytes = await File(path).readAsBytes();
-      loader.addFont(Future<ByteData>.value(ByteData.view(
-          bytes.buffer, bytes.offsetInBytes, bytes.length)));
+      loader.addFont(Future<ByteData>.value(
+          ByteData.view(bytes.buffer, bytes.offsetInBytes, bytes.length)));
     }
     await loader.load();
     await Future<void>.delayed(const Duration(milliseconds: 500));
@@ -80,8 +80,7 @@ void main() {
 
   /// Pumps [app] inside a dedicated RepaintBoundary used only for capture.
   Future<void> frame(WidgetTester tester, Widget app) async {
-    await tester
-        .pumpWidget(RepaintBoundary(key: captureFrameKey, child: app));
+    await tester.pumpWidget(RepaintBoundary(key: captureFrameKey, child: app));
   }
 
   Future<void> standardPhone(WidgetTester tester) async {
@@ -97,14 +96,14 @@ void main() {
     if (!captureMode) {
       return;
     }
-    final RenderRepaintBoundary boundary = tester
-        .renderObject<RenderRepaintBoundary>(find.byKey(captureFrameKey));
+    final RenderRepaintBoundary boundary =
+        tester.renderObject<RenderRepaintBoundary>(find.byKey(captureFrameKey));
     // Rasterization, PNG encoding and file I/O are real asynchronous work;
     // widget tests run inside a FakeAsync zone where those futures never
     // settle, so perform them through tester.runAsync.
     final int written = (await tester.runAsync<int>(() async {
-          final ui.Image image = await boundary.toImage(
-              pixelRatio: tester.view.devicePixelRatio);
+          final ui.Image image =
+              await boundary.toImage(pixelRatio: tester.view.devicePixelRatio);
           final ByteData? data =
               await image.toByteData(format: ui.ImageByteFormat.png);
           image.dispose();
@@ -178,8 +177,7 @@ void main() {
 
   /// Enrolls a fresh 4-digit PIN through the real production flow and
   /// leaves the tester on the biometric step.
-  Future<void> enrollPinToBiometric(
-      WidgetTester tester, AppContainer c) async {
+  Future<void> enrollPinToBiometric(WidgetTester tester, AppContainer c) async {
     await pumpOnboarding(tester, c);
     await tapText(tester, OnboardingScreen.getStartedLabel);
     await tapText(tester, OnboardingScreen.pinOptionTitle);
@@ -279,9 +277,20 @@ void main() {
 
   testWidgets('capture: biometric unavailable (genuine)', (tester) async {
     await standardPhone(tester);
-    await enrollPinToBiometric(tester, AppContainer.inMemory());
-    expect(find.text(OnboardingScreen.biometricUnavailableText),
-        findsOneWidget);
+    // Deterministic fixture: supported=false with no enrolled kinds drives
+    // the real availability logic to its unsupported branch — never the
+    // host machine's platform biometric APIs.
+    await enrollPinToBiometric(
+      tester,
+      AppContainer.inMemory(
+        biometrics: _Bio(
+          Future<Result<bool>>.value(Result.success(false)),
+          <BiometricKind>{},
+        ),
+      ),
+    );
+    expect(
+        find.text(OnboardingScreen.biometricUnavailableText), findsOneWidget);
     await capture(tester, '09_biometric_unavailable');
   });
 
@@ -304,11 +313,43 @@ void main() {
   testWidgets('capture: permissions hub (genuine partial grants)',
       (tester) async {
     await standardPhone(tester);
-    await enrollPinToBiometric(tester, AppContainer.inMemory());
-    await tapText(tester, OnboardingScreen.continueLabel);
+    // Deterministic partial fixture through the step's existing probe seam:
+    // Usage access granted, Accessibility confirmed disabled, Overlay
+    // explicitly probed and confirmed missing — never left unknown.
+    // Notifications have no Android read under a probe override and remain
+    // a genuine unknown, so unknown-state coverage stays here.
+    await frame(
+      tester,
+      MaterialApp(
+        theme: onboardingTheme,
+        home: Scaffold(
+          body: OnboardingPermissionsStep(
+            onContinue: _noop,
+            probes: <String, OnboardingPermissionProbe>{
+              'accessibility': () async => Result.success(false),
+              'overlay': () async => Result.success(false),
+              'usage': () async => Result.success(true),
+            },
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('onboarding_permissions')),
         findsOneWidget);
+    // Scoped state assertions before capture.
+    expect(
+        find.byKey(const Key('onboarding_perm_usage_status')), findsOneWidget);
+    expect(find.byKey(const Key('onboarding_perm_accessibility_status')),
+        findsOneWidget);
+    expect(find.byKey(const Key('onboarding_perm_overlay_status')),
+        findsOneWidget);
+    expect(find.byKey(const Key('onboarding_perm_accessibility_state')),
+        findsOneWidget);
+    expect(
+        find.byKey(const Key('onboarding_perm_overlay_state')), findsOneWidget);
+    expect(find.text(OnboardingPermissionsStep.enabledLabel), findsOneWidget);
+    expect(find.text(OnboardingPermissionsStep.unknownLabel), findsOneWidget);
     await capture(tester, '11_permissions_hub');
   });
 
@@ -336,8 +377,7 @@ void main() {
     await capture(tester, '12_permissions_all_granted');
   });
 
-  testWidgets('capture: accessibility detail with disclosure',
-      (tester) async {
+  testWidgets('capture: accessibility detail with disclosure', (tester) async {
     await standardPhone(tester);
     await frame(
       tester,
@@ -351,7 +391,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('not_enabled')), findsOneWidget);
-    expect(find.text(AccessibilitySetupScreen.disclosureTitle), findsOneWidget);
+    // Onboarding style uses the prominent disclosure headings; the classic
+    // DsCard title is not rendered in this style.
+    expect(find.text('Why we use it'), findsOneWidget);
+    // The disclosure is long and lazily built: scroll until the decline
+    // control is on screen so the full content is verified and captured.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('accessibility_decline')),
+      320,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Your privacy'), findsOneWidget);
+    expect(find.text(AccessibilitySetupScreen.disclosureBody), findsOneWidget);
+    expect(find.byKey(const Key('accessibility_consent_question')),
+        findsOneWidget);
+    expect(
+        find.byKey(const Key('accessibility_open_settings')), findsOneWidget);
+    expect(find.byKey(const Key('accessibility_decline')), findsOneWidget);
     await capture(tester, '13_accessibility_disclosure');
   });
 
@@ -427,8 +484,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey<String>('onboarding_apps')),
-        findsOneWidget);
+    expect(
+        find.byKey(const ValueKey<String>('onboarding_apps')), findsOneWidget);
     expect(find.text('WhatsApp'), findsOneWidget);
     await capture(tester, '17_choose_apps');
   });
@@ -481,10 +538,12 @@ void main() {
   testWidgets('capture: protection verified', (tester) async {
     await standardPhone(tester);
     final AppContainer c = AppContainer.inMemory();
-    await pumpHealth(tester, c, monitor: _CannedHealthMonitor(c, buildHealthReport()));
+    await pumpHealth(tester, c,
+        monitor: _CannedHealthMonitor(c, buildHealthReport()));
     await tester.pumpAndSettle();
     expect(
-        find.byKey(const ValueKey<String>('onboarding_health_protectionActive')),
+        find.byKey(
+            const ValueKey<String>('onboarding_health_protectionActive')),
         findsOneWidget);
     await capture(tester, '19_protection_verified');
   });
@@ -493,11 +552,11 @@ void main() {
     await standardPhone(tester);
     final AppContainer c = AppContainer.inMemory();
     await pumpHealth(tester, c,
-        monitor: _CannedHealthMonitor(c, buildHealthReport(accessibility: false)));
+        monitor:
+            _CannedHealthMonitor(c, buildHealthReport(accessibility: false)));
     await tester.pumpAndSettle();
     expect(
-        find.byKey(
-            const ValueKey<String>('onboarding_health_setupIncomplete')),
+        find.byKey(const ValueKey<String>('onboarding_health_setupIncomplete')),
         findsOneWidget);
     await capture(tester, '20_protection_incomplete');
   });
@@ -507,8 +566,7 @@ void main() {
     await pumpHealth(tester, null); // no monitor available → genuine unknown
     await tester.pumpAndSettle();
     expect(
-        find.byKey(
-            const ValueKey<String>('onboarding_health_unableToVerify')),
+        find.byKey(const ValueKey<String>('onboarding_health_unableToVerify')),
         findsOneWidget);
     await capture(tester, '21_unable_to_verify');
   });

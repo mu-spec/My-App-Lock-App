@@ -15,22 +15,25 @@ import 'premium_setup.dart';
 /// through the scoped palette override and color scheme.
 final TextTheme _baseText = DsTypography.buildTextTheme(PremiumSetup.palette);
 final TextTheme _setupText = _baseText.copyWith(
+  // Phase 2.3A typography roles: display/headings at 700, titles at 600 —
+  // avoids the previous excess of 800/900 weights while every pinned
+  // fontSize (28/15/14/13) stays exactly as reviewed.
   headlineMedium: _baseText.headlineMedium?.copyWith(
       fontSize: 31,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.5,
       height: 1.16),
   headlineSmall: _baseText.headlineSmall?.copyWith(
       fontSize: 28,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w700,
       letterSpacing: -.4,
       height: 1.18),
   titleLarge: _baseText.titleLarge?.copyWith(
-      fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -.25),
+      fontSize: 21, fontWeight: FontWeight.w600, letterSpacing: -.25),
   titleMedium: _baseText.titleMedium?.copyWith(
-      fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -.15),
+      fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -.15),
   titleSmall:
-      _baseText.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+      _baseText.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
   bodyMedium: _baseText.bodyMedium?.copyWith(fontSize: 15, height: 1.42),
   bodySmall: _baseText.bodySmall?.copyWith(fontSize: 14, height: 1.38),
   labelMedium: _baseText.labelMedium?.copyWith(fontSize: 13, height: 1.3),
@@ -44,8 +47,7 @@ final ThemeData onboardingTheme = DsThemes.build(Brightness.light).copyWith(
     backgroundColor: PremiumSetup.palette.background,
     foregroundColor: PremiumSetup.palette.textPrimary,
     elevation: 0,
-    iconTheme:
-        IconThemeData(color: PremiumSetup.palette.textPrimary),
+    iconTheme: IconThemeData(color: PremiumSetup.palette.textPrimary),
     // Pushed setup routes (PIN/pattern) are midnight too: keep the light
     // status-icon treatment there as well.
     systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -58,8 +60,7 @@ final ThemeData onboardingTheme = DsThemes.build(Brightness.light).copyWith(
       side: BorderSide(color: PremiumSetup.palette.border),
     ),
   ),
-  dividerTheme:
-      DividerThemeData(color: PremiumSetup.palette.border),
+  dividerTheme: DividerThemeData(color: PremiumSetup.palette.border),
   snackBarTheme: SnackBarThemeData(
     backgroundColor: PremiumSetup.deepPrimary,
     contentTextStyle: _setupText.bodyMedium?.copyWith(
@@ -68,6 +69,6 @@ final ThemeData onboardingTheme = DsThemes.build(Brightness.light).copyWith(
     ),
   ),
   extensions: <ThemeExtension<dynamic>>[
-    DsPaletteOverride(PremiumSetup.palette)
+    DsPaletteOverride(PremiumSetup.palette, onboardingPresentation: true)
   ],
 );

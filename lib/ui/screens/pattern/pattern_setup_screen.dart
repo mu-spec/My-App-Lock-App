@@ -6,6 +6,8 @@ import '../onboarding/group_two_artwork.dart';
 import '../onboarding/group_two_background.dart';
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
+import '../onboarding/onboarding_components.dart';
+import '../onboarding/onboarding_typography.dart';
 import '../../../security/credentials/credential_manager.dart';
 import '../../../security/credentials/pattern_codec.dart';
 import '../../../security/credentials/pattern_policy.dart';
@@ -210,10 +212,12 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+            style: widget.onboardingStyle
+                ? OnboardingType.navTitle(context)
+                : Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
         backgroundColor: Theme.of(context).brightness == Brightness.dark
             ? const Color(0xFF071222)
             : null,
@@ -486,13 +490,12 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
   // Presentation only: gestures, visibility, validation and persistence use
   // the same state and callbacks as the original setup screen.
   Widget _buildOnboardingEntry({required bool confirming}) {
-    final text = Theme.of(context).textTheme;
     final palette = context.dsColors;
     final double scaled = MediaQuery.textScalerOf(context).scale(14) / 14;
     final double errorHeight = 56 + (scaled - 1).clamp(0, 2) * 112;
     return ListView(
       key: ValueKey<String>(confirming ? 'confirm' : 'enter'),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+      padding: OnboardingSpace.page(context).copyWith(top: 12, bottom: 28),
       children: <Widget>[
         Center(
             child: ConstrainedBox(
@@ -501,7 +504,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _PatternStage(confirming: confirming),
-                const SizedBox(height: 14),
+                const SizedBox(height: 10),
                 const Center(
                     child: GroupTwoAmbientGlow(child: PatternSetupArtwork())),
                 const SizedBox(height: 10),
@@ -510,20 +513,15 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                         ? PatternSetupScreen.confirmTitle
                         : PatternSetupScreen.enterTitle,
                     textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.4)),
-                const SizedBox(height: 8),
+                    style: OnboardingType.mainHeading(context)),
+                const SizedBox(height: 6),
                 Text(
                     confirming
                         ? 'Draw the same pattern again'
                         : 'Connect at least 4 dots without lifting your finger',
                     textAlign: TextAlign.center,
-                    style: text.bodyMedium?.copyWith(
-                        color: palette.textSecondary,
-                        fontSize: 16,
-                        height: 1.4)),
+                    style: OnboardingType.body(context)
+                        .copyWith(color: palette.textSecondary)),
                 // Fixed within a text scale: the grid never shifts during a stroke.
                 SizedBox(
                     height: errorHeight,
@@ -549,8 +547,8 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                   const SizedBox(height: 8),
                   Text('Pattern trail hidden for privacy',
                       textAlign: TextAlign.center,
-                      style: text.bodySmall
-                          ?.copyWith(color: palette.textSecondary)),
+                      style: OnboardingType.bodySecondary(context)
+                          .copyWith(color: palette.textSecondary)),
                 ],
                 const SizedBox(height: 12),
                 Center(
@@ -575,11 +573,10 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
   }
 
   Widget _buildOnboardingResult({required bool success}) {
-    final text = Theme.of(context).textTheme;
     final palette = context.dsColors;
     return ListView(
       key: ValueKey<String>(success ? 'success' : 'mismatch'),
-      padding: const EdgeInsets.fromLTRB(24, 30, 24, 32),
+      padding: OnboardingSpace.page(context).copyWith(top: 18, bottom: 24),
       children: <Widget>[
         Center(
             child: ConstrainedBox(
@@ -590,28 +587,23 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                 Center(
                     child: GroupTwoAmbientGlow(
                         child: PinResultArtwork(success: success))),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 Text(
                     success
                         ? PatternSetupScreen.successTitle
                         : PatternSetupScreen.mismatchTitle,
                     textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.4)),
-                const SizedBox(height: 12),
+                    style: OnboardingType.mainHeading(context)),
+                const SizedBox(height: 8),
                 Text(
                     success
                         ? 'Next, finish setting up protection.'
                         : PatternSetupScreen.mismatchMessage,
                     textAlign: TextAlign.center,
-                    style: text.bodyMedium?.copyWith(
-                        color: palette.textSecondary,
-                        fontSize: 16,
-                        height: 1.4)),
+                    style: OnboardingType.body(context)
+                        .copyWith(color: palette.textSecondary)),
                 if (!success) ...<Widget>[
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 16),
                   Center(
                       child: SizedBox(
                           width: 112,
@@ -623,7 +615,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                               nodeRadius: 9,
                               premiumStyle: true))),
                 ],
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
                 if (success)
                   DsButton(
                       label: 'Done',
@@ -668,25 +660,25 @@ class _PatternStage extends StatelessWidget {
                 key: const Key('pattern_stage_create_label'),
                 style: text?.copyWith(
                     color: confirming ? muted : palette.primary,
-                    fontWeight: FontWeight.w800))),
+                    fontWeight: FontWeight.w600))),
         Text('2  CONFIRM',
             key: const Key('pattern_stage_confirm_label'),
             style: text?.copyWith(
                 color: confirming ? palette.primary : muted,
-                fontWeight: FontWeight.w800)),
+                fontWeight: FontWeight.w600)),
       ]),
       const SizedBox(height: 8),
       Row(children: <Widget>[
         Expanded(
             child: Container(
-                height: 5,
+                height: 4,
                 decoration: BoxDecoration(
                     color: confirming ? inactiveBar : palette.primary,
                     borderRadius: BorderRadius.circular(4)))),
         const SizedBox(width: 6),
         Expanded(
             child: Container(
-                height: 5,
+                height: 4,
                 decoration: BoxDecoration(
                     color: confirming ? palette.primary : inactiveBar,
                     borderRadius: BorderRadius.circular(4)))),
@@ -703,7 +695,6 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -719,7 +710,8 @@ class _ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodySmall?.copyWith(color: palette.danger),
+              style: OnboardingType.validation(context)
+                  .copyWith(color: palette.danger),
             ),
           ),
         ],

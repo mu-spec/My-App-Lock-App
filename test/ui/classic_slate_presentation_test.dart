@@ -31,13 +31,31 @@ void main() {
           ),
         );
     final ButtonStyle normal = button('outside').style!;
-    final ButtonStyle setup = button('setup').style!;
     expect(normal.minimumSize!.resolve(<WidgetState>{})!.height, 44);
-    expect(setup.minimumSize!.resolve(<WidgetState>{})!.height, 52);
     expect(normal.textStyle!.resolve(<WidgetState>{})!.fontWeight,
         FontWeight.w600);
+    // Scoped setup primary is the gradient CTA (Phase 2.3A): same 52dp
+    // height, semibold label, rounded gradient container — never the
+    // plain FilledButton used outside onboarding.
     expect(
-        setup.textStyle!.resolve(<WidgetState>{})!.fontWeight, FontWeight.w800);
+        find.descendant(
+            of: find.byKey(const Key('setup')),
+            matching: find.byType(FilledButton)),
+        findsNothing);
+    expect(tester.getSize(find.byKey(const Key('setup'))).height, 52);
+    final Ink setupInk = tester.widget<Ink>(
+      find.descendant(
+          of: find.byKey(const Key('setup')), matching: find.byType(Ink)),
+    );
+    expect(setupInk.decoration, isA<BoxDecoration>());
+    expect((setupInk.decoration! as BoxDecoration).gradient, isNotNull);
+    final DefaultTextStyle setupLabel = tester.widget<DefaultTextStyle>(
+      find.descendant(
+          of: find.byKey(const Key('setup')),
+          matching: find.byType(DefaultTextStyle)),
+    );
+    expect(setupLabel.style.fontWeight, FontWeight.w600);
+    expect(setupLabel.style.fontSize, 15);
     expect(onboardingTheme.textTheme.headlineSmall!.fontSize, 28);
     expect(onboardingTheme.textTheme.bodyMedium!.fontSize, 15);
     expect(onboardingTheme.textTheme.bodySmall!.fontSize, 14);

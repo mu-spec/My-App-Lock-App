@@ -40,6 +40,7 @@ class BiometricSetupArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final DsPalette palette = context.dsColors;
     return ExcludeSemantics(
       child: SizedBox(
         width: 184,
@@ -59,9 +60,31 @@ class BiometricSetupArtwork extends StatelessWidget {
                 child: _BiometricScanSweep(),
               ),
             ),
+          // Refined, unmistakable unavailable marker: a small tinted
+          // error medallion in the corner — no heavy slash across the
+          // artwork. The caller's real state copy remains authoritative.
           if (unavailable)
-            const Positioned.fill(
-                child: CustomPaint(painter: _UnavailableSlashPainter())),
+            Positioned(
+              right: 14,
+              bottom: 18,
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: palette.background.withValues(alpha: 0.92),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: palette.danger.withValues(alpha: 0.55),
+                    width: 1.4,
+                  ),
+                ),
+                child: Icon(
+                  Icons.error_outline_rounded,
+                  size: 21,
+                  color: palette.danger,
+                ),
+              ),
+            ),
         ]),
       ),
     );
@@ -115,8 +138,8 @@ class _ScanSweepPainter extends CustomPainter {
       return;
     }
     final double y = size.height * (0.14 + progress * 0.72);
-    final Rect band = Rect.fromLTWH(
-        size.width * .16, y - 1.6, size.width * .68, 3.2);
+    final Rect band =
+        Rect.fromLTWH(size.width * .16, y - 1.6, size.width * .68, 3.2);
     final double fade = progress < .15
         ? progress / .15
         : progress > .85

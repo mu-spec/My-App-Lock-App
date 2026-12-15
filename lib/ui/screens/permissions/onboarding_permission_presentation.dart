@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../widgets/premium_icon_tile.dart';
+import '../onboarding/onboarding_typography.dart';
 import '../onboarding/onboarding_visuals.dart';
 import '../onboarding/premium_setup.dart';
 
@@ -27,11 +28,8 @@ class OnboardingPermissionFrame extends StatelessWidget {
                     child: ExcludeSemantics(
                       child: Text(
                         'SETUP  3 OF 5  ·  PERMISSIONS',
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: PremiumSetup.palette.textSecondary,
-                              letterSpacing: 1.1,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style: OnboardingType.progressLabel(context).copyWith(
+                            color: PremiumSetup.palette.textSecondary),
                       ),
                     ),
                   ),
@@ -52,8 +50,9 @@ class OnboardingPermissionFrame extends StatelessWidget {
                                           ],
                                         )
                                       : null,
-                                  color:
-                                      i == 2 ? null : PremiumSetup.palette.border,
+                                  color: i == 2
+                                      ? null
+                                      : PremiumSetup.palette.border,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -100,7 +99,7 @@ class OnboardingPermissionArtwork extends StatelessWidget {
       return Center(
         child: ExcludeSemantics(
           child: SizedBox(
-            height: 148,
+            height: 124,
             child: Image.asset(asset, fit: BoxFit.contain),
           ),
         ),
@@ -131,11 +130,7 @@ class OnboardingDisclosureHeading extends StatelessWidget {
           PremiumIconTile(icon: icon, size: 40),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(title,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            child: Text(title, style: OnboardingType.sectionHeading(context)),
           ),
         ],
       );
@@ -172,10 +167,8 @@ class OnboardingPermissionStatusHeader extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Text(title,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      height: 1.2,
-                    )),
+                style: OnboardingType.sectionHeading(context)
+                    .copyWith(height: 1.2)),
           ),
         ],
       );

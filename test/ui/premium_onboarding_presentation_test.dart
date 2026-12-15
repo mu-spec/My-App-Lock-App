@@ -35,8 +35,7 @@ void main() {
     expect(scoped.brightness, Brightness.light);
     expect(scoped.colorScheme.primary, PremiumSetup.palette.primary);
     expect(scoped.scaffoldBackgroundColor, PremiumSetup.palette.background);
-    final DsPaletteOverride? override =
-        scoped.extension<DsPaletteOverride>();
+    final DsPaletteOverride? override = scoped.extension<DsPaletteOverride>();
     expect(override, isNotNull);
     expect(override!.palette.background, PremiumTokens.background);
     expect(override.palette.textPrimary, PremiumTokens.textPrimary);
@@ -51,8 +50,8 @@ void main() {
   testWidgets('setup steps keep light status icons over midnight',
       (WidgetTester tester) async {
     await pumpOnboarding(tester);
-    AnnotatedRegion<SystemUiOverlayStyle> region() => tester
-        .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+    AnnotatedRegion<SystemUiOverlayStyle> region() =>
+        tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
             find.byKey(const ValueKey<String>('onboarding_status_bar')));
     expect(region().value, SystemUiOverlayStyle.light);
     await tester.tap(find.text(OnboardingScreen.getStartedLabel));
@@ -87,6 +86,7 @@ void main() {
       'assets/illustrations/onboarding/permission_overlay.png',
       'assets/illustrations/onboarding/permission_usage.png',
       'assets/illustrations/onboarding/app_selection.png',
+      'assets/illustrations/onboarding/enrollment_success.png',
       'assets/illustrations/onboarding/protection_success.png',
       'assets/illustrations/onboarding/protection_incomplete.png',
       'assets/illustrations/onboarding/protection_unknown.png',

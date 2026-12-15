@@ -5,6 +5,7 @@ import '../../../app/router.dart';
 import '../../../design_system/design_system.dart';
 import '../../../services/watcher_service.dart';
 import '../../../utilities/result.dart';
+import 'onboarding_typography.dart';
 import 'onboarding_visuals.dart';
 
 /// What Android reported for one capability.
@@ -549,24 +550,24 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
       children: <Widget>[
         Text(OnboardingPermissionsStep.title,
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineMedium
-                ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+            style: OnboardingType.mainHeading(context)),
         const SizedBox(height: DsSpacing.sm),
         Text(
           OnboardingPermissionsStep.subtitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
-          ),
+          style: OnboardingType.body(context)
+              .copyWith(color: palette.textSecondary),
         ),
+        const SizedBox(height: DsSpacing.sm),
+        // Permission progress sits with the heading — the state of the
+        // setup is more important than the decoration below it.
+        _buildProgress(theme, palette),
         const SizedBox(height: DsSpacing.md),
         const SetupIllustration(
           asset: 'assets/illustrations/onboarding/permission_layers.png',
-          height: 148,
+          height: 116,
         ),
         const SizedBox(height: DsSpacing.md),
-        _buildProgress(theme, palette),
-        const SizedBox(height: DsSpacing.lg),
         if (!_checking && _current == null) ...<Widget>[
           _buildCurrent(theme, palette),
           const SizedBox(height: DsSpacing.lg),
@@ -586,7 +587,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             DsCard(
               key: Key('onboarding_perm_${p.id}'),
               color: palette.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               onTap: _checking || _opening ? null : () => _open(p),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,12 +596,11 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         OnboardingIcon(
-                            icon: p.icon, color: palette.primary, size: 42),
+                            icon: p.icon, color: palette.primary, size: 40),
                         const SizedBox(width: DsSpacing.md),
                         Expanded(
                           child: Text(p.title,
-                              style: theme.textTheme.titleSmall
-                                  ?.copyWith(fontWeight: FontWeight.w800)),
+                              style: OnboardingType.cardTitle(context)),
                         ),
                         if (!largeText) ...<Widget>[
                           const SizedBox(width: DsSpacing.sm),
@@ -612,8 +612,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                       ]),
                   const SizedBox(height: DsSpacing.xs),
                   Text(p.why,
-                      style: theme.textTheme.bodySmall
-                          ?.copyWith(color: palette.textSecondary)),
+                      style: OnboardingType.bodySecondary(context)
+                          .copyWith(color: palette.textSecondary)),
                   if (largeText) ...<Widget>[
                     const SizedBox(height: DsSpacing.sm),
                     _buildPermissionStatus(p, palette),
@@ -624,9 +624,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                     const SizedBox(height: DsSpacing.xs),
                     Text('Not enabled',
                         key: Key('onboarding_perm_${p.id}_state'),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                            fontWeight: FontWeight.w700)),
+                        style: OnboardingType.badge(context)
+                            .copyWith(color: palette.textSecondary)),
                   ],
                   if (!_checking &&
                       _of(p.id) !=
@@ -636,9 +635,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                         p.required
                             ? 'Required'
                             : OnboardingPermissionsStep.recommendedTag,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                            fontWeight: FontWeight.w700)),
+                        style: OnboardingType.badge(context)
+                            .copyWith(color: palette.textSecondary)),
                   ],
                 ],
               ),
@@ -652,7 +650,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
         if (!_checking && !_coreReady) ...<Widget>[
           Text(
             OnboardingPermissionsStep.incompleteNote,
-            style: theme.textTheme.bodySmall?.copyWith(color: palette.warning),
+            style: OnboardingType.bodySecondary(context)
+                .copyWith(color: palette.warning),
           ),
           const SizedBox(height: DsSpacing.md),
         ],
@@ -673,9 +672,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           const SizedBox(height: DsSpacing.sm),
           Text(
             OnboardingPermissionsStep.optionalHeading,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: palette.textSecondary,
-            ),
+            style: OnboardingType.badge(context)
+                .copyWith(color: palette.textSecondary),
           ),
           const SizedBox(height: DsSpacing.sm),
           DsCard(
@@ -690,8 +688,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                   const SizedBox(width: DsSpacing.md),
                   Expanded(
                       child: Text(OnboardingPermissionsStep.notificationsTitle,
-                          style: theme.textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800))),
+                          style: OnboardingType.cardTitle(context))),
                   if (!largeText) ...<Widget>[
                     const SizedBox(width: DsSpacing.sm),
                     if (_checking)
@@ -722,8 +719,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 ]),
                 const SizedBox(height: DsSpacing.sm),
                 Text(OnboardingPermissionsStep.notificationsWhy,
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: palette.textSecondary)),
+                    style: OnboardingType.bodySecondary(context)
+                        .copyWith(color: palette.textSecondary)),
                 if (largeText) ...<Widget>[
                   const SizedBox(height: DsSpacing.sm),
                   if (_checking)
@@ -743,9 +740,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                             OnboardingPermissionsStep.unknownLabel,
                         },
                         key: const Key('onboarding_perm_notifications_status'),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                            color: palette.textSecondary,
-                            fontWeight: FontWeight.w700)),
+                        style: OnboardingType.badge(context)
+                            .copyWith(color: palette.textSecondary)),
                 ],
               ],
             ),
@@ -796,7 +792,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           _checking
               ? 'Checking…'
               : OnboardingPermissionsStep.progressLabel(done, total),
-          style: theme.textTheme.bodySmall?.copyWith(
+          style: OnboardingType.bodySecondary(context)?.copyWith(
             color: palette.textSecondary,
           ),
         ),
@@ -821,12 +817,12 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 children: <Widget>[
                   Text(
                     OnboardingPermissionsStep.allSetTitle,
-                    style: theme.textTheme.titleMedium,
+                    style: OnboardingType.sectionHeading(context),
                   ),
                   const SizedBox(height: DsSpacing.xs),
                   Text(
                     OnboardingPermissionsStep.allSetMessage,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: OnboardingType.bodySecondary(context)?.copyWith(
                       color: palette.textSecondary,
                     ),
                   ),
@@ -856,7 +852,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                     required.indexOf(p) + 1, required.length)
                 : OnboardingPermissionsStep.extraStepLabel,
             key: const Key('onboarding_current_step_label'),
-            style: theme.textTheme.labelLarge?.copyWith(
+            style: OnboardingType.progressLabel(context)?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -869,8 +865,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 child: Text(
                   p.title,
                   key: const Key('onboarding_current_step_title'),
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  style: OnboardingType.sectionHeading(context)?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
@@ -892,7 +888,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             const SizedBox(height: DsSpacing.sm),
             Text(_label(p),
                 key: Key('onboarding_perm_${p.id}_status'),
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: OnboardingType.bodySecondary(context)?.copyWith(
                   color: status == OnboardingPermissionStatus.unknown
                       ? palette.warning
                       : p.required
@@ -907,27 +903,27 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 p.required
                     ? 'Required'
                     : OnboardingPermissionsStep.recommendedTag,
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: OnboardingType.bodySecondary(context)?.copyWith(
                     color: palette.textSecondary, fontWeight: FontWeight.w700)),
           ],
           if (status == OnboardingPermissionStatus.notEnabled) ...<Widget>[
             const SizedBox(height: DsSpacing.xs),
             Text('Not enabled',
                 key: Key('onboarding_perm_${p.id}_state'),
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: OnboardingType.bodySecondary(context)?.copyWith(
                     color: palette.textSecondary, fontWeight: FontWeight.w700)),
           ],
           const SizedBox(height: DsSpacing.sm),
           Text(p.why,
-              style: theme.textTheme.bodyMedium
+              style: OnboardingType.body(context)
                   ?.copyWith(color: palette.textSecondary)),
           if (status == OnboardingPermissionStatus.unknown) ...<Widget>[
             const SizedBox(height: DsSpacing.md),
             Text(
               OnboardingPermissionsStep.unknownNote,
               key: const Key('onboarding_current_unknown'),
-              style:
-                  theme.textTheme.bodySmall?.copyWith(color: palette.warning),
+              style: OnboardingType.bodySecondary(context)
+                  ?.copyWith(color: palette.warning),
             ),
           ],
           if (trouble) ...<Widget>[
@@ -945,12 +941,12 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 children: <Widget>[
                   Text(
                     OnboardingPermissionsStep.notEnabledTitle,
-                    style: theme.textTheme.titleSmall,
+                    style: OnboardingType.cardTitle(context),
                   ),
                   const SizedBox(height: DsSpacing.xs),
                   Text(
                     OnboardingPermissionsStep.notEnabledMessage,
-                    style: theme.textTheme.bodySmall,
+                    style: OnboardingType.bodySecondary(context),
                   ),
                 ],
               ),
@@ -1005,7 +1001,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
     OnboardingPermission p,
     String? helpMessage,
   ) {
-    final TextStyle? body = theme.textTheme.bodySmall;
+    final TextStyle? body = OnboardingType.bodySecondary(context);
     final TextStyle? muted = body?.copyWith(color: palette.textSecondary);
     return Padding(
       key: const Key('onboarding_setup_help'),
@@ -1019,7 +1015,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             Text(
               OnboardingPermissionsStep.restrictedHeading,
               key: const Key('onboarding_restricted_help'),
-              style: theme.textTheme.titleSmall,
+              style: OnboardingType.cardTitle(context),
             ),
             const SizedBox(height: DsSpacing.xs),
             Text(OnboardingPermissionsStep.restrictedSteps, style: body),

@@ -67,6 +67,7 @@ flutter:
     - assets/illustrations/onboarding/permission_overlay.png
     - assets/illustrations/onboarding/permission_usage.png
     - assets/illustrations/onboarding/app_selection.png
+    - assets/illustrations/onboarding/enrollment_success.png
     - assets/illustrations/onboarding/protection_success.png
     - assets/illustrations/onboarding/protection_incomplete.png
     - assets/illustrations/onboarding/protection_unknown.png

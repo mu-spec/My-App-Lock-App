@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../ds_context.dart';
 import '../ds_palette.dart';
+import '../ds_palette_override.dart';
 
 /// Numeric keypad used by every PIN flow (setup, change, unlock).
 ///
@@ -168,6 +169,10 @@ class _PinKey extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final bool inert = onTap == null && onLongPress == null;
+    final bool scoped = Theme.of(context)
+            .extension<DsPaletteOverride>()
+            ?.onboardingPresentation ??
+        false;
 
     final Widget content = icon != null
         ? Icon(
@@ -185,8 +190,13 @@ class _PinKey extends StatelessWidget {
             : Text(
                 label,
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  fontWeight:
-                      showBackground ? FontWeight.w700 : FontWeight.w600,
+                  // Onboarding keypad: 28–30sp / w500 (Phase 2.3A target).
+                  fontSize: scoped ? 29 : null,
+                  fontWeight: scoped
+                      ? FontWeight.w500
+                      : showBackground
+                          ? FontWeight.w700
+                          : FontWeight.w600,
                   color: inert
                       ? palette.textSecondary.withValues(alpha: 0.4)
                       : palette.textPrimary,
@@ -213,13 +223,14 @@ class _PinKey extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: <Color>[
-                          palette.surface,
-                          palette.surfaceElevated
-                        ],
+                        // Scoped keys are top-lit for subtle dimension.
+                        colors: scoped
+                            ? <Color>[palette.surfaceElevated, palette.surface]
+                            : <Color>[palette.surface, palette.surfaceElevated],
                       ),
                       border: Border.all(
-                          color: palette.border.withValues(alpha: .3)),
+                          color: palette.border
+                              .withValues(alpha: scoped ? .45 : .3)),
                       boxShadow: <BoxShadow>[
                         BoxShadow(
                             color: palette.textPrimary.withValues(alpha: .06),

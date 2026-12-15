@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../ds_context.dart';
 import '../ds_palette.dart';
+import '../ds_palette_override.dart';
 
 /// Animated PIN-entry dots: one circle per target digit, filled as the user
 /// types. Used by both the setup flow and (later) the unlock screen.
@@ -30,10 +31,18 @@ class DsPinDots extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
+    final bool scoped = Theme.of(context)
+            .extension<DsPaletteOverride>()
+            ?.onboardingPresentation ??
+        false;
     final Color fillColor = error ? palette.danger : palette.primary;
     final Color emptyColor = error
         ? palette.danger.withValues(alpha: 0.5)
-        : palette.border;
+        : scoped
+            // Onboarding: stronger empty-state ring for clear contrast.
+            ? Color.lerp(palette.border, palette.textSecondary, 0.55) ??
+                palette.border
+            : palette.border;
 
     return Row(
       mainAxisSize: MainAxisSize.min,

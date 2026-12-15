@@ -5,6 +5,8 @@ import '../onboarding/premium_setup.dart';
 import '../onboarding/group_one_artwork.dart';
 import '../../../app/app_scope.dart';
 import '../../../design_system/design_system.dart';
+import '../onboarding/onboarding_components.dart';
+import '../onboarding/onboarding_typography.dart';
 import '../../../security/credentials/credential_manager.dart';
 import '../../widgets/entry_shake.dart';
 import '../../widgets/premium_icon_tile.dart';
@@ -250,10 +252,12 @@ class _PinSetupScreenState extends State<PinSetupScreen>
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title,
-            style: Theme.of(context)
-                .textTheme
-                .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+            style: widget.onboardingStyle
+                ? OnboardingType.navTitle(context)
+                : Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
         backgroundColor: widget.onboardingStyle
             ? PremiumTokens.background
             : Theme.of(context).brightness == Brightness.dark
@@ -537,11 +541,10 @@ class _PinSetupScreenState extends State<PinSetupScreen>
 
   // These first-run layouts reuse the same state, callbacks and enrollment path.
   Widget _buildOnboardingLength() {
-    final text = Theme.of(context).textTheme;
     final palette = context.dsColors;
     return ListView(
       key: const ValueKey<String>('choose_length'),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: OnboardingSpace.page(context).copyWith(top: 16),
       children: <Widget>[
         Center(
             child: ConstrainedBox(
@@ -549,53 +552,21 @@ class _PinSetupScreenState extends State<PinSetupScreen>
           child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
                 const SetupIllustration(
                   asset: 'assets/illustrations/onboarding/pin_length.png',
-                  height: 150,
+                  height: 120,
                 ),
-                const SizedBox(height: 14),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    Container(
-                      width: 58,
-                      height: 58,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: <Color>[
-                            PremiumSetup.accent,
-                            PremiumSetup.deepPrimary,
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: GroupOneIcon(
-                        glyph: GroupOneGlyph.pin,
-                        color: Colors.white,
-                        size: 36,
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Text(PinSetupScreen.chooseLengthTitle,
-                          style: text.headlineSmall?.copyWith(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -.4,
-                          )),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
+                Text(PinSetupScreen.chooseLengthTitle,
+                    textAlign: TextAlign.center,
+                    style: OnboardingType.mainHeading(context)),
+                const SizedBox(height: 6),
                 Text('Pick a PIN length for your protected apps.',
-                    style: text.bodyMedium?.copyWith(
-                        color: palette.textSecondary,
-                        fontSize: 16,
-                        height: 1.4)),
-                const SizedBox(height: 32),
+                    textAlign: TextAlign.center,
+                    style: OnboardingType.body(context)
+                        .copyWith(color: palette.textSecondary)),
+                const SizedBox(height: 20),
                 _OnboardingLengthOption(
                     length: 4,
                     subtitle: 'Quick to enter',
@@ -612,7 +583,6 @@ class _PinSetupScreenState extends State<PinSetupScreen>
   }
 
   Widget _buildOnboardingEntry({required bool confirming}) {
-    final text = Theme.of(context).textTheme;
     final palette = context.dsColors;
     final int length = _length!;
     // Tall phones get the security artwork; compact heights keep the
@@ -620,14 +590,14 @@ class _PinSetupScreenState extends State<PinSetupScreen>
     final bool tall = MediaQuery.sizeOf(context).height >= 700;
     return ListView(
       key: ValueKey<String>(confirming ? 'confirm' : 'enter'),
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+      padding: OnboardingSpace.page(context).copyWith(top: 12, bottom: 28),
       children: <Widget>[
         if (tall) ...<Widget>[
           const SetupIllustration(
             asset: 'assets/illustrations/onboarding/pin_security.png',
-            height: 88,
+            height: 76,
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
         ],
         Center(
             child: ConstrainedBox(
@@ -636,38 +606,33 @@ class _PinSetupScreenState extends State<PinSetupScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _PinStage(confirming: confirming),
-                const SizedBox(height: 26),
+                const SizedBox(height: 14),
                 Text(
                     confirming
                         ? PinSetupScreen.confirmPinTitle
                         : PinSetupScreen.enterPinTitle,
                     textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.4)),
-                const SizedBox(height: 8),
+                    style: OnboardingType.mainHeading(context)),
+                const SizedBox(height: 6),
                 Text(
                     confirming
                         ? 'Enter the same $length-digit PIN again'
                         : '$length-digit PIN',
                     textAlign: TextAlign.center,
-                    style: text.bodyMedium?.copyWith(
-                        color: palette.textSecondary,
-                        fontSize: 16,
-                        height: 1.4)),
+                    style: OnboardingType.body(context)
+                        .copyWith(color: palette.textSecondary)),
                 if (_error != null) ...<Widget>[
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   _ErrorBanner(message: _error!)
                 ],
-                const SizedBox(height: 28),
+                const SizedBox(height: 20),
                 Center(
                     child: shakeWrap(DsPinDots(
                         filled: _entered.length,
                         total: length,
                         dotSize: 20,
                         dotSpacing: 19))),
-                const SizedBox(height: 26),
+                const SizedBox(height: 16),
                 Center(
                     child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 310),
@@ -686,7 +651,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                           height: 24,
                           child: CircularProgressIndicator(strokeWidth: 2.5))),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 Center(
                     child: DsButton(
                         label: 'Change PIN length',
@@ -701,11 +666,10 @@ class _PinSetupScreenState extends State<PinSetupScreen>
   }
 
   Widget _buildOnboardingResult({required bool success}) {
-    final text = Theme.of(context).textTheme;
     final palette = context.dsColors;
     return ListView(
       key: ValueKey<String>(success ? 'success' : 'mismatch'),
-      padding: const EdgeInsets.fromLTRB(24, 30, 24, 32),
+      padding: OnboardingSpace.page(context).copyWith(top: 18, bottom: 24),
       children: <Widget>[
         Center(
             child: ConstrainedBox(
@@ -714,28 +678,23 @@ class _PinSetupScreenState extends State<PinSetupScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 Center(child: PinResultArtwork(success: success)),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
                 Text(
                     success
                         ? PinSetupScreen.successTitle
                         : PinSetupScreen.mismatchTitle,
                     textAlign: TextAlign.center,
-                    style: text.headlineSmall?.copyWith(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -.4)),
-                const SizedBox(height: 12),
+                    style: OnboardingType.mainHeading(context)),
+                const SizedBox(height: 8),
                 Text(
                     success
                         ? 'Next, finish setting up protection.'
                         : PinSetupScreen.mismatchMessage,
                     textAlign: TextAlign.center,
-                    style: text.bodyMedium?.copyWith(
-                        color: palette.textSecondary,
-                        fontSize: 16,
-                        height: 1.4)),
+                    style: OnboardingType.body(context)
+                        .copyWith(color: palette.textSecondary)),
                 if (!success) ...<Widget>[
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 16),
                   Center(
                       child: shakeWrap(DsPinDots(
                           filled: 0,
@@ -744,7 +703,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                           dotSize: 18,
                           dotSpacing: 16))),
                 ],
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
                 if (success)
                   DsButton(
                       label: 'Done',
@@ -783,58 +742,57 @@ class _OnboardingLengthOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.dsColors;
-    final text = Theme.of(context).textTheme;
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(16),
       child: Ink(
         decoration: BoxDecoration(
           color: palette.surface,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: palette.border.withValues(alpha: .42)),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.border.withValues(alpha: .55)),
           boxShadow: [
             BoxShadow(
-                color: palette.textPrimary.withValues(alpha: .045),
-                blurRadius: 14,
-                offset: const Offset(0, 5))
+                color: Colors.black.withValues(alpha: .12),
+                blurRadius: 10,
+                offset: const Offset(0, 3))
           ],
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(children: <Widget>[
               Container(
-                  width: 56,
-                  height: 56,
+                  width: 48,
+                  height: 48,
                   decoration: BoxDecoration(
                       color: palette.surfaceElevated,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                          color: palette.border.withValues(alpha: .25))),
+                          color: palette.border.withValues(alpha: .45))),
                   child: GroupOneIcon(
                       glyph: length == 4
                           ? GroupOneGlyph.pinFour
                           : GroupOneGlyph.pinSix,
-                      size: 36,
+                      size: 30,
                       color: palette.primary)),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                     Text('$length-digit PIN',
-                        style: text.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800)),
-                    const SizedBox(height: 4),
+                        style: OnboardingType.cardTitle(context)
+                            .copyWith(color: palette.textPrimary)),
+                    const SizedBox(height: 3),
                     Text(subtitle,
-                        style: text.bodyMedium
-                            ?.copyWith(color: palette.textSecondary)),
+                        style: OnboardingType.bodySecondary(context)
+                            .copyWith(color: palette.textSecondary)),
                   ])),
               const SizedBox(width: 8),
               Icon(Icons.arrow_forward_rounded,
-                  size: 22, color: palette.primary),
+                  size: 20, color: palette.primary),
             ]),
           ),
         ),
@@ -859,20 +817,20 @@ class _PinStage extends StatelessWidget {
                     color: !confirming
                         ? palette.primary
                         : palette.textSecondary.withValues(alpha: .7),
-                    fontWeight: FontWeight.w800))),
+                    fontWeight: FontWeight.w600))),
         Text('2  CONFIRM',
             key: const Key('pin_stage_confirm_label'),
             style: text?.copyWith(
                 color: confirming
                     ? palette.primary
                     : palette.textSecondary.withValues(alpha: .7),
-                fontWeight: FontWeight.w800)),
+                fontWeight: FontWeight.w600)),
       ]),
       const SizedBox(height: 8),
       Row(children: <Widget>[
         Expanded(
             child: Container(
-                height: 5,
+                height: 4,
                 decoration: BoxDecoration(
                     gradient: !confirming
                         ? const LinearGradient(
@@ -887,7 +845,7 @@ class _PinStage extends StatelessWidget {
         const SizedBox(width: 6),
         Expanded(
             child: Container(
-                height: 5,
+                height: 4,
                 decoration: BoxDecoration(
                     gradient: confirming
                         ? const LinearGradient(
@@ -972,7 +930,6 @@ class _ErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -988,7 +945,8 @@ class _ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: theme.textTheme.bodySmall?.copyWith(color: palette.danger),
+              style: OnboardingType.validation(context)
+                  .copyWith(color: palette.danger),
             ),
           ),
         ],

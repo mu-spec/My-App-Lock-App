@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../design_system/design_system.dart';
+import '../onboarding/onboarding_typography.dart';
 import 'onboarding_permission_presentation.dart';
 
 /// Presentation only: the status text is supplied by the caller's real state.
@@ -26,7 +27,6 @@ class OnboardingPermissionHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final palette = context.dsColors;
     return Column(children: <Widget>[
       OnboardingPermissionArtwork(
@@ -34,8 +34,7 @@ class OnboardingPermissionHero extends StatelessWidget {
       const SizedBox(height: DsSpacing.md),
       Text(title,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800)),
+          style: OnboardingType.mainHeading(context)),
       const SizedBox(height: DsSpacing.sm),
       Wrap(
           alignment: WrapAlignment.center,
@@ -51,8 +50,8 @@ class OnboardingPermissionHero extends StatelessWidget {
               ),
               child: Text(status,
                   textAlign: TextAlign.center,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                      color: statusColor, fontWeight: FontWeight.w800)),
+                  style: OnboardingType.badge(context)
+                      .copyWith(color: statusColor)),
             ),
             if (recommended)
               Container(
@@ -66,8 +65,8 @@ class OnboardingPermissionHero extends StatelessWidget {
                 ),
                 child: Text('Recommended',
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                        color: palette.primary, fontWeight: FontWeight.w800)),
+                    style: OnboardingType.badge(context)
+                        .copyWith(color: palette.primary)),
               ),
           ]),
     ]);

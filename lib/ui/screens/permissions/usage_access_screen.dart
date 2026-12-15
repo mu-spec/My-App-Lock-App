@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'onboarding_permission_presentation.dart';
+import '../onboarding/onboarding_typography.dart';
 import 'onboarding_permission_hero.dart';
 
 import '../../../app/app_scope.dart';
@@ -230,7 +231,9 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
         Center(
           child: Text(
             UsageAccessScreen.grantedTitle,
-            style: theme.textTheme.headlineSmall,
+            style: (widget.onboardingStyle
+                ? OnboardingType.mainHeading(context)
+                : theme.textTheme.headlineSmall),
           ),
         ),
         if (widget.onboardingStyle) ...<Widget>[
@@ -245,7 +248,10 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
           child: Text(
             UsageAccessScreen.grantedMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -287,8 +293,7 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
             status: UsageAccessScreen.notGrantedTitle,
             statusColor: palette.textSecondary,
             recommended: true,
-            image:
-                'assets/illustrations/onboarding/permission_usage.png',
+            image: 'assets/illustrations/onboarding/permission_usage.png',
           )
         else ...<Widget>[
           Center(
@@ -307,14 +312,19 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
           const SizedBox(height: DsSpacing.xl),
           Center(
               child: Text(UsageAccessScreen.notGrantedTitle,
-                  style: theme.textTheme.headlineSmall)),
+                  style: (widget.onboardingStyle
+                      ? OnboardingType.mainHeading(context)
+                      : theme.textTheme.headlineSmall))),
         ],
         const SizedBox(height: DsSpacing.sm),
         Center(
           child: Text(
             UsageAccessScreen.notGrantedMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -332,7 +342,10 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
           child: Text(
             UsageAccessScreen.settingsNote,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.bodySecondary(context)
+                    : theme.textTheme.bodySmall)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -373,7 +386,9 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
             _launchFailed
                 ? UsageAccessScreen.launchFailedTitle
                 : UsageAccessScreen.unavailableTitle,
-            style: theme.textTheme.headlineSmall,
+            style: (widget.onboardingStyle
+                ? OnboardingType.mainHeading(context)
+                : theme.textTheme.headlineSmall),
           ),
         ),
         const SizedBox(height: DsSpacing.sm),
@@ -383,7 +398,10 @@ class _UsageAccessScreenState extends State<UsageAccessScreen>
                 ? UsageAccessScreen.launchFailedMessage
                 : UsageAccessScreen.unavailableMessage,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: (widget.onboardingStyle
+                    ? OnboardingType.body(context)
+                    : theme.textTheme.bodyMedium)
+                ?.copyWith(
               color: palette.textSecondary,
             ),
           ),

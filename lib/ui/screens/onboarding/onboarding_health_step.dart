@@ -8,6 +8,7 @@ import '../../../services/watcher_service.dart';
 import '../health/health_presentation.dart';
 import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
+import 'onboarding_typography.dart';
 import 'onboarding_visuals.dart';
 import 'premium_setup.dart';
 
@@ -204,12 +205,11 @@ class _ProtectionStateArtwork extends StatelessWidget {
     return ExcludeSemantics(
       child: SizedBox(
         width: 184,
-        height: 184,
+        height: 152,
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
-          duration: reduceMotion
-              ? Duration.zero
-              : const Duration(milliseconds: 520),
+          duration:
+              reduceMotion ? Duration.zero : const Duration(milliseconds: 520),
           curve: Curves.easeOutCubic,
           builder: (context, t, child) => Opacity(
             opacity: t.clamp(0.0, 1.0),
@@ -244,8 +244,7 @@ class _ProtectionShieldPainter extends CustomPainter {
     ..quadraticBezierTo(b.right, b.top + 17, b.right, b.top + 36)
     ..lineTo(b.right, b.top + b.height * .52)
     ..quadraticBezierTo(b.right, b.bottom - 20, b.center.dx, b.bottom)
-    ..quadraticBezierTo(b.left, b.bottom - 20, b.left,
-        b.top + b.height * .52)
+    ..quadraticBezierTo(b.left, b.bottom - 20, b.left, b.top + b.height * .52)
     ..lineTo(b.left, b.top + 36)
     ..quadraticBezierTo(b.left, b.top + 17, b.left + 12, b.top + 13)
     ..close();
@@ -321,10 +320,10 @@ class _ProtectionShieldPainter extends CustomPainter {
         ..color = (outcome == OnboardingCompletion.protectionActive
                 ? PremiumSetup.cyan
                 : Colors.white)
-            .withValues(alpha: outcome ==
-                    OnboardingCompletion.protectionActive
-                ? .75
-                : .34),
+            .withValues(
+                alpha: outcome == OnboardingCompletion.protectionActive
+                    ? .75
+                    : .34),
     );
 
     switch (outcome) {
@@ -351,11 +350,11 @@ class _ProtectionShieldPainter extends CustomPainter {
         final Path tri = Path()
           ..moveTo(badge.center.dx, badge.top + 4)
           ..lineTo(badge.right - 2, badge.bottom - 4)
-          ..quadraticBezierTo(badge.right, badge.bottom, badge.right - 6,
-              badge.bottom)
+          ..quadraticBezierTo(
+              badge.right, badge.bottom, badge.right - 6, badge.bottom)
           ..lineTo(badge.left + 6, badge.bottom)
-          ..quadraticBezierTo(badge.left, badge.bottom, badge.left + 2,
-              badge.bottom - 4)
+          ..quadraticBezierTo(
+              badge.left, badge.bottom, badge.left + 2, badge.bottom - 4)
           ..close();
         canvas.drawPath(
           tri,
@@ -374,8 +373,7 @@ class _ProtectionShieldPainter extends CustomPainter {
             Paint()..color = const Color(0xFF3B2405));
       case OnboardingCompletion.unableToVerify:
         // Fog veil across the shield face.
-        final Rect veil = Rect.fromCenter(
-            center: c, width: 116, height: 64);
+        final Rect veil = Rect.fromCenter(center: c, width: 116, height: 64);
         canvas.drawRect(
           veil,
           Paint()
@@ -482,7 +480,6 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final ProtectionHealthController controller = _controller!;
     final ProtectionHealthReport? report = controller.report;
@@ -500,7 +497,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
           Text(
             OnboardingHealthStep.checkingTitle,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleMedium,
+            style: OnboardingType.sectionHeading(context),
           ),
         ],
       );
@@ -546,8 +543,8 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
           title,
           key: const Key('onboarding_health_title'),
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
+          style: OnboardingType.mainHeading(context)?.copyWith(
+            fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
         ),
@@ -557,7 +554,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
             child: MediaQuery.textScalerOf(context).scale(14) >= 20
                 ? Text(OnboardingHealthStep.activeLabel,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: OnboardingType.bodySecondary(context)?.copyWith(
                         color: palette.success, fontWeight: FontWeight.w700))
                 : const DsStatusPill(
                     label: OnboardingHealthStep.activeLabel,
@@ -569,7 +566,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
+          style: OnboardingType.body(context)?.copyWith(
             color: palette.textSecondary,
           ),
         ),
@@ -578,7 +575,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
           Text(
             HealthPresentation.secureScope,
             textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: OnboardingType.bodySecondary(context)?.copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -588,8 +585,8 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
           Semantics(
               header: true,
               child: Text('What needs attention',
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800))),
+                  style: OnboardingType.sectionHeading(context)
+                      ?.copyWith(fontWeight: FontWeight.w700))),
           const SizedBox(height: DsSpacing.sm),
           for (final HealthIssue issue in issues)
             Padding(
@@ -614,11 +611,11 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                             Text(HealthPresentation.issue(issue).title,
-                                style: theme.textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800)),
+                                style: OnboardingType.cardTitle(context)
+                                    ?.copyWith(fontWeight: FontWeight.w700)),
                             const SizedBox(height: DsSpacing.xs),
                             Text(HealthPresentation.issue(issue).explanation,
-                                style: theme.textTheme.bodySmall
+                                style: OnboardingType.bodySecondary(context)
                                     ?.copyWith(color: palette.textSecondary)),
                           ])),
                       if (outcome == OnboardingCompletion.setupIncomplete &&

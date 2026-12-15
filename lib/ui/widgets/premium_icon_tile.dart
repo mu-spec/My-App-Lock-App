@@ -14,7 +14,7 @@ class PremiumIconTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scoped = Theme.of(context).extension<DsPaletteOverride>();
-    if (scoped != null) {
+    if (scoped != null && scoped.onboardingPresentation) {
       return ExcludeSemantics(
           child: Container(
         width: size,

@@ -62,10 +62,43 @@ class DsButton extends StatelessWidget {
       DsButtonVariant.danger => (palette.danger, palette.onError),
     };
 
-    final bool scoped =
-        Theme.of(context).extension<DsPaletteOverride>() != null;
+    final bool scoped = Theme.of(context)
+            .extension<DsPaletteOverride>()
+            ?.onboardingPresentation ??
+        false;
     final Widget child = _buildChild(foreground);
     final Widget button = switch (variant) {
+      // Onboarding scope only: the approved Welcome button benchmark —
+      // electric-blue gradient, rounded, semibold, restrained highlights.
+      DsButtonVariant.primary when scoped => _GradientButton(
+          background: background,
+          foreground: foreground,
+          fontSize: switch (size) {
+            DsButtonSize.small => 14,
+            DsButtonSize.medium => 15,
+            DsButtonSize.large => 16,
+          },
+          iconSize: switch (size) {
+            DsButtonSize.small => 16,
+            DsButtonSize.medium => 18,
+            DsButtonSize.large => 20,
+          },
+          height: switch (size) {
+            DsButtonSize.small => 40,
+            DsButtonSize.medium => 52,
+            DsButtonSize.large => 56,
+          },
+          paddingH: switch (size) {
+            DsButtonSize.small => 14,
+            DsButtonSize.medium => 18,
+            DsButtonSize.large => 24,
+          },
+          // Loading keeps the full gradient; only true disable dims it.
+          active: onPressed != null || loading,
+          enabled: _enabled,
+          loading: loading,
+          child: child,
+          onPressed: onPressed),
       DsButtonVariant.primary || DsButtonVariant.danger => FilledButton(
           style: _filledStyle(background, foreground, scoped),
           onPressed: _enabled ? onPressed : null,
@@ -169,7 +202,7 @@ class DsButton extends StatelessWidget {
                   DsButtonSize.medium => 15,
                   DsButtonSize.large => 16,
                 },
-                fontWeight: FontWeight.w800)
+                fontWeight: FontWeight.w600)
             : _textStyle),
       );
 
@@ -211,6 +244,101 @@ class DsButton extends StatelessWidget {
         (Set<WidgetState> states) => states.contains(WidgetState.disabled)
             ? foreground.withValues(alpha: 0.5)
             : foreground,
+      ),
+    );
+  }
+}
+
+/// Scoped primary CTA rendered as a hand-painted electric-blue gradient so
+/// the ink canvas, border and shadow share one rounded geometry (no
+/// rectangular shadow artifacts). Onboarding scope only — applied when the
+/// [DsPaletteOverride] extension is present.
+class _GradientButton extends StatelessWidget {
+  const _GradientButton({
+    required this.background,
+    required this.foreground,
+    required this.fontSize,
+    required this.iconSize,
+    required this.height,
+    required this.paddingH,
+    required this.active,
+    required this.enabled,
+    required this.loading,
+    required this.child,
+    required this.onPressed,
+  });
+
+  final Color background;
+  final Color foreground;
+  final double fontSize;
+  final double iconSize;
+  final double height;
+  final double paddingH;
+  final bool active;
+  final bool enabled;
+  final bool loading;
+  final Widget child;
+  final VoidCallback? onPressed;
+
+  static const Radius _radius = Radius.circular(999);
+
+  @override
+  Widget build(BuildContext context) {
+    final HSLColor base = HSLColor.fromColor(background);
+    final Color deep = base
+        .withLightness((base.lightness - 0.08).clamp(0.0, 1.0))
+        .withSaturation((base.saturation + 0.06).clamp(0.0, 1.0))
+        .toColor();
+    final Color top = active ? background : background.withValues(alpha: 0.4);
+    final Color bottom = active ? deep : deep.withValues(alpha: 0.4);
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[top, bottom],
+            ),
+            borderRadius: const BorderRadius.all(_radius),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.16),
+              width: 1.2,
+            ),
+          ),
+          child: InkWell(
+            borderRadius: const BorderRadius.all(_radius),
+            onTap: enabled ? onPressed : null,
+            child: SizedBox(
+              height: height,
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: paddingH),
+                  child: loading
+                      ? SizedBox(
+                          width: iconSize,
+                          height: iconSize,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: foreground,
+                          ),
+                        )
+                      : DefaultTextStyle.merge(
+                          style: TextStyle(
+                            fontSize: fontSize,
+                            fontWeight: FontWeight.w600,
+                            color: foreground,
+                          ),
+                          child: child,
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

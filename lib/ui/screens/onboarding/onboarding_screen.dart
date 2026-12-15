@@ -19,9 +19,11 @@ import 'group_one_artwork.dart';
 import 'group_two_artwork.dart';
 import 'group_two_background.dart';
 import 'onboarding_apps_step.dart';
+import 'onboarding_components.dart';
 import 'onboarding_health_step.dart';
 import 'onboarding_permissions_step.dart';
 import 'onboarding_theme.dart';
+import 'onboarding_typography.dart';
 import 'onboarding_visuals.dart';
 import 'premium_setup.dart';
 
@@ -343,10 +345,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ? const BoxDecoration(color: PremiumTokens.background)
                     : _step == OnboardingStep.biometric
                         // Premium depth gradient behind the scanner scene.
-                        ? BoxDecoration(
-                            gradient: GroupTwoBackground.gradient)
-                        : const BoxDecoration(
-                            color: PremiumTokens.background),
+                        ? BoxDecoration(gradient: GroupTwoBackground.gradient)
+                        : const BoxDecoration(color: PremiumTokens.background),
                 child: Stack(children: <Widget>[
                   if (_step == OnboardingStep.welcome)
                     const Positioned.fill(
@@ -362,44 +362,45 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     ),
                   SafeArea(
                     child: Column(
-                    children: <Widget>[
-                      if (_step != OnboardingStep.welcome)
-                        _SetupProgress(step: _step),
-                      Expanded(
-                        child: AnimatedSwitcher(
-                          duration: MediaQuery.disableAnimationsOf(context)
-                              ? Duration.zero
-                              : const Duration(milliseconds: 240),
-                          child: switch (_step) {
-                            OnboardingStep.welcome => _buildWelcome(context),
-                            OnboardingStep.authentication =>
-                              _buildAuthentication(context),
-                            OnboardingStep.biometric =>
-                              _buildBiometric(context),
-                            OnboardingStep.permissions =>
-                              OnboardingPermissionsStep(
-                                key: const ValueKey<String>(
-                                    'onboarding_permissions_step'),
-                                onContinue: () => _goTo(OnboardingStep.apps),
-                              ),
-                            OnboardingStep.apps => OnboardingAppsStep(
-                                key: const ValueKey<String>(
-                                    'onboarding_apps_step'),
-                                onDone: () => _goTo(OnboardingStep.health),
-                              ),
-                            OnboardingStep.health => OnboardingHealthStep(
-                                key: const ValueKey<String>(
-                                    'onboarding_health_step'),
-                                onFinish: _finish,
-                                onReviewSetup: _toPermissions,
-                                onReviewApps: () => _goTo(OnboardingStep.apps),
-                              ),
-                          },
+                      children: <Widget>[
+                        if (_step != OnboardingStep.welcome)
+                          _SetupProgress(step: _step),
+                        Expanded(
+                          child: AnimatedSwitcher(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            child: switch (_step) {
+                              OnboardingStep.welcome => _buildWelcome(context),
+                              OnboardingStep.authentication =>
+                                _buildAuthentication(context),
+                              OnboardingStep.biometric =>
+                                _buildBiometric(context),
+                              OnboardingStep.permissions =>
+                                OnboardingPermissionsStep(
+                                  key: const ValueKey<String>(
+                                      'onboarding_permissions_step'),
+                                  onContinue: () => _goTo(OnboardingStep.apps),
+                                ),
+                              OnboardingStep.apps => OnboardingAppsStep(
+                                  key: const ValueKey<String>(
+                                      'onboarding_apps_step'),
+                                  onDone: () => _goTo(OnboardingStep.health),
+                                ),
+                              OnboardingStep.health => OnboardingHealthStep(
+                                  key: const ValueKey<String>(
+                                      'onboarding_health_step'),
+                                  onFinish: _finish,
+                                  onReviewSetup: _toPermissions,
+                                  onReviewApps: () =>
+                                      _goTo(OnboardingStep.apps),
+                                ),
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
                 ]),
               ),
             ),
@@ -445,39 +446,34 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildAuthentication(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final String? message = _message;
     return _OnboardingPage(
       pageKey: const ValueKey<String>('onboarding_authentication'),
       children: <Widget>[
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         const SetupIllustration(
           asset: 'assets/illustrations/onboarding/unlock_methods.png',
-          height: 170,
-        ),
-        const SizedBox(height: 12),
-        Text(
-          OnboardingScreen.authTitle,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-            height: 1.18,
-          ),
+          height: 96,
+          aspectRatio: 2.8193,
         ),
         const SizedBox(height: 10),
         Text(
+          OnboardingScreen.authTitle,
+          textAlign: TextAlign.center,
+          style: OnboardingType.mainHeading(context),
+        ),
+        const SizedBox(height: 6),
+        Text(
           'Choose how to unlock your protected apps.',
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium
-              ?.copyWith(color: context.dsColors.textSecondary),
+          style: OnboardingType.body(context)
+              .copyWith(color: context.dsColors.textSecondary),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
           _Notice(message: message),
         ],
-        const SizedBox(height: 32),
+        const SizedBox(height: 18),
         _UnlockOption(
           title: OnboardingScreen.pinOptionTitle,
           subtitle: 'Use a 4- or 6-digit code',
@@ -485,59 +481,41 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           prominent: true,
           onTap: _busy ? null : () => _setUp(AuthType.pin),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         _UnlockOption(
           title: OnboardingScreen.patternOptionTitle,
           subtitle: 'Connect at least 4 dots',
           glyph: GroupOneGlyph.pattern,
           onTap: _busy ? null : () => _setUp(AuthType.pattern),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 14),
         // Informational only: a primary credential is always established first.
         Container(
           key: const Key('onboarding_biometrics_information'),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: PremiumSetup.palette.surface,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
                 color: PremiumSetup.palette.border.withValues(alpha: .7)),
           ),
           child: Row(children: <Widget>[
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: <Color>[
-                    PremiumSetup.palette.surfaceElevated,
-                    PremiumSetup.palette.surface,
-                  ],
-                ),
-                borderRadius: BorderRadius.circular(17),
-                border: Border.all(
-                    color: PremiumSetup.palette.border.withValues(alpha: .6)),
-              ),
-              child: const GroupOneIcon(
-                glyph: GroupOneGlyph.biometric,
-                size: 36,
-                color: PremiumSetup.accent,
-              ),
+            const OnboardingIconTile(
+              glyph: GroupOneGlyph.biometric,
+              size: 48,
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                   Text('Biometrics',
-                      style: theme.textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
+                      style: OnboardingType.cardTitle(context)
+                          .copyWith(color: PremiumSetup.palette.textPrimary)),
+                  const SizedBox(height: 3),
                   Text('You can also set up biometrics next, if available.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                          color: PremiumSetup.palette.textSecondary)),
+                      style: OnboardingType.bodySecondary(context)
+                          .copyWith(color: PremiumSetup.palette.textSecondary)),
                 ])),
           ]),
         ),
@@ -546,7 +524,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Widget _buildBiometric(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final String? message = _message;
     final List<Widget> actions;
@@ -600,33 +577,24 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             ),
           ),
         ),
-        const SizedBox(height: DsSpacing.xl),
+        const SizedBox(height: 16),
         Center(
           child: Text('OPTIONAL',
-              style: theme.textTheme.labelSmall?.copyWith(
-                  color: PremiumSetup.cyan,
-                  letterSpacing: 1.4,
-                  fontWeight: FontWeight.w700)),
+              style: OnboardingType.badge(context)
+                  .copyWith(color: PremiumSetup.cyan, letterSpacing: 1.4)),
         ),
         const SizedBox(height: DsSpacing.sm),
         Text(
           OnboardingScreen.biometricTitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -0.4,
-          ),
+          style: OnboardingType.mainHeading(context),
         ),
         const SizedBox(height: DsSpacing.md),
         Text(
           body,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
-            fontSize: 16,
-            height: 1.4,
-          ),
+          style: OnboardingType.body(context)
+              .copyWith(color: palette.textSecondary),
         ),
         if (message != null) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
@@ -665,10 +633,8 @@ class _SetupProgress extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text('SETUP  $position OF 5  ·  ${name.toUpperCase()}',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: context.dsColors.textSecondary,
-                          letterSpacing: 1.1,
-                          fontWeight: FontWeight.w700)),
+                      style: OnboardingType.progressLabel(context)
+                          .copyWith(color: context.dsColors.textSecondary)),
                   const SizedBox(height: 8),
                   Row(
                       children: List<Widget>.generate(
@@ -714,7 +680,7 @@ class _BiometricLayout extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           key: const ValueKey<String>('onboarding_biometric'),
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+          padding: OnboardingSpace.page(context).copyWith(top: 20, bottom: 24),
           child: Center(
             child: ConstrainedBox(
               constraints: BoxConstraints(
@@ -726,9 +692,11 @@ class _BiometricLayout extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    const Spacer(flex: 2),
+                    // Tighter top rhythm: less empty space above the
+                    // scanner scene, more room kept below the actions.
+                    const Spacer(flex: 1),
                     ...content,
-                    const Spacer(flex: 3),
+                    const Spacer(flex: 2),
                     const SizedBox(height: DsSpacing.xl),
                     ...actions,
                   ],
@@ -796,17 +764,38 @@ class _WelcomeAtmosphere extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     const List<List<Offset>> traces = <List<Offset>>[
-      <Offset>[Offset(.06, .16), Offset(.06, .30), Offset(.16, .30), Offset(.16, .40), Offset(.26, .40)],
-      <Offset>[Offset(.94, .14), Offset(.94, .28), Offset(.84, .28), Offset(.84, .38), Offset(.74, .38)],
-      <Offset>[Offset(.12, .46), Offset(.22, .46), Offset(.22, .52), Offset(.34, .52)],
-      <Offset>[Offset(.88, .44), Offset(.78, .44), Offset(.78, .50), Offset(.66, .50)],
+      <Offset>[
+        Offset(.06, .16),
+        Offset(.06, .30),
+        Offset(.16, .30),
+        Offset(.16, .40),
+        Offset(.26, .40)
+      ],
+      <Offset>[
+        Offset(.94, .14),
+        Offset(.94, .28),
+        Offset(.84, .28),
+        Offset(.84, .38),
+        Offset(.74, .38)
+      ],
+      <Offset>[
+        Offset(.12, .46),
+        Offset(.22, .46),
+        Offset(.22, .52),
+        Offset(.34, .52)
+      ],
+      <Offset>[
+        Offset(.88, .44),
+        Offset(.78, .44),
+        Offset(.78, .50),
+        Offset(.66, .50)
+      ],
       <Offset>[Offset(.30, .10), Offset(.30, .18), Offset(.40, .18)],
       <Offset>[Offset(.70, .09), Offset(.70, .17), Offset(.60, .17)],
     ];
     int idx = 0;
     for (final List<Offset> trace in traces) {
-      final Path path = Path()
-        ..moveTo(trace.first.dx * w, trace.first.dy * h);
+      final Path path = Path()..moveTo(trace.first.dx * w, trace.first.dy * h);
       for (final Offset p in trace.skip(1)) {
         path.lineTo(p.dx * w, p.dy * h);
       }
@@ -958,37 +947,37 @@ class _WelcomeLayout extends StatelessWidget {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: <Widget>[
-                  Positioned(
-                    top: usable * .045,
-                    left: 24,
-                    right: 24,
-                    child: _eyebrow(context),
-                  ),
-                  // Slight horizontal bleed + higher top: the illustration
-                  // reads ~8% larger and the eyebrow-to-art gap shrinks.
-                  Positioned(
-                    top: usable * .14,
-                    left: -16,
-                    right: -16,
-                    height: usable * .412,
-                    child: illustration,
-                  ),
-                  Positioned(
-                    top: usable * .63,
-                    left: 24,
-                    right: 24,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: content,
+                    Positioned(
+                      top: usable * .045,
+                      left: 24,
+                      right: 24,
+                      child: _eyebrow(context),
                     ),
-                  ),
-                  Positioned(
-                    left: 24,
-                    right: 24,
-                    bottom: 0,
-                    child: action,
-                  ),
-                ],
+                    // Slight horizontal bleed + higher top: the illustration
+                    // reads ~8% larger and the eyebrow-to-art gap shrinks.
+                    Positioned(
+                      top: usable * .14,
+                      left: -16,
+                      right: -16,
+                      height: usable * .412,
+                      child: illustration,
+                    ),
+                    Positioned(
+                      top: usable * .63,
+                      left: 24,
+                      right: 24,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: content,
+                      ),
+                    ),
+                    Positioned(
+                      left: 24,
+                      right: 24,
+                      bottom: 0,
+                      child: action,
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1141,7 +1130,7 @@ class _OnboardingPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListView(
       key: pageKey,
-      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      padding: OnboardingSpace.page(context),
       children: <Widget>[
         Center(
           child: ConstrainedBox(
@@ -1174,16 +1163,15 @@ class _UnlockOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Material(
       color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(16),
       child: Ink(
         decoration: BoxDecoration(
           color: prominent
               ? PremiumSetup.palette.surfaceElevated
               : PremiumSetup.palette.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
               color: prominent
                   ? PremiumSetup.accent.withValues(alpha: .75)
@@ -1191,74 +1179,39 @@ class _UnlockOption extends StatelessWidget {
           boxShadow: <BoxShadow>[
             if (prominent)
               BoxShadow(
-                  color: PremiumSetup.deepPrimary.withValues(alpha: .28),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8))
+                  color: PremiumSetup.deepPrimary.withValues(alpha: .22),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6))
             else
               BoxShadow(
-                  color: Colors.black.withValues(alpha: .18),
-                  blurRadius: 14,
-                  offset: const Offset(0, 5)),
+                  color: Colors.black.withValues(alpha: .10),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3)),
           ],
         ),
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: EdgeInsets.symmetric(
-                horizontal: 18, vertical: prominent ? 20 : 18),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(children: <Widget>[
-              Container(
-                width: 58,
-                height: 58,
-                decoration: BoxDecoration(
-                  gradient: prominent
-                      ? const LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: <Color>[
-                            PremiumSetup.accent,
-                            PremiumSetup.deepPrimary,
-                          ],
-                        )
-                      : LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: <Color>[
-                            PremiumSetup.palette.surfaceElevated,
-                            PremiumSetup.palette.surface,
-                          ],
-                        ),
-                  borderRadius: BorderRadius.circular(17),
-                  border: Border.all(
-                      color: prominent
-                          ? Colors.white.withValues(alpha: .22)
-                          : PremiumSetup.palette.border.withValues(alpha: .6)),
-                ),
-                child: GroupOneIcon(
-                    glyph: glyph,
-                    size: 36,
-                    color: prominent
-                        ? Colors.white
-                        : PremiumSetup.accent),
-              ),
-              const SizedBox(width: 16),
+              OnboardingIconTile(glyph: glyph, size: 48, prominent: prominent),
+              const SizedBox(width: 14),
               Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                     Text(title,
-                        style: text.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: PremiumSetup.palette.textPrimary)),
-                    const SizedBox(height: 4),
+                        style: OnboardingType.cardTitle(context)
+                            .copyWith(color: PremiumSetup.palette.textPrimary)),
+                    const SizedBox(height: 3),
                     Text(subtitle,
-                        style: text.bodyMedium?.copyWith(
+                        style: OnboardingType.bodySecondary(context).copyWith(
                             color: PremiumSetup.palette.textSecondary)),
                   ])),
               const SizedBox(width: 8),
               Icon(Icons.arrow_forward_rounded,
-                  size: 23,
+                  size: 20,
                   color: prominent
                       ? PremiumSetup.accent
                       : PremiumSetup.palette.textSecondary),

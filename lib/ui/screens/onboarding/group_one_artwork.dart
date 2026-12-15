@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../design_system/design_system.dart';
 import 'classic_slate.dart';
+import 'onboarding_visuals.dart';
 import 'premium_setup.dart';
 
 /// Decorative artwork for Group 1 only. It is not a protection indicator.
@@ -222,12 +223,20 @@ class PinResultArtwork extends StatelessWidget {
   final bool success;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-        child: SizedBox(
-            width: 176,
-            height: 152,
-            child: CustomPaint(painter: _PinResultPainter(success: success))),
-      );
+  Widget build(BuildContext context) => success
+      // Enrollment success (Phase 2.3A): dedicated dimensional artwork on a
+      // genuine transparent background — communicates credential
+      // enrollment, never a claim about app protection.
+      ? const SetupIllustration(
+          asset: 'assets/illustrations/onboarding/enrollment_success.png',
+          height: 150,
+        )
+      : ExcludeSemantics(
+          child: SizedBox(
+              width: 176,
+              height: 152,
+              child: CustomPaint(painter: _PinResultPainter(success: success))),
+        );
 }
 
 class _PinResultPainter extends CustomPainter {
@@ -266,9 +275,7 @@ class _PinResultPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = (success
-                  ? PremiumTokens.textPrimary
-                  : color)
+          ..color = (success ? PremiumTokens.textPrimary : color)
               .withValues(alpha: .25));
     final ink = Paint()
       ..style = PaintingStyle.stroke

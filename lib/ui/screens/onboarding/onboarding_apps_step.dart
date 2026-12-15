@@ -7,6 +7,7 @@ import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
 import '../../../utilities/result.dart';
 import '../../widgets/app_icon.dart';
+import 'onboarding_typography.dart';
 import 'onboarding_visuals.dart';
 
 /// An installed app suggested for protection.
@@ -199,7 +200,6 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final List<Widget> body;
     List<Widget> actions = const <Widget>[];
@@ -250,12 +250,12 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                       child: Semantics(
                           header: true,
                           child: Text('Suggested apps',
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w800)))),
+                              style: OnboardingType.sectionHeading(context)
+                                  ?.copyWith(fontWeight: FontWeight.w700)))),
                   Flexible(
                     child: Text('$count selected',
                         textAlign: TextAlign.end,
-                        style: theme.textTheme.labelLarge?.copyWith(
+                        style: OnboardingType.countLabel(context)?.copyWith(
                             color: palette.textSecondary,
                             fontWeight: FontWeight.w700)),
                   ),
@@ -312,8 +312,8 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: <Widget>[
           Text(OnboardingAppsStep.title,
-              style: theme.textTheme.headlineSmall?.copyWith(
-                fontWeight: FontWeight.w800,
+              style: OnboardingType.mainHeading(context)?.copyWith(
+                fontWeight: FontWeight.w700,
                 letterSpacing: -0.3,
               )),
           if (_state == _LoadState.loading ||
@@ -321,18 +321,19 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                   _suggestions.isNotEmpty)) ...<Widget>[
             const SizedBox(height: DsSpacing.sm),
             Text(OnboardingAppsStep.subtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
+                style: OnboardingType.body(context)?.copyWith(
                   color: palette.textSecondary,
                 )),
           ],
-          if (_state == _LoadState.ready && _suggestions.isNotEmpty) ...<Widget>[
+          if (_state == _LoadState.ready &&
+              _suggestions.isNotEmpty) ...<Widget>[
             const SizedBox(height: DsSpacing.md),
             const SetupIllustration(
               asset: 'assets/illustrations/onboarding/app_selection.png',
-              height: 116,
+              height: 84,
             ),
           ],
-          const SizedBox(height: DsSpacing.xl),
+          const SizedBox(height: DsSpacing.lg),
           ...body,
           if (!stickyActions && actions.isNotEmpty) ...<Widget>[
             const SizedBox(height: DsSpacing.lg),
@@ -345,7 +346,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
         Expanded(child: list),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
           decoration: BoxDecoration(
             color: palette.background,
             border: Border(
@@ -408,19 +409,19 @@ class _SuggestionTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(suggestion.app.label,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        style: OnboardingType.cardTitle(context)?.copyWith(
                               fontWeight: FontWeight.w700,
                             )),
                     const SizedBox(height: 2),
                     Text(category,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        style: OnboardingType.bodySecondary(context)?.copyWith(
                               color: palette.textSecondary,
                             )),
                     if (protected && largeText) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(OnboardingAppsStep.alreadyProtectedLabel,
                           style:
-                              Theme.of(context).textTheme.bodySmall?.copyWith(
+                              OnboardingType.bodySecondary(context)?.copyWith(
                                     color: palette.success,
                                     fontWeight: FontWeight.w700,
                                   )),
@@ -457,9 +458,7 @@ class _AppsStateNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final palette = context.dsColors;
-    return DsCard(
+    final n DsCard(
       color: palette.surface,
       borderColor: palette.border,
       child: Column(
@@ -470,12 +469,12 @@ class _AppsStateNotice extends StatelessWidget {
               const SizedBox(width: DsSpacing.sm),
               Expanded(
                   child: Text(title,
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800))),
+                      style: OnboardingType.sectionHeading(context)
+                          ?.copyWith(fontWeight: FontWeight.w700))),
             ]),
             const SizedBox(height: DsSpacing.sm),
             Text(message,
-                style: theme.textTheme.bodyMedium
+                style: OnboardingType.body(context)
                     ?.copyWith(color: palette.textSecondary)),
           ]),
     );

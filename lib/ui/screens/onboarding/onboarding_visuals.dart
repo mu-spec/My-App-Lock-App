@@ -74,32 +74,44 @@ class SetupIllustration extends StatelessWidget {
     super.key,
     required this.asset,
     this.height = 140,
+    this.aspectRatio = 1,
   });
 
   /// Asset path under `assets/illustrations/onboarding/`.
   final String asset;
   final double height;
 
+  /// Width-per-height of the slot. Square (1) for the round illustrations;
+  /// landscape art (e.g. unlock_methods) supplies its natural ratio so the
+  /// box hugs the picture instead of reserving dead vertical space.
+  final double aspectRatio;
+
   @override
   Widget build(BuildContext context) {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // Tight box, centered: the approved (transparent, tightly cropped)
+    // artwork fills its container instead of letterboxing inside a
+    // full-width or square frame.
     return ExcludeSemantics(
-      child: SizedBox(
-        height: height,
-        width: double.infinity,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
-          duration:
-              reduceMotion ? Duration.zero : const Duration(milliseconds: 480),
-          curve: Curves.easeOutCubic,
-          builder: (context, t, child) => Opacity(
-            opacity: t.clamp(0.0, 1.0),
-            child: Transform.translate(
-              offset: Offset(0, (1 - t) * 12),
-              child: child,
+      child: Center(
+        child: SizedBox(
+          height: height,
+          width: height * aspectRatio,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: reduceMotion ? 1 : 0, end: 1),
+            duration: reduceMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 480),
+            curve: Curves.easeOutCubic,
+            builder: (context, t, child) => Opacity(
+              opacity: t.clamp(0.0, 1.0),
+              child: Transform.translate(
+                offset: Offset(0, (1 - t) * 12),
+                child: child,
+              ),
             ),
+            child: Image.asset(asset, fit: BoxFit.contain),
           ),
-          child: Image.asset(asset, fit: BoxFit.contain),
         ),
       ),
     );
