@@ -251,11 +251,11 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                           header: true,
                           child: Text('Suggested apps',
                               style: OnboardingType.sectionHeading(context)
-                                  ?.copyWith(fontWeight: FontWeight.w700)))),
+                                  .copyWith(fontWeight: FontWeight.w700)))),
                   Flexible(
                     child: Text('$count selected',
                         textAlign: TextAlign.end,
-                        style: OnboardingType.countLabel(context)?.copyWith(
+                        style: OnboardingType.countLabel(context).copyWith(
                             color: palette.textSecondary,
                             fontWeight: FontWeight.w700)),
                   ),
@@ -312,7 +312,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: <Widget>[
           Text(OnboardingAppsStep.title,
-              style: OnboardingType.mainHeading(context)?.copyWith(
+              style: OnboardingType.mainHeading(context).copyWith(
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.3,
               )),
@@ -321,7 +321,7 @@ class _OnboardingAppsStepState extends State<OnboardingAppsStep> {
                   _suggestions.isNotEmpty)) ...<Widget>[
             const SizedBox(height: DsSpacing.sm),
             Text(OnboardingAppsStep.subtitle,
-                style: OnboardingType.body(context)?.copyWith(
+                style: OnboardingType.body(context).copyWith(
                   color: palette.textSecondary,
                 )),
           ],
@@ -409,22 +409,21 @@ class _SuggestionTile extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(suggestion.app.label,
-                        style: OnboardingType.cardTitle(context)?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            )),
+                        style: OnboardingType.cardTitle(context).copyWith(
+                          fontWeight: FontWeight.w700,
+                        )),
                     const SizedBox(height: 2),
                     Text(category,
-                        style: OnboardingType.bodySecondary(context)?.copyWith(
-                              color: palette.textSecondary,
-                            )),
+                        style: OnboardingType.bodySecondary(context).copyWith(
+                          color: palette.textSecondary,
+                        )),
                     if (protected && largeText) ...<Widget>[
                       const SizedBox(height: 4),
                       Text(OnboardingAppsStep.alreadyProtectedLabel,
-                          style:
-                              OnboardingType.bodySecondary(context)?.copyWith(
-                                    color: palette.success,
-                                    fontWeight: FontWeight.w700,
-                                  )),
+                          style: OnboardingType.bodySecondary(context).copyWith(
+                            color: palette.success,
+                            fontWeight: FontWeight.w700,
+                          )),
                     ],
                   ],
                 ),
@@ -458,7 +457,8 @@ class _AppsStateNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final n DsCard(
+    final palette = context.dsColors;
+    return DsCard(
       color: palette.surface,
       borderColor: palette.border,
       child: Column(
@@ -470,12 +470,12 @@ class _AppsStateNotice extends StatelessWidget {
               Expanded(
                   child: Text(title,
                       style: OnboardingType.sectionHeading(context)
-                          ?.copyWith(fontWeight: FontWeight.w700))),
+                          .copyWith(fontWeight: FontWeight.w700))),
             ]),
             const SizedBox(height: DsSpacing.sm),
             Text(message,
                 style: OnboardingType.body(context)
-                    ?.copyWith(color: palette.textSecondary)),
+                    .copyWith(color: palette.textSecondary)),
           ]),
     );
   }

@@ -97,8 +97,8 @@ class DsButton extends StatelessWidget {
           active: onPressed != null || loading,
           enabled: _enabled,
           loading: loading,
-          child: child,
-          onPressed: onPressed),
+          onPressed: onPressed,
+          child: child),
       DsButtonVariant.primary || DsButtonVariant.danger => FilledButton(
           style: _filledStyle(background, foreground, scoped),
           onPressed: _enabled ? onPressed : null,

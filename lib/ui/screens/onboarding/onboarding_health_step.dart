@@ -543,7 +543,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
           title,
           key: const Key('onboarding_health_title'),
           textAlign: TextAlign.center,
-          style: OnboardingType.mainHeading(context)?.copyWith(
+          style: OnboardingType.mainHeading(context).copyWith(
             fontWeight: FontWeight.w700,
             letterSpacing: -0.3,
           ),
@@ -554,7 +554,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
             child: MediaQuery.textScalerOf(context).scale(14) >= 20
                 ? Text(OnboardingHealthStep.activeLabel,
                     textAlign: TextAlign.center,
-                    style: OnboardingType.bodySecondary(context)?.copyWith(
+                    style: OnboardingType.bodySecondary(context).copyWith(
                         color: palette.success, fontWeight: FontWeight.w700))
                 : const DsStatusPill(
                     label: OnboardingHealthStep.activeLabel,
@@ -566,7 +566,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
         Text(
           message,
           textAlign: TextAlign.center,
-          style: OnboardingType.body(context)?.copyWith(
+          style: OnboardingType.body(context).copyWith(
             color: palette.textSecondary,
           ),
         ),
@@ -575,7 +575,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
           Text(
             HealthPresentation.secureScope,
             textAlign: TextAlign.center,
-            style: OnboardingType.bodySecondary(context)?.copyWith(
+            style: OnboardingType.bodySecondary(context).copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -586,7 +586,7 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
               header: true,
               child: Text('What needs attention',
                   style: OnboardingType.sectionHeading(context)
-                      ?.copyWith(fontWeight: FontWeight.w700))),
+                      .copyWith(fontWeight: FontWeight.w700))),
           const SizedBox(height: DsSpacing.sm),
           for (final HealthIssue issue in issues)
             Padding(
@@ -612,11 +612,11 @@ class _OnboardingHealthStepState extends State<OnboardingHealthStep> {
                               children: <Widget>[
                             Text(HealthPresentation.issue(issue).title,
                                 style: OnboardingType.cardTitle(context)
-                                    ?.copyWith(fontWeight: FontWeight.w700)),
+                                    .copyWith(fontWeight: FontWeight.w700)),
                             const SizedBox(height: DsSpacing.xs),
                             Text(HealthPresentation.issue(issue).explanation,
                                 style: OnboardingType.bodySecondary(context)
-                                    ?.copyWith(color: palette.textSecondary)),
+                                    .copyWith(color: palette.textSecondary)),
                           ])),
                       if (outcome == OnboardingCompletion.setupIncomplete &&
                           _setupCategories.contains(issue.category))

@@ -162,30 +162,3 @@ class _ScanSweepPainter extends CustomPainter {
   bool shouldRepaint(covariant _ScanSweepPainter oldDelegate) =>
       oldDelegate.progress != progress;
 }
-
-class _UnavailableSlashPainter extends CustomPainter {
-  const _UnavailableSlashPainter();
-  @override
-  void paint(Canvas canvas, Size size) {
-    const start = Offset(56, 132), end = Offset(132, 54);
-    canvas.drawLine(
-      start,
-      end,
-      Paint()
-        ..color = PremiumTokens.background
-        ..strokeWidth = 10
-        ..strokeCap = StrokeCap.round,
-    );
-    canvas.drawLine(
-      start,
-      end,
-      Paint()
-        ..color = PremiumTokens.danger
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}

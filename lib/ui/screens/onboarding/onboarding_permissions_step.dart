@@ -792,7 +792,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
           _checking
               ? 'Checking…'
               : OnboardingPermissionsStep.progressLabel(done, total),
-          style: OnboardingType.bodySecondary(context)?.copyWith(
+          style: OnboardingType.bodySecondary(context).copyWith(
             color: palette.textSecondary,
           ),
         ),
@@ -822,7 +822,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                   const SizedBox(height: DsSpacing.xs),
                   Text(
                     OnboardingPermissionsStep.allSetMessage,
-                    style: OnboardingType.bodySecondary(context)?.copyWith(
+                    style: OnboardingType.bodySecondary(context).copyWith(
                       color: palette.textSecondary,
                     ),
                   ),
@@ -852,7 +852,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                     required.indexOf(p) + 1, required.length)
                 : OnboardingPermissionsStep.extraStepLabel,
             key: const Key('onboarding_current_step_label'),
-            style: OnboardingType.progressLabel(context)?.copyWith(
+            style: OnboardingType.progressLabel(context).copyWith(
               color: palette.textSecondary,
             ),
           ),
@@ -865,7 +865,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 child: Text(
                   p.title,
                   key: const Key('onboarding_current_step_title'),
-                  style: OnboardingType.sectionHeading(context)?.copyWith(
+                  style: OnboardingType.sectionHeading(context).copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -888,7 +888,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             const SizedBox(height: DsSpacing.sm),
             Text(_label(p),
                 key: Key('onboarding_perm_${p.id}_status'),
-                style: OnboardingType.bodySecondary(context)?.copyWith(
+                style: OnboardingType.bodySecondary(context).copyWith(
                   color: status == OnboardingPermissionStatus.unknown
                       ? palette.warning
                       : p.required
@@ -903,27 +903,27 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
                 p.required
                     ? 'Required'
                     : OnboardingPermissionsStep.recommendedTag,
-                style: OnboardingType.bodySecondary(context)?.copyWith(
+                style: OnboardingType.bodySecondary(context).copyWith(
                     color: palette.textSecondary, fontWeight: FontWeight.w700)),
           ],
           if (status == OnboardingPermissionStatus.notEnabled) ...<Widget>[
             const SizedBox(height: DsSpacing.xs),
             Text('Not enabled',
                 key: Key('onboarding_perm_${p.id}_state'),
-                style: OnboardingType.bodySecondary(context)?.copyWith(
+                style: OnboardingType.bodySecondary(context).copyWith(
                     color: palette.textSecondary, fontWeight: FontWeight.w700)),
           ],
           const SizedBox(height: DsSpacing.sm),
           Text(p.why,
               style: OnboardingType.body(context)
-                  ?.copyWith(color: palette.textSecondary)),
+                  .copyWith(color: palette.textSecondary)),
           if (status == OnboardingPermissionStatus.unknown) ...<Widget>[
             const SizedBox(height: DsSpacing.md),
             Text(
               OnboardingPermissionsStep.unknownNote,
               key: const Key('onboarding_current_unknown'),
               style: OnboardingType.bodySecondary(context)
-                  ?.copyWith(color: palette.warning),
+                  .copyWith(color: palette.warning),
             ),
           ],
           if (trouble) ...<Widget>[
@@ -1001,8 +1001,8 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
     OnboardingPermission p,
     String? helpMessage,
   ) {
-    final TextStyle? body = OnboardingType.bodySecondary(context);
-    final TextStyle? muted = body?.copyWith(color: palette.textSecondary);
+    final TextStyle body = OnboardingType.bodySecondary(context);
+    final TextStyle muted = body.copyWith(color: palette.textSecondary);
     return Padding(
       key: const Key('onboarding_setup_help'),
       padding: const EdgeInsets.only(top: DsSpacing.sm),
@@ -1038,7 +1038,7 @@ class _OnboardingPermissionsStepState extends State<OnboardingPermissionsStep>
             Text(
               helpMessage,
               key: const Key('onboarding_help_message'),
-              style: body?.copyWith(color: palette.danger),
+              style: body.copyWith(color: palette.danger),
             ),
           ],
         ],
