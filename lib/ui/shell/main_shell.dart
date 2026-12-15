@@ -54,16 +54,11 @@ class _MainShellState extends State<MainShell> {
         brandedDark ? PremiumTokens.primaryLight : PremiumTokens.primary;
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: brandedDark ? const Color(0xFF071222) : null,
-        indicatorColor:
-            brandedDark ? const Color(0xFF0B2E63) : const Color(0xFFDFEAFD),
-        elevation: 0,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        // NavigationBar takes labelTextStyle directly but has NO iconTheme
-        // constructor parameter — icon styling is scoped through the theme
-        // (NavigationBarThemeData.iconTheme), same resolver as before.
-        navigationBarTheme: NavigationBarThemeData(
+      // NavigationBar has no iconTheme/navigationBarTheme parameters; icon
+      // styling is scoped through the NavigationBarTheme wrapper widget
+      // (closest NavigationBarThemeData wins over ThemeData's).
+      bottomNavigationBar: NavigationBarTheme(
+        data: NavigationBarThemeData(
           iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
             (Set<WidgetState> states) => IconThemeData(
               size: 24,
@@ -72,53 +67,60 @@ class _MainShellState extends State<MainShell> {
             ),
           ),
         ),
-        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
-          (Set<WidgetState> states) => TextStyle(
-            fontSize: 12,
-            fontWeight: states.contains(WidgetState.selected)
-                ? FontWeight.w600
-                : FontWeight.w500,
-            color: states.contains(WidgetState.selected)
-                ? (brandedDark
-                    ? PremiumTokens.textPrimary
-                    : const Color(0xFF141B36))
-                : inactive,
+        child: NavigationBar(
+          backgroundColor: brandedDark ? const Color(0xFF071222) : null,
+          indicatorColor:
+              brandedDark ? const Color(0xFF0B2E63) : const Color(0xFFDFEAFD),
+          elevation: 0,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
+            (Set<WidgetState> states) => TextStyle(
+              fontSize: 12,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w600
+                  : FontWeight.w500,
+              color: states.contains(WidgetState.selected)
+                  ? (brandedDark
+                      ? PremiumTokens.textPrimary
+                      : const Color(0xFF141B36))
+                  : inactive,
+            ),
           ),
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _selectTab,
+          destinations: const <NavigationDestination>[
+            NavigationDestination(
+              key: Key('nav_home'),
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Home',
+            ),
+            NavigationDestination(
+              key: Key('nav_apps'),
+              icon: Icon(Icons.apps_outlined),
+              selectedIcon: Icon(Icons.apps),
+              label: 'Apps',
+            ),
+            NavigationDestination(
+              key: Key('nav_smart'),
+              icon: Icon(Icons.schedule_outlined),
+              selectedIcon: Icon(Icons.schedule),
+              label: 'Smart',
+            ),
+            NavigationDestination(
+              key: Key('nav_security'),
+              icon: Icon(Icons.shield_outlined),
+              selectedIcon: Icon(Icons.shield),
+              label: 'Security',
+            ),
+            NavigationDestination(
+              key: Key('nav_settings'),
+              icon: Icon(Icons.settings_outlined),
+              selectedIcon: Icon(Icons.settings),
+              label: 'Settings',
+            ),
+          ],
         ),
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _selectTab,
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            key: Key('nav_home'),
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            key: Key('nav_apps'),
-            icon: Icon(Icons.apps_outlined),
-            selectedIcon: Icon(Icons.apps),
-            label: 'Apps',
-          ),
-          NavigationDestination(
-            key: Key('nav_smart'),
-            icon: Icon(Icons.schedule_outlined),
-            selectedIcon: Icon(Icons.schedule),
-            label: 'Smart',
-          ),
-          NavigationDestination(
-            key: Key('nav_security'),
-            icon: Icon(Icons.shield_outlined),
-            selectedIcon: Icon(Icons.shield),
-            label: 'Security',
-          ),
-          NavigationDestination(
-            key: Key('nav_settings'),
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
-        ],
       ),
     );
   }
