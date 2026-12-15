@@ -33,5 +33,6 @@ extension DsToneX on DsTone {
       };
 
   /// A soft container fill for the tone (icons, banners, pills).
-  Color containerOf(DsPalette palette) => colorOf(palette).withValues(alpha: 0.12);
+  Color containerOf(DsPalette palette) =>
+      colorOf(palette).withValues(alpha: 0.12);
 }

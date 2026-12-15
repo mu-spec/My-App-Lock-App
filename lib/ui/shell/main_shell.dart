@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../design_system/design_system.dart';
 import '../screens/apps/apps_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/security/security_screen.dart';
@@ -47,11 +46,13 @@ class _MainShellState extends State<MainShell> {
     final bool brandedDark = Theme.of(context).brightness == Brightness.dark;
     // Phase 3B: Home renders its own branded header, so the shell carries
     // no AppBar; the other four screens keep their own titles untouched.
-    // Exactly ONE active indicator (the M3 pill) — never pill + underline.
+    // Exactly ONE active indicator — the concept-spec rounded-square tile.
+    // behind the selected glyph, white selected icon/label on dark,
+    // muted `#A9BCE0`/`#5B6688` inactive states.
     final Color inactive =
-        brandedDark ? const Color(0xFF9AA5C7) : const Color(0xFF5B6688);
-    final Color activeIcon =
-        brandedDark ? PremiumTokens.primaryLight : PremiumTokens.primary;
+        brandedDark ? const Color(0xFFA9BCE0) : const Color(0xFF5B6688);
+    final Color activeLabel =
+        brandedDark ? Colors.white : const Color(0xFF0B48E8);
     return Scaffold(
       body: IndexedStack(index: _selectedIndex, children: _screens),
       // NavigationBar has no iconTheme/navigationBarTheme parameters; icon
@@ -59,30 +60,31 @@ class _MainShellState extends State<MainShell> {
       // (closest NavigationBarThemeData wins over ThemeData's).
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarThemeData(
+          backgroundColor: brandedDark ? const Color(0xFF061638) : Colors.white,
+          indicatorColor: const Color(0xFF0B48E8),
+          indicatorShape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
             (Set<WidgetState> states) => IconThemeData(
               size: 24,
-              color:
-                  states.contains(WidgetState.selected) ? activeIcon : inactive,
+              color: states.contains(WidgetState.selected)
+                  ? Colors.white
+                  : inactive,
             ),
           ),
         ),
         child: NavigationBar(
-          backgroundColor: brandedDark ? const Color(0xFF071222) : null,
-          indicatorColor:
-              brandedDark ? const Color(0xFF0B2E63) : const Color(0xFFDFEAFD),
           elevation: 0,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
             (Set<WidgetState> states) => TextStyle(
               fontSize: 12,
               fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w600
+                  ? FontWeight.w700
                   : FontWeight.w500,
               color: states.contains(WidgetState.selected)
-                  ? (brandedDark
-                      ? PremiumTokens.textPrimary
-                      : const Color(0xFF141B36))
+                  ? activeLabel
                   : inactive,
             ),
           ),

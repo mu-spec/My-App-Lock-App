@@ -105,9 +105,8 @@ abstract final class PremiumTokens {
       dividerTheme: DividerThemeData(color: border),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: card,
-        contentTextStyle:
-            DsTypography.buildTextTheme(palette).bodyMedium ??
-                const TextStyle(color: textPrimary),
+        contentTextStyle: DsTypography.buildTextTheme(palette).bodyMedium ??
+            const TextStyle(color: textPrimary),
       ),
       extensions: <ThemeExtension<dynamic>>[
         const DsPaletteOverride(palette),

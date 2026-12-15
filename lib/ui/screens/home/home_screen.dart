@@ -438,7 +438,7 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: Icons.lock_rounded,
               label: 'Lock Apps',
               sub: 'Protect selected apps',
-              accent: const Color(0xFF26D8C2),
+              accent: const Color(0xFF078BFF),
               onTap: () => onNavigate?.call(1),
             ),
           ),

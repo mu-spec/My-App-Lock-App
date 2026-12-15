@@ -38,14 +38,20 @@ abstract final class DsThemes {
           side: BorderSide(color: palette.border.withValues(alpha: 0.6)),
         ),
       ),
+      // Concept-spec bottom navigation: solid electric-blue rounded-square
+      // tile behind the selected glyph, white selected icon, muted inactive.
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: palette.surface,
-        indicatorColor: palette.primary.withValues(alpha: 0.16),
         height: 68,
+        indicatorColor: palette.primary,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DsRadii.md),
+        ),
         iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
           (Set<WidgetState> states) => IconThemeData(
+            size: 24,
             color: states.contains(WidgetState.selected)
-                ? palette.primary
+                ? Colors.white
                 : palette.textSecondary,
           ),
         ),
@@ -54,9 +60,11 @@ abstract final class DsThemes {
             fontSize: 12,
             fontWeight: states.contains(WidgetState.selected)
                 ? FontWeight.w700
-                : FontWeight.w400,
+                : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? palette.primary
+                ? (palette.brightness == Brightness.dark
+                    ? Colors.white
+                    : palette.primary)
                 : palette.textSecondary,
           ),
         ),
@@ -73,6 +81,67 @@ abstract final class DsThemes {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(DsRadii.md),
         ),
+      ),
+      // Premium component foundations (blue switch/checkbox/radio, premium
+      // dialog/sheet surfaces, blue progress + text selection).
+      switchTheme: SwitchThemeData(
+        trackColor: WidgetStateProperty.resolveWith<Color?>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? palette.primary
+              : palette.border,
+        ),
+        thumbColor: WidgetStateProperty.resolveWith<Color?>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? Colors.white
+              : palette.textSecondary,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith<Color?>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? palette.primary
+              : palette.border,
+        ),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color?>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? palette.primary
+              : Colors.transparent,
+        ),
+        checkColor: Colors.white,
+        side: BorderSide(color: palette.border, width: 1.5),
+      ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith<Color?>(
+          (Set<WidgetState> states) => states.contains(WidgetState.selected)
+              ? palette.primary
+              : palette.textSecondary,
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surfaceElevated,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DsRadii.lg),
+          side: BorderSide(color: palette.border.withValues(alpha: 0.7)),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(DsRadii.xl),
+          ),
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: palette.primary,
+        linearTrackColor: palette.border,
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: palette.primary,
+        selectionColor: palette.primary.withValues(alpha: 0.30),
+        selectionHandleColor: palette.primary,
       ),
     );
   }

@@ -68,6 +68,16 @@ final ThemeData onboardingTheme = DsThemes.build(Brightness.light).copyWith(
       fontWeight: FontWeight.w600,
     ),
   ),
+  // Stage 1 isolation: the shared DsThemes.build base now carries a
+  // progress-indicator theme for the redesigned app. First-run presentation
+  // keeps its approved spinner resolution exactly as reviewed: value color
+  // from the midnight palette's primary, linear track from the scoped
+  // color scheme's secondaryContainer (the SDK Year2023 default), and no
+  // circular track (Year2023 paints none for indeterminate spinners).
+  progressIndicatorTheme: ProgressIndicatorThemeData(
+    color: PremiumSetup.palette.primary,
+    linearTrackColor: PremiumSetup.palette.toColorScheme().secondaryContainer,
+  ),
   extensions: <ThemeExtension<dynamic>>[
     DsPaletteOverride(PremiumSetup.palette, onboardingPresentation: true)
   ],

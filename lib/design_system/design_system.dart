@@ -13,6 +13,10 @@ export 'ds_theme.dart';
 export 'ds_tone.dart';
 export 'ds_typography.dart';
 
+export 'premium/premium_card.dart';
+export 'premium/premium_section_header.dart';
+export 'premium/status_chip.dart';
+
 export 'widgets/ds_button.dart';
 export 'widgets/ds_card.dart';
 export 'widgets/ds_dot_badge.dart';

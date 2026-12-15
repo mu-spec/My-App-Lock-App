@@ -26,25 +26,27 @@ class DsPalette {
     required this.onError,
   });
 
-  /// Dark palette — the brand's first-class look (navy + teal).
+  /// Dark palette — the approved premium identity (cobalt navy + electric
+  /// blue), matching the onboarding color identity exactly.
   static const DsPalette dark = DsPalette(
     brightness: Brightness.dark,
-    background: AppColors.navy900,
-    surface: AppColors.navy800,
-    surfaceElevated: AppColors.navy700,
-    border: Color(0xFF2A3866),
-    textPrimary: AppColors.textPrimary,
-    textSecondary: AppColors.textSecondary,
-    primary: AppColors.accent,
-    onPrimary: AppColors.navy900,
+    background: AppColors.navy900, // #030D27
+    surface: AppColors.navy800, // #061638
+    surfaceElevated: AppColors.navy700, // #0A1D43
+    border: Color(0xFF183A70),
+    textPrimary: AppColors.textPrimary, // #F5F8FF
+    textSecondary: AppColors.textSecondary, // #A9BCE0
+    primary: AppColors.accent, // #0B48E8
+    onPrimary: Colors.white,
     success: AppColors.success,
     warning: AppColors.warning,
     danger: AppColors.danger,
     info: Color(0xFF60A5FA),
-    onError: AppColors.navy900,
+    onError: Colors.white,
   );
 
-  /// Light palette — navy-tinted surfaces with the same teal accent.
+  /// Light palette — cool-white surfaces with the same electric-blue
+  /// identity (intentional premium counterpart, not an inversion).
   static const DsPalette light = DsPalette(
     brightness: Brightness.light,
     background: Color(0xFFF3F5FB),
@@ -53,7 +55,7 @@ class DsPalette {
     border: Color(0xFFD6DDF0),
     textPrimary: Color(0xFF141B36),
     textSecondary: Color(0xFF5B6688),
-    primary: Color(0xFF0D9488),
+    primary: Color(0xFF0B48E8),
     onPrimary: Colors.white,
     success: Color(0xFF059669),
     warning: Color(0xFFD97706),

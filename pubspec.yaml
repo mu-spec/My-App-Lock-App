@@ -76,6 +76,16 @@ flutter:
     - assets/illustrations/onboarding/protection_success.png
     - assets/illustrations/onboarding/protection_incomplete.png
     - assets/illustrations/onboarding/protection_unknown.png
+    - assets/premium_3d/art_advanced.png
+    - assets/premium_3d/art_empty_apps.png
+    - assets/premium_3d/art_empty_rules.png
+    - assets/premium_3d/art_error.png
+    - assets/premium_3d/art_lock_timing.png
+    - assets/premium_3d/art_notification_privacy.png
+    - assets/premium_3d/art_permissions.png
+    - assets/premium_3d/art_profiles.png
+    - assets/premium_3d/art_settings.png
+    - assets/premium_3d/art_success.png
 
   # Assets, fonts, and native plugin declarations get added here in later
   # phases (app icons cache, lock screen assets, platform plugins, ...).
