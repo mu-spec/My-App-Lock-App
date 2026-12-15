@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../design_system/design_system.dart';
 import '../screens/apps/apps_screen.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/security/security_screen.dart';
@@ -23,16 +24,6 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _selectedIndex = 0;
 
-  /// App-bar title per tab. Index order is the single source of truth for
-  /// both the [NavigationBar] destinations and the [IndexedStack] children.
-  static const List<String> _titles = <String>[
-    'Smart App Lock',
-    'Apps',
-    'Smart',
-    'Security',
-    'Settings',
-  ];
-
   // Rebuilt with the shell so Home (Phase 7 / M2), the Security Center
   // (Phase 9 / M1) and Apps (Phase 9 / M3: dismissed suggestions) learn when
   // their tab becomes visible. Same types and order keep every tab's state.
@@ -54,21 +45,41 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final bool brandedDark = Theme.of(context).brightness == Brightness.dark;
+    // Phase 3B: Home renders its own branded header, so the shell carries
+    // no AppBar; the other four screens keep their own titles untouched.
+    // Exactly ONE active indicator (the M3 pill) — never pill + underline.
+    final Color inactive =
+        brandedDark ? const Color(0xFF9AA5C7) : const Color(0xFF5B6688);
+    final Color activeIcon =
+        brandedDark ? PremiumTokens.primaryLight : PremiumTokens.primary;
     return Scaffold(
-      appBar: _selectedIndex != 0
-          ? null
-          : AppBar(
-              title: Text(_titles[_selectedIndex],
-                  style: _selectedIndex == 0
-                      ? const TextStyle(fontWeight: FontWeight.w800)
-                      : null),
-              centerTitle: _selectedIndex == 0 ? true : null,
-              backgroundColor: brandedDark ? const Color(0xFF071222) : null,
-            ),
       body: IndexedStack(index: _selectedIndex, children: _screens),
       bottomNavigationBar: NavigationBar(
         backgroundColor: brandedDark ? const Color(0xFF071222) : null,
-        indicatorColor: brandedDark ? const Color(0xFF104844) : null,
+        indicatorColor:
+            brandedDark ? const Color(0xFF0B2E63) : const Color(0xFFDFEAFD),
+        elevation: 0,
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
+          (Set<WidgetState> states) => TextStyle(
+            fontSize: 12,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w500,
+            color: states.contains(WidgetState.selected)
+                ? (brandedDark
+                    ? PremiumTokens.textPrimary
+                    : const Color(0xFF141B36))
+                : inactive,
+          ),
+        ),
+        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
+          (Set<WidgetState> states) => IconThemeData(
+            size: 24,
+            color:
+                states.contains(WidgetState.selected) ? activeIcon : inactive,
+          ),
+        ),
         selectedIndex: _selectedIndex,
         onDestinationSelected: _selectTab,
         destinations: const <NavigationDestination>[
@@ -86,8 +97,8 @@ class _MainShellState extends State<MainShell> {
           ),
           NavigationDestination(
             key: Key('nav_smart'),
-            icon: Icon(Icons.auto_awesome_outlined),
-            selectedIcon: Icon(Icons.auto_awesome),
+            icon: Icon(Icons.schedule_outlined),
+            selectedIcon: Icon(Icons.schedule),
             label: 'Smart',
           ),
           NavigationDestination(
