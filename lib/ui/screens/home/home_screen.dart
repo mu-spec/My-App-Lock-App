@@ -156,13 +156,18 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     }
 
-    final Future<Result<List<ProtectedApp>>> appsRead = () async {
+    // Explicitly typed (readGrace pattern): an untyped `Result.failure(e)`
+    // inside an anonymous closure inferred `Result<dynamic>` and failed the
+    // `Future<Result<List<ProtectedApp>>>` assignment.
+    Future<Result<List<ProtectedApp>>> readApps() async {
       try {
         return await container.protectedApps.getProtectedApps();
       } catch (e) {
-        return Result.failure(e);
+        return Result<List<ProtectedApp>>.failure(e);
       }
-    }();
+    }
+
+    final Future<Result<List<ProtectedApp>>> appsRead = readApps();
 
     final Future<Result<Duration>> graceRead = readGrace();
     final Future<Set<String>?> dismissedRead = readDismissed();

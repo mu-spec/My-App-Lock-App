@@ -60,6 +60,18 @@ class _MainShellState extends State<MainShell> {
             brandedDark ? const Color(0xFF0B2E63) : const Color(0xFFDFEAFD),
         elevation: 0,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        // NavigationBar takes labelTextStyle directly but has NO iconTheme
+        // constructor parameter — icon styling is scoped through the theme
+        // (NavigationBarThemeData.iconTheme), same resolver as before.
+        navigationBarTheme: NavigationBarThemeData(
+          iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
+            (Set<WidgetState> states) => IconThemeData(
+              size: 24,
+              color:
+                  states.contains(WidgetState.selected) ? activeIcon : inactive,
+            ),
+          ),
+        ),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
           (Set<WidgetState> states) => TextStyle(
             fontSize: 12,
@@ -71,13 +83,6 @@ class _MainShellState extends State<MainShell> {
                     ? PremiumTokens.textPrimary
                     : const Color(0xFF141B36))
                 : inactive,
-          ),
-        ),
-        iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
-          (Set<WidgetState> states) => IconThemeData(
-            size: 24,
-            color:
-                states.contains(WidgetState.selected) ? activeIcon : inactive,
           ),
         ),
         selectedIndex: _selectedIndex,
