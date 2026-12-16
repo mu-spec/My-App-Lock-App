@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../design_system/ds_context.dart';
 import '../../design_system/ds_palette_override.dart';
 
 /// Decorative, dimensional icon surface. Labels and actions are supplied by
@@ -43,8 +44,12 @@ class PremiumIconTile extends StatelessWidget {
     }
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final double radius = size * .28;
+    // Stage 8: the non-onboarding tile surface joins the approved identity
+    // family (cobalt/icy surfaces, electric-blue ink). Legacy mint/teal
+    // treatment removed; an explicit accent still wins.
+    final DsPalette palette = context.dsColors;
     final Color ink = accent == null
-        ? (dark ? const Color(0xFF36E7CD) : const Color(0xFF007F78))
+        ? palette.primary
         : dark
             ? accent!
             : Color.lerp(accent!, Colors.black, .42)!;
@@ -58,22 +63,14 @@ class PremiumIconTile extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const <Color>[
-                    Color(0xFF205E6B),
-                    Color(0xFF0B3748),
-                    Color(0xFF092938)
-                  ]
-                : const <Color>[
-                    Color(0xFFE2FAF5),
-                    Color(0xFFB8E9E2),
-                    Color(0xFFDAF4F0)
-                  ],
+                ? const <Color>[Color(0xFF0A1D43), Color(0xFF061638)]
+                : const <Color>[Colors.white, Color(0xFFF2F6FC)],
           ),
           border: Border.all(
-              color: dark ? const Color(0xFF378A8C) : const Color(0xFF9CCFCA)),
+              color: dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC)),
           boxShadow: <BoxShadow>[
             BoxShadow(
-                color: dark ? const Color(0x331CDCC5) : const Color(0x1A087F77),
+                color: dark ? const Color(0x330B48E8) : const Color(0x1A0B48E8),
                 blurRadius: 12,
                 offset: const Offset(0, 3)),
           ],
@@ -88,7 +85,7 @@ class PremiumIconTile extends StatelessWidget {
                   decoration: BoxDecoration(
                       gradient: LinearGradient(colors: <Color>[
                     Colors.transparent,
-                    Colors.white.withValues(alpha: .38),
+                    Colors.white.withValues(alpha: dark ? .38 : .55),
                     Colors.transparent,
                   ])))),
           ShaderMask(
@@ -105,11 +102,11 @@ class PremiumIconTile extends StatelessWidget {
             child: Icon(icon,
                 size: size * .55,
                 color: Colors.white,
-                shadows: dark
-                    ? const <Shadow>[
-                        Shadow(color: Color(0x8051EBD6), blurRadius: 12)
-                      ]
-                    : null),
+                shadows: <Shadow>[
+                  Shadow(
+                      color: palette.primary.withValues(alpha: .5),
+                      blurRadius: 12)
+                ]),
           ),
         ]),
       ),

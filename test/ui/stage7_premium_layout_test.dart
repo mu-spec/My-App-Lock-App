@@ -42,7 +42,7 @@ void main() {
     final String pubspec = File('pubspec.yaml').readAsStringSync();
     for (final String asset in <String>[
       'assets/premium_3d/art_fingerprint.png',
-      'assets/illustrations/shield_padlock_hero.png',
+      'assets/illustrations/shield_padlock_hero_light.png',
       'assets/premium_3d/art_theme_appearance.png',
     ]) {
       expect(File(asset).existsSync(), isTrue, reason: asset);
@@ -76,8 +76,8 @@ void main() {
         reason: 'exactly the onboarding app-bar branch remains');
     final String unlock =
         File('lib/ui/screens/pin/pin_unlock_screen.dart').readAsStringSync();
-    expect(unlock, contains('shield_padlock_hero.png'),
-        reason: 'protected-app identity artwork');
+    expect(unlock, contains('shield_padlock_hero_light.png'),
+        reason: 'identity artwork uses the light-mode-safe variant');
     expect(unlock, contains('art_fingerprint.png'),
         reason: 'biometric presentation artwork');
     expect(unlock, contains('showKeyBackground: true'),
@@ -89,7 +89,7 @@ void main() {
             .readAsStringSync();
     expect(patternUnlock, contains('premiumStyle: true'),
         reason: 'premium pattern grid on the unlock screen');
-    expect(patternUnlock, contains('shield_padlock_hero.png'));
+    expect(patternUnlock, contains('shield_padlock_hero_light.png'));
   });
 
   testWidgets('PIN unlock: identity header, instruction and 48 dp keys',

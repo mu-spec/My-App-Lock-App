@@ -42,14 +42,18 @@ object ProtectionOverlayController {
             val appContext = context.applicationContext
             val manager = appContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager
             val root = FrameLayout(appContext).apply {
-                setBackgroundColor(Color.rgb(17, 20, 28))
+                // Stage 8 (presentation-only, authorized): approved deep
+                // navy #030D27 replaces the legacy #11141C shield color.
+                // Opacity, flags, timing and lifecycle are unchanged.
+                setBackgroundColor(Color.rgb(3, 13, 39))
                 isClickable = true
                 isFocusable = true
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             }
             val messageView = TextView(appContext).apply {
                 text = DEFAULT_MESSAGE
-                setTextColor(Color.WHITE)
+                // Approved primary text #F5F8FF (readable on #030D27).
+                setTextColor(Color.rgb(245, 248, 255))
                 textSize = 20f
                 gravity = Gravity.CENTER
             }

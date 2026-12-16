@@ -61,6 +61,7 @@ flutter:
     - assets/home_status/status_checking.png
     - assets/home_status/status_pending.png
     - assets/illustrations/shield_padlock_hero.png
+    - assets/illustrations/shield_padlock_hero_light.png
     - assets/illustrations/welcome_isometric_phone.png
     - assets/illustrations/onboarding/unlock_methods.png
     - assets/illustrations/onboarding/pin_length.png

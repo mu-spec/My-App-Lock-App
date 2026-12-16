@@ -452,7 +452,9 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
       children: <Widget>[
         ExcludeSemantics(
           child: Image.asset(
-            'assets/illustrations/shield_padlock_hero.png',
+            // Light-mode-safe variant (no dark halo); the approved
+            // original stays untouched for Splash.
+            'assets/illustrations/shield_padlock_hero_light.png',
             width: 46,
             height: 46,
             fit: BoxFit.contain,

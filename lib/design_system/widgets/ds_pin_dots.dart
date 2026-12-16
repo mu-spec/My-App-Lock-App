@@ -60,9 +60,10 @@ class DsPinDots extends StatelessWidget {
                 color: i < filled ? fillColor : emptyColor,
                 width: 2,
               ),
-              // Stage 7: subtle brand glow on filled indicators only;
-              // the filled/empty/error colors themselves are unchanged.
-              boxShadow: i < filled && !error
+              // Stage 7: subtle brand glow on filled indicators, scoped to
+              // operational presentation only — onboarding visuals stay
+              // exactly as approved. Filled/empty/error colors unchanged.
+              boxShadow: i < filled && !error && !scoped
                   ? <BoxShadow>[
                       BoxShadow(
                         color: fillColor.withValues(alpha: 0.35),

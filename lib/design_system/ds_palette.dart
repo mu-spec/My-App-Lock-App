@@ -49,7 +49,9 @@ class DsPalette {
   /// identity (intentional premium counterpart, not an inversion).
   static const DsPalette light = DsPalette(
     brightness: Brightness.light,
-    background: Color(0xFFF3F5FB),
+    // Stage 8: matches the approved light screen gradient top
+    // (#F2F6FC → #ECEFF8); the legacy #F3F5FB scaffold tint is gone.
+    background: Color(0xFFF2F6FC),
     surface: Colors.white,
     surfaceElevated: Color(0xFFE9EEF8),
     border: Color(0xFFD6DDF0),
