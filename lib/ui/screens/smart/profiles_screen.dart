@@ -192,9 +192,13 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          title: const Text(ProfileText.manageTitle),
+          title: Text(ProfileText.manageTitle,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800)),
           backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF071222)
+              ? const Color(0xFF061638)
               : null),
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -202,8 +206,8 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: Theme.of(context).brightness == Brightness.dark
-                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+                    ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                    : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)])),
         child: SafeArea(
           child: ListView(
             key: const Key('profiles_list'),
@@ -265,6 +269,20 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       rules: _rules,
     );
     return <Widget>[
+      _activeSummary(context, set, status),
+      const SizedBox(height: DsSpacing.lg),
+      Semantics(
+          header: true,
+          child: Text('Available profiles',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800))),
+      const SizedBox(height: DsSpacing.sm),
+      for (final SecurityProfile p in set.profiles) ...<Widget>[
+        _tile(context, set, p, status),
+        const SizedBox(height: DsSpacing.md),
+      ],
       SmartWideButton(
         key: const Key('profile_new'),
         label: ProfileText.create,
@@ -290,20 +308,63 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ),
-      const SizedBox(height: DsSpacing.lg),
-      Semantics(
-          header: true,
-          child: Text('Available profiles',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800))),
-      const SizedBox(height: DsSpacing.sm),
-      for (final SecurityProfile p in set.profiles) ...<Widget>[
-        _tile(context, set, p, status),
-        const SizedBox(height: DsSpacing.md),
-      ],
     ];
+  }
+
+  /// Phase 11 / M4 (Stage 4): compact active-profile summary above the list.
+  /// Everything shown is derived from the saved set and the native record —
+  /// the same genuine values the active tile reports.
+  Widget _activeSummary(
+    BuildContext context,
+    SecurityProfileSet set,
+    ProfileNativeStatus status,
+  ) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final SecurityProfile active = set.active;
+    final TextStyle? secondary =
+        Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: context.dsColors.textSecondary,
+            );
+    return DsCard(
+      key: const Key('profile_active_summary'),
+      color: dark ? const Color(0xFF0A1D43) : Colors.white,
+      borderColor: context.dsColors.primary,
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (MediaQuery.textScalerOf(context).scale(14) < 20) ...<Widget>[
+            PremiumIconTile(
+                icon: Icons.verified_user_rounded,
+                size: 44,
+                accent: context.dsColors.primary),
+            const SizedBox(width: DsSpacing.sm),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  '${ProfileText.heading}: ${active.name}',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: DsSpacing.xxs),
+                Text(ProfileText.summary(active), style: secondary),
+                const SizedBox(height: DsSpacing.xxs),
+                Text(
+                  ProfileText.nativeStatus(status),
+                  key: const Key('profile_active_summary_status'),
+                  style: secondary?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _tile(
@@ -325,19 +386,30 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
       child: DsCard(
         key: Key('profile_tile_${p.id}'),
         color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF102C40)
+            ? const Color(0xFF0A1D43)
             : Colors.white,
         borderColor: active
             ? context.dsColors.primary
             : (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF315263)
-                : const Color(0xFFD3E2E8)),
+                ? const Color(0xFF183A70)
+                : const Color(0xFFC5D6EC)),
         onTap: active || _busy ? null : () => _switchTo(p),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             if (MediaQuery.textScalerOf(context).scale(14) < 20) ...<Widget>[
-              const PremiumIconTile(icon: Icons.layers_rounded, size: 44),
+              PremiumIconTile(
+                icon: switch (p.kind) {
+                  SecurityProfileKind.home => Icons.home_rounded,
+                  SecurityProfileKind.work => Icons.work_rounded,
+                  SecurityProfileKind.guest => Icons.group_rounded,
+                  SecurityProfileKind.kids => Icons.child_care_rounded,
+                  SecurityProfileKind.normal => Icons.shield_rounded,
+                  null => Icons.layers_rounded,
+                },
+                size: 44,
+                accent: context.dsColors.primary,
+              ),
               const SizedBox(width: DsSpacing.sm),
             ],
             Expanded(

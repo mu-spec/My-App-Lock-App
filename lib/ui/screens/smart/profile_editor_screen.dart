@@ -260,7 +260,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF071222)
+              ? const Color(0xFF061638)
               : null,
           title: Text(
             _isNew ? ProfileText.editorNewTitle : ProfileText.editorEditTitle,
@@ -272,6 +272,33 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
             key: const Key('profile_editor_list'),
             padding: DsInsets.screen,
             children: <Widget>[
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                  // One-shot entrance; skipped when the user reduces motion.
+                  child: TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOut,
+                    builder:
+                        (BuildContext context, double value, Widget? child) =>
+                            Opacity(
+                      opacity:
+                          MediaQuery.disableAnimationsOf(context) ? 1 : value,
+                      child: child,
+                    ),
+                    child: ExcludeSemantics(
+                      child: Image.asset(
+                        'assets/premium_3d/art_profiles.png',
+                        height: 96,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               if (_nameEditable)
                 TextField(
                   key: const Key('profile_editor_name'),
@@ -284,7 +311,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                     errorText: _nameError,
                     filled: true,
                     fillColor: Theme.of(context).brightness == Brightness.dark
-                        ? const Color(0xFF102C40)
+                        ? const Color(0xFF0A1D43)
                         : Colors.white,
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16)),
@@ -324,8 +351,10 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Row(children: <Widget>[
-                          const PremiumIconTile(
-                              icon: Icons.shield_rounded, size: 42),
+                          PremiumIconTile(
+                              icon: Icons.shield_rounded,
+                              size: 42,
+                              accent: context.dsColors.primary),
                           const SizedBox(width: DsSpacing.sm),
                           Expanded(
                               child: Text('Extra protection for all',
@@ -371,8 +400,10 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                                   repository: container.installedApps,
                                   size: 40)
                             else
-                              const PremiumIconTile(
-                                  icon: Icons.apps_rounded, size: 40),
+                              PremiumIconTile(
+                                  icon: Icons.apps_rounded,
+                                  size: 40,
+                                  accent: context.dsColors.primary),
                             const SizedBox(width: DsSpacing.sm),
                             Expanded(
                                 child: Column(
@@ -441,8 +472,8 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
   Widget _profileSurface(BuildContext context, Widget child) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     return DsCard(
-      color: dark ? const Color(0xFF102C40) : Colors.white,
-      borderColor: dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8),
+      color: dark ? const Color(0xFF0A1D43) : Colors.white,
+      borderColor: dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC),
       padding: const EdgeInsets.all(14),
       child: child,
     );

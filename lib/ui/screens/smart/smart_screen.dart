@@ -220,15 +220,14 @@ class _SmartScreenState extends State<SmartScreen> {
     final List<SmartRule>? rules = _rules;
     final bool canCreate = rules != null && !_loading;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final bool largeText = MediaQuery.textScalerOf(context).scale(14) >= 20;
     return DecoratedBox(
       decoration: BoxDecoration(
           gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
         colors: dark
-            ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-            : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+            ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+            : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
       )),
       child: SafeArea(
         child: ListView(
@@ -243,6 +242,34 @@ class _SmartScreenState extends State<SmartScreen> {
                         .headlineSmall
                         ?.copyWith(fontWeight: FontWeight.w900))),
             const SizedBox(height: 6),
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: DsSpacing.xs),
+                // One-shot entrance; fully skipped when the user reduces
+                // motion (the opacity is forced to 1 from the first frame).
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOut,
+                  builder:
+                      (BuildContext context, double value, Widget? child) =>
+                          Opacity(
+                    opacity:
+                        MediaQuery.disableAnimationsOf(context) ? 1 : value,
+                    child: child,
+                  ),
+                  child: ExcludeSemantics(
+                    child: Image.asset(
+                      'assets/premium_3d/art_smart_rules.png',
+                      height: 118,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Text(SmartScreen.description,
                 style: Theme.of(context)
                     .textTheme
@@ -253,8 +280,7 @@ class _SmartScreenState extends State<SmartScreen> {
                 onProfiles:
                     AppScope.read(context) == null ? null : _openProfiles),
             const SizedBox(height: 16),
-            if (largeText &&
-                AppScope.read(context) != null &&
+            if (AppScope.read(context) != null &&
                 (_profiles != null || _profileError != null)) ...<Widget>[
               _profileCard(context),
               const SizedBox(height: DsSpacing.lg),
@@ -271,12 +297,6 @@ class _SmartScreenState extends State<SmartScreen> {
               onPressed: canCreate ? () => _openEditor() : null,
             ),
             const SizedBox(height: DsSpacing.lg),
-            if (!largeText &&
-                AppScope.read(context) != null &&
-                (_profiles != null || _profileError != null)) ...<Widget>[
-              _profileCard(context),
-              const SizedBox(height: DsSpacing.lg),
-            ],
             if (rules != null &&
                 rules.isNotEmpty &&
                 AppScope.read(context) != null)
@@ -343,21 +363,29 @@ class _SmartScreenState extends State<SmartScreen> {
         DsCard(
           key: const Key('smart_rules_empty'),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(children: <Widget>[
-                const PremiumIconTile(
-                    icon: Icons.auto_awesome_rounded, size: 46),
-                const SizedBox(width: DsSpacing.sm),
-                Expanded(
-                    child: Text(SmartRuleText.emptyTitle,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800))),
-              ]),
+              Center(
+                child: ExcludeSemantics(
+                  child: Image.asset(
+                    'assets/premium_3d/art_empty_rules.png',
+                    height: 88,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                  ),
+                ),
+              ),
               const SizedBox(height: DsSpacing.sm),
+              Text(SmartRuleText.emptyTitle,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: DsSpacing.xs),
               Text(SmartRuleText.emptyBody,
+                  textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme
                       .bodyMedium
@@ -451,13 +479,16 @@ class _SmartScreenState extends State<SmartScreen> {
     final bool large = MediaQuery.textScalerOf(context).scale(14) >= 20;
     return DsCard(
       key: const Key('smart_profile_card'),
-      color: dark ? const Color(0xFF102C40) : Colors.white,
-      borderColor: dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8),
+      color: dark ? const Color(0xFF0A1D43) : Colors.white,
+      borderColor: dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC),
       padding: const EdgeInsets.all(12),
       child:
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
         if (!large) ...<Widget>[
-          const PremiumIconTile(icon: Icons.layers_rounded, size: 44),
+          PremiumIconTile(
+              icon: Icons.layers_rounded,
+              size: 44,
+              accent: context.dsColors.primary),
           const SizedBox(width: 12),
         ],
         Expanded(
@@ -532,11 +563,11 @@ class _SmartScreenState extends State<SmartScreen> {
     return DsCard(
       key: Key('smart_rule_${rule.id}'),
       color: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF102C40)
+          ? const Color(0xFF0A1D43)
           : Colors.white,
       borderColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF315263)
-          : const Color(0xFFD3E2E8),
+          ? const Color(0xFF183A70)
+          : const Color(0xFFC5D6EC),
       onTap: busy ? null : () => _openEditor(rule),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
@@ -572,10 +603,10 @@ class _SmartScreenState extends State<SmartScreen> {
                       .titleMedium
                       ?.copyWith(fontWeight: FontWeight.w800)),
               const SizedBox(height: 3),
-              Text(apps, style: secondary),
               Text(
                   '${SmartRuleText.days(rule.days)} · ${SmartRuleText.time(rule.time)}',
                   style: secondary),
+              Text(apps, style: secondary),
               Text(
                   rule.isProfileRule && set != null
                       ? SmartRuleText.profileSummary(profileName)
@@ -628,10 +659,10 @@ class _SmartSections extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: dark ? const Color(0xFF102A3C) : Colors.white,
+        color: dark ? const Color(0xFF0A1D43) : Colors.white,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-            color: dark ? const Color(0xFF305367) : const Color(0xFFD3E2E8)),
+            color: dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC)),
       ),
       child: Row(children: <Widget>[
         Expanded(

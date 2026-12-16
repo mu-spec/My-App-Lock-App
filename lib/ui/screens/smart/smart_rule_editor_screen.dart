@@ -6,6 +6,7 @@ import '../../../app/app_scope.dart';
 import '../../../data/models/app_security_level.dart';
 import '../../../data/models/protected_app.dart';
 import '../../../design_system/design_system.dart';
+import '../../../design_system/security/app_level_colors.dart';
 import '../../../profiles/security_profile.dart';
 import '../../../profiles/security_profile_policy.dart';
 import '../../../rules/smart_rule.dart';
@@ -448,7 +449,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
       child: Scaffold(
         appBar: AppBar(
           backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF071222)
+              ? const Color(0xFF061638)
               : null,
           title: Text(_isNew ? SmartRuleText.newTitle : SmartRuleText.editTitle,
               style: Theme.of(context)
@@ -462,8 +463,8 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: Theme.of(context).brightness == Brightness.dark
-                ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+                ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
           )),
           child: SafeArea(
             child: ListView(
@@ -559,7 +560,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
               errorText: _submitted ? _nameError : null,
               filled: true,
               fillColor: Theme.of(context).brightness == Brightness.dark
-                  ? const Color(0xFF102C40)
+                  ? const Color(0xFF0A1D43)
                   : Colors.white,
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -666,15 +667,15 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
       child: Material(
         color: selected
             ? context.dsColors.primary.withValues(alpha: dark ? .18 : .10)
-            : (dark ? const Color(0xFF102C40) : Colors.white),
+            : (dark ? const Color(0xFF0A1D43) : Colors.white),
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
             side: BorderSide(
                 color: selected
                     ? context.dsColors.primary
                     : (dark
-                        ? const Color(0xFF315263)
-                        : const Color(0xFFD3E2E8)))),
+                        ? const Color(0xFF183A70)
+                        : const Color(0xFFC5D6EC)))),
         child: InkWell(
           onTap: _saving ? null : toggle,
           borderRadius: BorderRadius.circular(14),
@@ -785,7 +786,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
         showCheckmark: false,
         selectedColor: context.dsColors.primary,
         backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF102C40)
+            ? const Color(0xFF0A1D43)
             : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         selected: _days.contains(day),
@@ -822,8 +823,10 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
           SwitchListTile(
             key: const Key('smart_all_day'),
             contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-            secondary:
-                const PremiumIconTile(icon: Icons.schedule_rounded, size: 40),
+            secondary: PremiumIconTile(
+                icon: Icons.schedule_rounded,
+                size: 40,
+                accent: context.dsColors.primary),
             title: Text(SmartRuleText.allDay,
                 style: Theme.of(context)
                     .textTheme
@@ -838,7 +841,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
                 indent: 12,
                 endIndent: 12,
                 color:
-                    dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8)),
+                    dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC)),
             if (largeText) ...<Widget>[start, end] else
               Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -907,14 +910,35 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
                 selected
                     ? Icons.radio_button_checked
                     : Icons.radio_button_unchecked,
+                color: _levelAccent(context, action),
               ),
               title: Text(action.label,
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: _levelAccent(context, action),
+                  )),
               subtitle: Text(SmartRuleText.actionDescription(action)),
               onTap: available ? () => setState(() => _action = action) : null,
             )),
       ),
     );
+  }
+
+  /// Centralized level accents (Stage 4): the three genuine levels use
+  /// [AppLevelColors]; Unlocked stays unavailable in its neutral disabled
+  /// ink; "Apply profile" uses the app's primary accent. Presentation only.
+  Color? _levelAccent(BuildContext context, SmartRuleAction action) {
+    final Brightness brightness = Theme.of(context).brightness;
+    return switch (action) {
+      SmartRuleAction.standard =>
+        AppLevelColors.ink(AppSecurityLevel.standard, brightness),
+      SmartRuleAction.sensitive =>
+        AppLevelColors.ink(AppSecurityLevel.sensitive, brightness),
+      SmartRuleAction.critical =>
+        AppLevelColors.ink(AppSecurityLevel.critical, brightness),
+      SmartRuleAction.applyProfile => context.dsColors.primary,
+      SmartRuleAction.unlocked => null,
+    };
   }
 
   /// Phase 11 / M3: the profile picker of an "Apply profile" rule.
@@ -1129,12 +1153,12 @@ class _EditorTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: selected
             ? context.dsColors.primary.withValues(alpha: dark ? .20 : .10)
-            : (dark ? const Color(0xFF102C40) : Colors.white),
+            : (dark ? const Color(0xFF0A1D43) : Colors.white),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
             color: selected
                 ? context.dsColors.primary
-                : (dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8))),
+                : (dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC))),
       ),
       child: ClipRRect(
           borderRadius: BorderRadius.circular(14),

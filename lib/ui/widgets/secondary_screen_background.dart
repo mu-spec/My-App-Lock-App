@@ -15,8 +15,8 @@ class SecondaryScreenBackground extends StatelessWidget {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-              : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+              ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+              : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
         ),
       ),
       child: child,

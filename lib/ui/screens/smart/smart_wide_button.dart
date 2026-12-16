@@ -36,7 +36,7 @@ class SmartWideButton extends StatelessWidget {
         style: FilledButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          minimumSize: const Size.fromHeight(44),
+          minimumSize: const Size.fromHeight(48),
           padding: const EdgeInsets.symmetric(
             horizontal: DsSpacing.lg,
             vertical: DsSpacing.sm,
