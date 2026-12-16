@@ -5,10 +5,17 @@ import '../ds_palette.dart';
 
 /// One option of a [DsSegmented] filter.
 class DsSegment<T> {
-  const DsSegment({required this.value, required this.label});
+  const DsSegment({required this.value, this.label, this.count});
 
   final T value;
-  final String label;
+
+  /// The segment word (kept as its own text node so exact-label lookups
+  /// and semantics stay stable).
+  final String? label;
+
+  /// Optional genuine count rendered as a separate "(N)" text node
+  /// beside [label] (Stage 3: "All (44)" without changing the label).
+  final int? count;
 }
 
 /// Generic single-select segmented control (Phase 3D).
@@ -40,12 +47,25 @@ class DsSegmented<T> extends StatelessWidget {
         for (final DsSegment<T> segment in segments)
           ButtonSegment<T>(
             value: segment.value,
-            label: Text(segment.label),
+            label: segment.label == null && segment.count == null
+                ? const SizedBox.shrink()
+                : segment.count == null
+                    ? Text(segment.label!)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Text(segment.label!),
+                          const SizedBox(width: 3),
+                          Text('(${segment.count})'),
+                        ],
+                      ),
           ),
       ],
       selected: <T>{selected},
       onSelectionChanged: (Set<T> selection) => onSelected(selection.first),
-      style: (style ?? const ButtonStyle()).merge(ButtonStyle(
+      // Palette defaults first; a caller-provided style wins where set
+      // (Stage 3: the Apps filter bar overrides the concept colors).
+      style: ButtonStyle(
         visualDensity: VisualDensity.compact,
         backgroundColor: WidgetStateProperty.resolveWith<Color?>(
           (Set<WidgetState> states) => states.contains(WidgetState.selected)
@@ -66,7 +86,7 @@ class DsSegmented<T> extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
         ),
-      )),
+      ).merge(style ?? const ButtonStyle()),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../../data/models/app_security_level.dart';
 import '../../../data/models/protected_app.dart';
 import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
+import '../../../design_system/security/app_level_colors.dart';
 import '../../widgets/app_icon.dart';
 import '../../widgets/premium_icon_tile.dart';
 import 'security_level_sheet.dart';
@@ -944,6 +945,19 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           .length
       : 0;
 
+  /// Genuine per-segment counts (Stage 3: the approved filter chips show
+  /// "All (44)" / "Protected (4)" / "Unprotected (40)"). Only rendered
+  /// once the catalog is ready, so these are always real.
+  int _countFor(AppsFilter filter) => switch (filter) {
+        AppsFilter.all => _apps.length,
+        AppsFilter.protected => _apps
+            .where((AppEntry app) => _protected.contains(app.packageName))
+            .length,
+        AppsFilter.unprotected => _apps
+            .where((AppEntry app) => !_protected.contains(app.packageName))
+            .length,
+      };
+
   Future<void> _load({bool refreshCatalog = false}) async {
     final int generation = ++_fetchGeneration;
     setState(() => _state = _LoadState.loading);
@@ -1065,9 +1079,86 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     }
   }
 
+  /// Switches the list to the genuine "new apps to review" filter with
+  /// the search cleared (shared by the header badge and the Stage-3
+  /// review section — same behavior, no new capability).
+  void _openReviewFilter() {
+    if (_selectionMode) return;
+    setState(() {
+      _extraFilter = _ExtraFilter.newApps;
+      _filter = AppsFilter.all;
+      _searchController.clear();
+      _query = '';
+      _recomputeVisible();
+    });
+  }
+
+  /// Stage 3 §7: compact premium presentation of the pending review work
+  /// (genuine counts only; shown while anything is unreviewed).
+  Widget _reviewSection(bool dark) {
+    final Color accent =
+        dark ? const Color(0xFF60A5FA) : const Color(0xFF0B48E8);
+    return Container(
+      key: const Key('apps_review_section'),
+      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      decoration: BoxDecoration(
+        color: dark ? const Color(0xFF0A1D43) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border:
+            Border.all(color: context.dsColors.border.withValues(alpha: .7)),
+      ),
+      child: Row(
+        children: <Widget>[
+          PremiumIconTile(
+            icon: Icons.new_releases_outlined,
+            size: 40,
+            accent: accent,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'New Apps to Review',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15.5,
+                        color: context.dsColors.textPrimary,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _newAppCount == 1
+                      ? '1 app waiting for review'
+                      : '$_newAppCount apps waiting for review',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.dsColors.textSecondary,
+                      ),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const Key('apps_review_section_action'),
+            onPressed: _openReviewFilter,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              foregroundColor: accent,
+              textStyle:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+            child: const Text('Review'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final bool motion = !MediaQuery.disableAnimationsOf(context);
     final int visibleCount = _visible.length;
     final String countLabel = _isFiltered
         ? '$visibleCount / ${_apps.length}'
@@ -1088,7 +1179,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           builder: (BuildContext context, BoxConstraints constraints) {
             final bool stacked = constraints.maxWidth < 360 &&
                 MediaQuery.textScalerOf(context).scale(14) > 17;
-            final Widget title = Semantics(
+            // Stage 3 §10: lightweight cross-fade between the screen title
+            // and the selection counter (distinct subtree keys, so no two
+            // keyed titles ever coexist; skipped under reduced motion).
+            final Widget titleContent = Semantics(
               header: true,
               child: Text(
                 _selectionMode
@@ -1097,9 +1191,24 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                 key: _selectionMode ? const Key('apps_selection_title') : null,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w800,
+                      fontSize: 26,
+                      color: context.dsColors.textPrimary,
                     ),
               ),
             );
+            final Widget title = motion
+                ? AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 150),
+                    switchInCurve: Curves.easeOut,
+                    switchOutCurve: Curves.easeIn,
+                    child: KeyedSubtree(
+                      key: ValueKey<String>(_selectionMode
+                          ? 'apps_mode_selection'
+                          : 'apps_mode_header'),
+                      child: titleContent,
+                    ),
+                  )
+                : titleContent;
             final List<Widget> actions = <Widget>[
               if (_selectionMode)
                 IconButton(
@@ -1114,16 +1223,19 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       : Icons.tune_rounded),
                 ),
               if (_state == _LoadState.ready) ...<Widget>[
-                TextButton.icon(
+                TextButton(
                   key: const Key('apps_select_button'),
                   onPressed:
                       _selectionMode ? _exitSelectionMode : _enterSelectionMode,
-                  icon: Icon(
-                      _selectionMode
-                          ? Icons.close_rounded
-                          : Icons.checklist_rounded,
-                      size: 19),
-                  label: Text(_selectionMode
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    foregroundColor: dark
+                        ? const Color(0xFF60A5FA)
+                        : const Color(0xFF0B48E8),
+                    textStyle: const TextStyle(
+                        fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                  child: Text(_selectionMode
                       ? AppsScreen.cancelLabel
                       : AppsScreen.selectLabel),
                 ),
@@ -1179,9 +1291,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
             key: const Key('apps_search_field'),
             controller: _searchController,
             borderRadius: 24,
-            fillColor: dark ? const Color(0xFF142F43) : Colors.white,
+            fillColor: dark ? const Color(0xFF0A1D43) : Colors.white,
             hint: AppsScreen.searchHint,
-            leadingIcon: const Icon(Icons.search),
+            leadingIcon: Icon(Icons.search,
+                color: context.dsColors.textSecondary, size: 20),
             trailingIcon: _query.isEmpty
                 ? null
                 : IconButton(
@@ -1209,7 +1322,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       for (final AppsFilter filter in AppsFilter.values)
                         ChoiceChip(
                           key: Key('apps_status_${filter.name}'),
-                          label: Text(filter.label),
+                          label: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              Text(filter.label),
+                              const SizedBox(width: 3),
+                              Text('(${_countFor(filter)})'),
+                            ],
+                          ),
                           selected: _filter == filter,
                           onSelected: (_) => _setFilter(filter),
                         ),
@@ -1223,30 +1343,38 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                           DsSegment<AppsFilter>(
                             value: filter,
                             label: filter.label,
+                            count: _countFor(filter),
                           ),
                       ],
                       selected: _filter,
                       onSelected: _setFilter,
+                      // Approved concept: solid electric-blue selection on
+                      // a navy track; icy ink on the unselected segments.
                       style: ButtonStyle(
                         padding:
                             const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-                                EdgeInsets.symmetric(horizontal: 9)),
+                                EdgeInsets.symmetric(horizontal: 12)),
                         textStyle: WidgetStatePropertyAll<TextStyle?>(
-                            Theme.of(context).textTheme.labelLarge?.copyWith(
-                                fontSize: 14, fontWeight: FontWeight.w800)),
+                          Theme.of(context).textTheme.labelLarge?.copyWith(
+                              fontSize: 14, fontWeight: FontWeight.w800),
+                        ),
                         backgroundColor:
                             WidgetStateProperty.resolveWith<Color?>((states) =>
                                 states.contains(WidgetState.selected)
-                                    ? context.dsColors.primary
-                                        .withValues(alpha: dark ? .36 : .20)
+                                    ? const Color(0xFF0B48E8)
                                     : (dark
-                                        ? const Color(0xFF102A3C)
+                                        ? const Color(0xFF0A1D43)
                                         : Colors.white)),
                         foregroundColor:
                             WidgetStateProperty.resolveWith<Color?>((states) =>
                                 states.contains(WidgetState.selected)
-                                    ? context.dsColors.primary
+                                    ? Colors.white
                                     : context.dsColors.textPrimary),
+                        side: WidgetStateProperty.resolveWith<BorderSide?>(
+                            (states) => BorderSide(
+                                  color: context.dsColors.border
+                                      .withValues(alpha: .7),
+                                )),
                       ),
                     ),
                   ),
@@ -1260,12 +1388,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: dark ? const Color(0xFF102A3C) : Colors.white,
+                      color: dark ? const Color(0xFF0A1D43) : Colors.white,
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
-                          color: dark
-                              ? const Color(0xFF294D5C)
-                              : const Color(0xFFD5E3E9)),
+                          color: context.dsColors.border.withValues(alpha: .7)),
                     ),
                     child: DropdownButtonHideUnderline(
                         child: DropdownButton<_ExtraFilter>(
@@ -1312,17 +1438,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                   IconButton(
                     key: const Key('apps_new_badge'),
                     tooltip: 'Review $_newAppCount new apps',
-                    onPressed: _selectionMode
-                        ? null
-                        : () {
-                            setState(() {
-                              _extraFilter = _ExtraFilter.newApps;
-                              _filter = AppsFilter.all;
-                              _searchController.clear();
-                              _query = '';
-                              _recomputeVisible();
-                            });
-                          },
+                    onPressed: _selectionMode ? null : _openReviewFilter,
                     icon: Badge(
                       label: Text('$_newAppCount'),
                       child: const Icon(Icons.new_releases_outlined),
@@ -1334,7 +1450,19 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                   onPressed: _canRefreshCatalog
                       ? () => _load(refreshCatalog: true)
                       : null,
-                  icon: const Icon(Icons.refresh),
+                  // Stage 3: the approved circular refresh control.
+                  style: IconButton.styleFrom(
+                    backgroundColor:
+                        dark ? const Color(0xFF0A1D43) : Colors.white,
+                    foregroundColor: context.dsColors.textPrimary,
+                    side: BorderSide(
+                      color: context.dsColors.border.withValues(alpha: .7),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.refresh, size: 20),
                 ),
               ],
             ),
@@ -1347,6 +1475,20 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           child: Text(
             'Filters active · $visibleCount of ${_apps.length} shown',
             key: const Key('apps_selection_filter_summary'),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: context.dsColors.textSecondary,
+                ),
+          ),
+        ),
+      // Stage 3: the same honest summary outside selection mode, so an
+      // active search/filter combination is always visible (spec §4).
+      if (!_selectionMode && _state == _LoadState.ready && _isFiltered)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              DsSpacing.lg, 0, DsSpacing.lg, DsSpacing.xs),
+          child: Text(
+            'Filters active · $visibleCount of ${_apps.length} shown',
+            key: const Key('apps_filter_summary'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: context.dsColors.textSecondary,
                 ),
@@ -1392,16 +1534,42 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         ),
       if (largeText && _selectionMode && _state == _LoadState.ready)
         _buildBulkBar(largeText: true),
+      // Stage 3 §7: compact "New Apps to Review" section when genuine
+      // unreviewed apps exist (same data and actions as before).
+      if (_state == _LoadState.ready &&
+          !_selectionMode &&
+          _reviewAvailable &&
+          _newAppCount > 0 &&
+          _extraFilter != _ExtraFilter.newApps)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              DsSpacing.lg, DsSpacing.xs, DsSpacing.lg, DsSpacing.sm),
+          child: motion
+              ? AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 160),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder:
+                      (Widget child, Animation<double> animation) =>
+                          FadeTransition(
+                    opacity: animation,
+                    child: child,
+                  ),
+                  child: _reviewSection(dark),
+                )
+              : _reviewSection(dark),
+        ),
       if (_state == _LoadState.ready && !_selectionMode)
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
           child: Row(children: <Widget>[
             Expanded(
                 child: Text('Your apps',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800))),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                          color: context.dsColors.textPrimary,
+                        ))),
             Text(countLabel,
                 key: const Key('apps_visible_count'),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -1415,9 +1583,11 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
           gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
+        // Stage 3: approved identity — midnight navy (dark) and the cool
+        // icy-white counterpart (light). Legacy teal-navy removed.
         colors: dark
-            ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-            : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+            ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+            : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
       )),
       child: SafeArea(
         child: Column(
@@ -1545,6 +1715,9 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
       case _LoadState.error:
         return _MessageCard(
           icon: Icons.error_outline,
+          // Stage 3 §8: corrected Stage-2 artwork for the genuine
+          // failure state (warning semantics preserved).
+          asset: 'assets/premium_3d/art_error.png',
           title: AppsScreen.errorTitle,
           message: AppsScreen.unavailableMessage,
           actionLabel: AppsScreen.retryLabel,
@@ -1557,6 +1730,9 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         if (_apps.isEmpty) {
           return _MessageCard(
             icon: Icons.apps_outage,
+            // Genuine "nothing to show" — the corrected Stage-2 open-box
+            // illustration (solid tiles, clean transparency).
+            asset: 'assets/premium_3d/art_empty_apps.png',
             title: AppsScreen.emptyTitle,
             message: AppsScreen.emptyMessage,
             actionLabel: AppsScreen.retryLabel,
@@ -1570,9 +1746,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
         final container = AppScope.read(context);
         final repository = container?.installedApps;
         final bool dark = Theme.of(context).brightness == Brightness.dark;
-        final Color rowSurface = dark ? const Color(0xFF102A3C) : Colors.white;
-        final Color rowBorder =
-            dark ? const Color(0xFF254959) : const Color(0xFFD5E3E9);
+        // Stage 3: approved compact rounded-card treatment (navy card on
+        // the midnight canvas; white card on the icy light canvas).
+        final Color rowSurface = dark ? const Color(0xFF0A1D43) : Colors.white;
+        final Color rowBorder = context.dsColors.border.withValues(alpha: .7);
         return ListView.builder(
           key: const Key('apps_catalog_list'),
           padding: const EdgeInsets.fromLTRB(16, 0, 16, DsSpacing.xl),
@@ -1607,10 +1784,11 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     ),
                     title: Text(
                       app.label,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            color: context.dsColors.textPrimary,
+                          ),
                       maxLines: largeText ? null : 1,
                       overflow: largeText ? null : TextOverflow.ellipsis,
                     ),
@@ -1656,10 +1834,11 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                           ),
                     title: Text(
                       app.label,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            color: context.dsColors.textPrimary,
+                          ),
                       maxLines: largeText ? null : 1,
                       overflow: largeText ? null : TextOverflow.ellipsis,
                     ),
@@ -1692,7 +1871,15 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                                       .textTheme
                                       .bodySmall
                                       ?.copyWith(
-                                        color: context.dsColors.textSecondary,
+                                        // Stage 3 §5: centralized level ink
+                                        // (readable in both themes) while the
+                                        // exact " · Level" text is preserved.
+                                        color: levelSaving
+                                            ? context.dsColors.textSecondary
+                                            : AppLevelColors.ink(
+                                                level!,
+                                                Theme.of(context).brightness,
+                                              ),
                                       ),
                                 ),
                               if (isProtected && !levelSaving && held != null)
@@ -1747,8 +1934,13 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                                         .textTheme
                                         .bodySmall
                                         ?.copyWith(
-                                            color:
-                                                context.dsColors.textSecondary),
+                                          color: levelSaving
+                                              ? context.dsColors.textSecondary
+                                              : AppLevelColors.ink(
+                                                  level!,
+                                                  Theme.of(context).brightness,
+                                                ),
+                                        ),
                                   ),
                                 ),
                               if (isProtected && !levelSaving && held != null)
@@ -1789,7 +1981,17 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     trailing: Switch(
                       key: Key('app_toggle_${app.packageName}'),
                       value: isProtected,
+                      // Stage 3: premium electric-blue protection switch
+                      // (genuine state only — never animated ahead of it).
                       activeThumbColor: context.dsColors.primary,
+                      trackColor: WidgetStateProperty.resolveWith<Color?>(
+                        (Set<WidgetState> states) =>
+                            states.contains(WidgetState.selected)
+                                ? context.dsColors.primary
+                                : (dark
+                                    ? const Color(0xFF26364D)
+                                    : const Color(0xFFB7C3D6)),
+                      ),
                       onChanged: container == null
                           ? null
                           : (_) => _toggleProtection(app),
@@ -1894,6 +2096,7 @@ class _MessageCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
+    this.asset,
     this.actionLabel,
     this.onAction,
   });
@@ -1901,6 +2104,10 @@ class _MessageCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String message;
+
+  /// Optional corrected Stage-2 illustration (compact, transparent PNG)
+  /// used where the state has genuine artwork; falls back to [icon].
+  final String? asset;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -1914,7 +2121,20 @@ class _MessageCard extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              PremiumIconTile(icon: icon, size: 64),
+              if (asset != null)
+                ExcludeSemantics(
+                  child: Image.asset(
+                    asset!,
+                    width: 132,
+                    height: 132,
+                    fit: BoxFit.contain,
+                    cacheWidth:
+                        (132 * MediaQuery.devicePixelRatioOf(context)).round(),
+                    filterQuality: FilterQuality.medium,
+                  ),
+                )
+              else
+                PremiumIconTile(icon: icon, size: 64),
               const SizedBox(height: DsSpacing.lg),
               Text(
                 title,

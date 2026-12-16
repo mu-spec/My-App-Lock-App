@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../data/models/app_security_level.dart';
 import '../../../data/models/security_recommendation.dart';
 import '../../../design_system/design_system.dart';
+import '../../../design_system/security/app_level_colors.dart';
 
 /// What the user did in the [SecurityLevelSheet].
 class SecurityLevelSheetResult {
@@ -74,6 +75,7 @@ class SecurityLevelSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -86,9 +88,37 @@ class SecurityLevelSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Semantics(
-              header: true,
-              child: Text(title(appLabel), style: text.titleMedium),
+            // Stage 3 §5: premium header — title with the corrected
+            // Stage-2 shield illustration (compact, genuine artwork).
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      title(appLabel),
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
+                        color: context.dsColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: DsSpacing.sm),
+                ExcludeSemantics(
+                  child: Image.asset(
+                    'assets/premium_3d/art_advanced.png',
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.contain,
+                    cacheWidth:
+                        (44 * MediaQuery.devicePixelRatioOf(context)).round(),
+                    filterQuality: FilterQuality.medium,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: DsSpacing.sm),
             DsCard(
@@ -124,6 +154,7 @@ class SecurityLevelSheet extends StatelessWidget {
               _LevelOption(
                 level: level,
                 selected: level == current,
+                dark: dark,
                 onTap: () => Navigator.of(context)
                     .pop(SecurityLevelSheetResult.level(level)),
               ),
@@ -186,36 +217,72 @@ class _LevelOption extends StatelessWidget {
   const _LevelOption({
     required this.level,
     required this.selected,
+    required this.dark,
     required this.onTap,
   });
 
   final AppSecurityLevel level;
   final bool selected;
+  final bool dark;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final TextTheme text = Theme.of(context).textTheme;
+    final Color fill = AppLevelColors.fill(level);
+    final Color ink = AppLevelColors.ink(
+      level,
+      dark ? Brightness.dark : Brightness.light,
+    );
     // One merged node: the tappable row carries the radio state, so screen
-    // readers announce "checked, in group" on the control itself.
-    return MergeSemantics(
-      child: Semantics(
-        inMutuallyExclusiveGroup: true,
-        checked: selected,
-        selected: selected,
-        child: ListTile(
-          key: SecurityLevelSheet.optionKey(level),
-          minVerticalPadding: DsSpacing.sm,
-          contentPadding: EdgeInsets.zero,
+    // readers announce "checked, in group" on the control itself. Stage 3:
+    // premium rounded option card with the centralized level color as the
+    // selection accent; saved/effective text and semantics unchanged.
+    return Container(
+      margin: const EdgeInsets.only(bottom: DsSpacing.sm),
+      decoration: BoxDecoration(
+        color: selected
+            ? fill.withValues(alpha: dark ? .16 : .10)
+            : (dark ? const Color(0xFF0A1D43) : Colors.white),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected
+              ? fill.withValues(alpha: .65)
+              : context.dsColors.border.withValues(alpha: .7),
+        ),
+      ),
+      child: MergeSemantics(
+        child: Semantics(
+          inMutuallyExclusiveGroup: true,
+          checked: selected,
           selected: selected,
-          selectedColor: context.dsColors.primary,
-          leading: Icon(
-            selected
-                ? Icons.radio_button_checked
-                : Icons.radio_button_unchecked,
+          child: ListTile(
+            key: SecurityLevelSheet.optionKey(level),
+            minVerticalPadding: DsSpacing.sm,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+            selected: selected,
+            selectedColor: context.dsColors.primary,
+            leading: Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              color: selected ? ink : context.dsColors.textSecondary,
+            ),
+            title: Text(
+              selected ? '${level.label} (current)' : level.label,
+              style: text.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: ink,
+              ),
+            ),
+            subtitle: Text(
+              level.description,
+              style: text.bodySmall?.copyWith(
+                color: context.dsColors.textSecondary,
+              ),
+            ),
+            onTap: onTap,
           ),
-          title: Text(selected ? '${level.label} (current)' : level.label),
-          subtitle: Text(level.description),
-          onTap: onTap,
         ),
       ),
     );
