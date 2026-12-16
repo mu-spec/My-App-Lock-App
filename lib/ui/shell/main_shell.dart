@@ -161,7 +161,9 @@ class _CompactNavIndicator extends ShapeBorder {
       width: side,
       height: side,
     );
-    return RRect.fromRectAndRadius(square, Radius.circular(radius)).toPath();
+    // dart:ui RRect has no toPath(); addRRect is the supported constructor.
+    return Path()
+      ..addRRect(RRect.fromRectAndRadius(square, Radius.circular(radius)));
   }
 
   @override
@@ -170,4 +172,11 @@ class _CompactNavIndicator extends ShapeBorder {
 
   @override
   ShapeBorder scale(double t) => _CompactNavIndicator(radius: radius * t);
+
+  /// Borderless paint: the surrounding `Ink`/`ShapeDecoration` supplies the
+  /// electric-blue fill through [getOuterPath] (same as the SDK's own
+  /// indicator shapes with `BorderSide.none`), and [dimensions] is zero —
+  /// this shape draws no outline, so there is nothing to paint here.
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
 }

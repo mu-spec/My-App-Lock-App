@@ -64,7 +64,7 @@ class _StartupGateState extends State<StartupGate> {
     final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
     return FutureBuilder<Widget>(
       future: _app,
-      builder: (context, snapshot) => AnimatedSwitcher<Widget>(
+      builder: (context, snapshot) => AnimatedSwitcher(
         duration:
             reduceMotion ? Duration.zero : const Duration(milliseconds: 450),
         switchInCurve: Curves.easeOut,
