@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../design_system/ds_context.dart';
+import '../../design_system/ds_palette.dart';
 import '../../design_system/ds_palette_override.dart';
 
 /// Decorative, dimensional icon surface. Labels and actions are supplied by

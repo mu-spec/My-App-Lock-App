@@ -11,6 +11,7 @@
 //   flutter test test\ui\home_stage2_presentation_test.dart
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:smart_app_lock/app/app.dart';
@@ -156,7 +157,9 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        final AnnotatedRegion<SystemUiOverlayStyle>? region =
+        // tester.widget<T> never returns null, so the region is
+        // non-nullable once SystemUiOverlayStyle resolves.
+        final AnnotatedRegion<SystemUiOverlayStyle> region =
             tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
           find.ancestor(
             of: find.byType(Scaffold),
@@ -165,7 +168,7 @@ void main() {
         );
         expect(region, isNotNull);
         expect(
-          region!.value,
+          region.value,
           brightness == Brightness.dark
               ? SystemUiOverlayStyle.light
               : SystemUiOverlayStyle.dark,

@@ -101,7 +101,7 @@ void main() {
         <Color>[const Color(0xFF0A1D43), const Color(0xFF061638)],
         reason: 'identity dark gradient',
       );
-      final List<Color> shadowColors = (tile.shadows ?? const <Shadow>[])
+      final List<Color> shadowColors = (tile.boxShadow ?? const <Shadow>[])
           .map((Shadow s) => s.color)
           .toList();
       expect(
@@ -124,7 +124,7 @@ void main() {
         <Color>[PremiumTokens.surface, PremiumTokens.card],
         reason: 'onboarding scoped palette remains unchanged',
       );
-      final List<Color> shadowColors = (tile.shadows ?? const <Shadow>[])
+      final List<Color> shadowColors = (tile.boxShadow ?? const <Shadow>[])
           .map((Shadow s) => s.color)
           .toList();
       expect(

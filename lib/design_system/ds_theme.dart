@@ -107,7 +107,10 @@ abstract final class DsThemes {
               ? palette.primary
               : Colors.transparent,
         ),
-        checkColor: Colors.white,
+        // Installed SDK: CheckboxThemeData.checkColor is
+        // WidgetStateProperty<Color?>? — the check mark stays white in
+        // every state (same approved appearance as before).
+        checkColor: const WidgetStatePropertyAll<Color?>(Colors.white),
         side: BorderSide(color: palette.border, width: 1.5),
       ),
       radioTheme: RadioThemeData(

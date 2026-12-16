@@ -603,6 +603,10 @@ class _SecurityOverviewHero extends StatelessWidget {
     final colors = context.dsColors;
     final bool hasScore = assessment.status == SecurityScoreStatus.available ||
         assessment.status == SecurityScoreStatus.provisional;
+    // Capture the genuine assessment score once. The ring is drawn only
+    // when a real score exists — an unavailable score is never replaced
+    // with zero and never fabricated.
+    final int? scorePoints = assessment.points;
     final HealthStatusView healthStatus = HealthPresentation.status(
       health?.report,
       checking: health?.checking ?? false,
@@ -654,11 +658,11 @@ class _SecurityOverviewHero extends StatelessWidget {
                   child: Stack(alignment: Alignment.center, children: <Widget>[
                     // Premium score ring: drawn ONLY when the assessment
                     // provides a valid score (never a fabricated value).
-                    if (hasScore)
+                    if (hasScore && scorePoints != null)
                       Positioned.fill(
                         child: TweenAnimationBuilder<double>(
-                          tween: Tween<double>(
-                              begin: 0, end: assessment.points / 100),
+                          tween:
+                              Tween<double>(begin: 0, end: scorePoints / 100),
                           duration: const Duration(milliseconds: 420),
                           curve: Curves.easeOut,
                           builder: (BuildContext context, double value,
@@ -666,7 +670,7 @@ class _SecurityOverviewHero extends StatelessWidget {
                               CustomPaint(
                             painter: _ScoreRingPainter(
                               progress: MediaQuery.disableAnimationsOf(context)
-                                  ? assessment.points / 100
+                                  ? scorePoints / 100
                                   : value,
                               track: colors.border,
                               from: colors.primary,

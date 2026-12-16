@@ -53,8 +53,9 @@ void main() {
       expect(nav.indicatorShape, isA<RoundedRectangleBorder>());
       final IconThemeData? sel =
           nav.iconTheme?.resolve(<WidgetState>{WidgetState.selected});
-      final IconThemeData? unsel =
-          nav.iconTheme?.resolve(<WidgetState>{WidgetState.unselected});
+      // Ordinary unselected state == empty state set (WidgetState has no
+      // `unselected` constant).
+      final IconThemeData? unsel = nav.iconTheme?.resolve(<WidgetState>{});
       expect(sel?.color, Colors.white);
       expect(unsel?.color, const Color(0xFFA9BCE0));
       expect(sel?.color, isNot(unsel?.color));
@@ -65,8 +66,7 @@ void main() {
           theme(Brightness.light).navigationBarTheme;
       final TextStyle? sel =
           nav.labelTextStyle?.resolve(<WidgetState>{WidgetState.selected});
-      final TextStyle? unsel =
-          nav.labelTextStyle?.resolve(<WidgetState>{WidgetState.unselected});
+      final TextStyle? unsel = nav.labelTextStyle?.resolve(<WidgetState>{});
       expect(sel?.color, const Color(0xFF0B48E8));
       expect(unsel?.color, const Color(0xFF5B6688));
       expect(sel?.fontWeight, FontWeight.w700);
