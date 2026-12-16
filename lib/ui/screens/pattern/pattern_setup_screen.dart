@@ -218,9 +218,13 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                     .textTheme
                     .titleLarge
                     ?.copyWith(fontWeight: FontWeight.w800)),
-        backgroundColor: Theme.of(context).brightness == Brightness.dark
+        // Onboarding keeps its approved surface; the operational flow uses
+        // the identity app bar (Stage 7).
+        backgroundColor: widget.onboardingStyle
             ? const Color(0xFF071222)
-            : null,
+            : Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF061638)
+                : null,
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -230,8 +234,8 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: Theme.of(context).brightness == Brightness.dark
-                        ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                        : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+                        ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                        : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)])),
         child: SafeArea(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),

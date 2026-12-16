@@ -53,6 +53,7 @@ class PinUnlockScreen extends StatefulWidget {
   final math.Random? random;
 
   static const String wrongPinPrefix = 'Incorrect PIN';
+
   /// Shown when a verification finished while this screen was covered by
   /// another route: the result is discarded and must be re-earned.
   static const String verificationInterruptedMessage =
@@ -62,8 +63,7 @@ class PinUnlockScreen extends StatefulWidget {
   static const String lockedOutTitle = 'Too many attempts';
   static const String lockedOutMessage = 'Try again in';
   static const String noCredentialTitle = 'No PIN configured';
-  static const String noCredentialMessage =
-      'Set up a PIN before unlocking.';
+  static const String noCredentialMessage = 'Set up a PIN before unlocking.';
   static const String setUpPinLabel = 'Set up PIN';
   static const String backLabel = 'Back';
 
@@ -130,9 +130,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
     }
     final CredentialState? state = statusResult.valueOrNull;
     final int? length = state?.pinLength;
-    if (state == null ||
-        !state.hasEnrolled(AuthType.pin) ||
-        length == null) {
+    if (state == null || !state.hasEnrolled(AuthType.pin) || length == null) {
       setState(() => _view = _UnlockView.noCredential);
       return;
     }
@@ -445,70 +443,135 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final int length = _pinLength!;
-    return ListView(
-      key: const ValueKey<String>('entry'),
-      padding: DsInsets.screen,
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // Stage 7: compact protected-application identity with the approved
+    // lock artwork; the instruction text itself is unchanged.
+    final Widget header = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        const SizedBox(height: DsSpacing.sm),
-        Center(
-          child: Text(
-            'Enter your $length-digit PIN',
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: palette.textSecondary,
-            ),
+        ExcludeSemantics(
+          child: Image.asset(
+            'assets/illustrations/shield_padlock_hero.png',
+            width: 46,
+            height: 46,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
           ),
         ),
-        if (_error != null) ...<Widget>[
-          const SizedBox(height: DsSpacing.lg),
-          _ErrorBanner(message: _error!),
-        ],
-        const SizedBox(height: DsSpacing.xl),
-        Center(
-          child: shakeWrap(DsPinDots(filled: _entered.length, total: length)),
-        ),
-        const SizedBox(height: DsSpacing.xl),
-        DsPinPad(
-          onDigit: _onDigit,
-          onDelete: _onDelete,
-          onDeleteAll: _onDeleteAll,
-          enabled: !_verifying,
-          digitOrder: _digitOrder,
-          showBiometric: _biometricEnabled,
-          onBiometric: _onBiometric,
-        ),
-        if (_biometricEnabled) ...<Widget>[
-          const SizedBox(height: DsSpacing.sm),
-          Center(
-            child: Text(
-              'Or use your fingerprint',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
+        const SizedBox(width: DsSpacing.sm),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'Smart App Lock',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.textSecondary,
+                  letterSpacing: .6,
+                ),
               ),
-            ),
-          ),
-        ],
-        if (_randomized) ...<Widget>[
-          const SizedBox(height: DsSpacing.sm),
-          Center(
-            child: Text(
-              'Keypad order randomized',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
+              Text(
+                'Enter your $length-digit PIN',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: palette.textSecondary,
+                ),
               ),
-            ),
+            ],
           ),
-        ],
-        if (_verifying) ...<Widget>[
-          const SizedBox(height: DsSpacing.lg),
-          const Center(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
-            ),
-          ),
-        ],
+        ),
       ],
+    );
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey<String>('entry'),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+      curve: Curves.easeOut,
+      builder: (BuildContext context, double value, Widget? child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 8),
+          child: child,
+        ),
+      ),
+      child: ListView(
+        padding: DsInsets.screen,
+        children: <Widget>[
+          const SizedBox(height: DsSpacing.sm),
+          Center(child: header),
+          if (_error != null) ...<Widget>[
+            const SizedBox(height: DsSpacing.lg),
+            _ErrorBanner(message: _error!),
+          ],
+          const SizedBox(height: DsSpacing.xl),
+          Center(
+            child: shakeWrap(DsPinDots(filled: _entered.length, total: length)),
+          ),
+          const SizedBox(height: DsSpacing.xl),
+          DsPinPad(
+            onDigit: _onDigit,
+            onDelete: _onDelete,
+            onDeleteAll: _onDeleteAll,
+            enabled: !_verifying,
+            digitOrder: _digitOrder,
+            showKeyBackground: true,
+            showBiometric: _biometricEnabled,
+            onBiometric: _onBiometric,
+          ),
+          if (_biometricEnabled) ...<Widget>[
+            const SizedBox(height: DsSpacing.sm),
+            Center(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  ExcludeSemantics(
+                    child: Image.asset(
+                      'assets/premium_3d/art_fingerprint.png',
+                      width: 30,
+                      height: 30,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                  const SizedBox(width: DsSpacing.xs),
+                  Text(
+                    'Or use your fingerprint',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          if (_randomized) ...<Widget>[
+            const SizedBox(height: DsSpacing.sm),
+            Center(
+              child: Text(
+                'Keypad order randomized',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                ),
+              ),
+            ),
+          ],
+          if (_verifying) ...<Widget>[
+            const SizedBox(height: DsSpacing.lg),
+            const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -572,6 +635,7 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
           onDelete: () {},
           enabled: false,
           digitOrder: _digitOrder,
+          showKeyBackground: true,
         ),
         const SizedBox(height: DsSpacing.lg),
         Center(
@@ -584,7 +648,6 @@ class _PinUnlockScreenState extends State<PinUnlockScreen>
       ],
     );
   }
-
 
   /// F-KEY-1 G-7: neutral "secure storage unavailable" view. No setup,
   /// no reset, no access: retry the read, or leave (route result false).

@@ -52,6 +52,7 @@ class PatternUnlockScreen extends StatefulWidget {
 
   static const String readyHint = 'Draw your pattern to unlock';
   static const String wrongPatternPrefix = 'Incorrect pattern';
+
   /// Shown when a verification finished while this screen was covered by
   /// another route: the result is discarded and must be re-earned.
   static const String verificationInterruptedMessage =
@@ -61,7 +62,8 @@ class PatternUnlockScreen extends StatefulWidget {
   static const String lockedOutTitle = 'Too many attempts';
   static const String lockedOutMessage = 'Try again in';
   static const String noCredentialTitle = 'No pattern configured';
-  static const String noCredentialMessage = 'Set up a pattern before unlocking.';
+  static const String noCredentialMessage =
+      'Set up a pattern before unlocking.';
   static const String setUpPatternLabel = 'Set up pattern';
   static const String backLabel = 'Back';
   static const String tooShortMessage = 'Connect at least 4 dots';
@@ -408,91 +410,151 @@ class _PatternUnlockScreenState extends State<PatternUnlockScreen>
   Widget _buildEntry() {
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
-    return ListView(
-      key: const ValueKey<String>('entry'),
-      padding: DsInsets.screen,
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    // Stage 7: compact protected-application identity with the approved
+    // lock artwork; the hint text itself is unchanged.
+    final Widget header = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
-        const SizedBox(height: DsSpacing.sm),
-        Center(
-          child: Text(
-            PatternUnlockScreen.readyHint,
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: palette.textSecondary,
-            ),
+        ExcludeSemantics(
+          child: Image.asset(
+            'assets/illustrations/shield_padlock_hero.png',
+            width: 46,
+            height: 46,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            gaplessPlayback: true,
           ),
         ),
-        // Fixed-height error slot: the banner must NEVER shift the grid
-        // mid-stroke. Without this, the first node of the next attempt
-        // clears the error, the banner collapses, the grid jumps, and
-        // the rest of the stroke misses every node.
-        SizedBox(
-          height: 56,
-          child: _error == null
-              ? null
-              : Center(child: _ErrorBanner(message: _error!)),
-        ),
-        const SizedBox(height: DsSpacing.md),
-        Center(
-          child: shakeWrap(
-            SizedBox(
-              width: PatternUnlockScreen.gridSize,
-              height: PatternUnlockScreen.gridSize,
-              child: DsPatternGrid(
-                nodes: _nodes,
-                onNodeAdded: _onNodeAdded,
-                onDragEnd: _onDragEnd,
-                enabled: !_verifying,
-                showFeedback: _patternVisible,
+        const SizedBox(width: DsSpacing.sm),
+        Flexible(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'Smart App Lock',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.textSecondary,
+                  letterSpacing: .6,
+                ),
               ),
-            ),
+              Text(
+                PatternUnlockScreen.readyHint,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  color: palette.textSecondary,
+                ),
+              ),
+            ],
           ),
         ),
-        if (!_patternVisible) ...<Widget>[
+      ],
+    );
+    return TweenAnimationBuilder<double>(
+      key: const ValueKey<String>('entry'),
+      tween: Tween<double>(begin: 0, end: 1),
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+      curve: Curves.easeOut,
+      builder: (BuildContext context, double value, Widget? child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 8),
+          child: child,
+        ),
+      ),
+      child: ListView(
+        padding: DsInsets.screen,
+        children: <Widget>[
           const SizedBox(height: DsSpacing.sm),
+          Center(child: header),
+          // Fixed-height error slot: the banner must NEVER shift the grid
+          // mid-stroke. Without this, the first node of the next attempt
+          // clears the error, the banner collapses, the grid jumps, and
+          // the rest of the stroke misses every node.
+          SizedBox(
+            height: 56,
+            child: _error == null
+                ? null
+                : Center(child: _ErrorBanner(message: _error!)),
+          ),
+          const SizedBox(height: DsSpacing.md),
           Center(
-            child: Text(
-              'Pattern trail hidden for privacy',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
+            child: shakeWrap(
+              SizedBox(
+                width: PatternUnlockScreen.gridSize,
+                height: PatternUnlockScreen.gridSize,
+                child: DsPatternGrid(
+                  nodes: _nodes,
+                  onNodeAdded: _onNodeAdded,
+                  onDragEnd: _onDragEnd,
+                  enabled: !_verifying,
+                  showFeedback: _patternVisible,
+                  premiumStyle: true,
+                ),
               ),
             ),
           ),
-        ],
-        const SizedBox(height: DsSpacing.lg),
-        Center(
-          child: DsButton(
-            label: PatternUnlockScreen.clearLabel,
-            variant: DsButtonVariant.ghost,
-            size: DsButtonSize.small,
-            onPressed: _verifying ? null : _clear,
-          ),
-        ),
-        // Phase 5G: biometric accelerator — same contract as the PIN
-        // unlock screen (button only when the user opted in).
-        if (_biometricEnabled) ...<Widget>[
-          const SizedBox(height: DsSpacing.sm),
+          if (!_patternVisible) ...<Widget>[
+            const SizedBox(height: DsSpacing.sm),
+            Center(
+              child: Text(
+                'Pattern trail hidden for privacy',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: DsSpacing.lg),
           Center(
             child: DsButton(
-              key: const Key('pattern_key_biometric'),
-              label: 'Use fingerprint',
-              variant: DsButtonVariant.secondary,
+              label: PatternUnlockScreen.clearLabel,
+              variant: DsButtonVariant.ghost,
               size: DsButtonSize.small,
-              icon: Icons.fingerprint,
-              onPressed: _verifying ? null : _onBiometric,
+              onPressed: _verifying ? null : _clear,
             ),
           ),
-        ],
-        if (_verifying) ...<Widget>[
-          const SizedBox(height: DsSpacing.lg),
-          const Center(
-            child: SizedBox(
-              width: 24,
-              height: 24,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
+          // Phase 5G: biometric accelerator — same contract as the PIN
+          // unlock screen (button only when the user opted in).
+          if (_biometricEnabled) ...<Widget>[
+            const SizedBox(height: DsSpacing.sm),
+            Center(
+              child: ExcludeSemantics(
+                child: Image.asset(
+                  'assets/premium_3d/art_fingerprint.png',
+                  width: 44,
+                  height: 44,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                ),
+              ),
             ),
-          ),
+            Center(
+              child: DsButton(
+                key: const Key('pattern_key_biometric'),
+                label: 'Use fingerprint',
+                variant: DsButtonVariant.secondary,
+                size: DsButtonSize.small,
+                icon: Icons.fingerprint,
+                onPressed: _verifying ? null : _onBiometric,
+              ),
+            ),
+          ],
+          if (_verifying) ...<Widget>[
+            const SizedBox(height: DsSpacing.lg),
+            const Center(
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

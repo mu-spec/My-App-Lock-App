@@ -261,7 +261,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         backgroundColor: widget.onboardingStyle
             ? PremiumTokens.background
             : Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF071222)
+                ? const Color(0xFF061638)
                 : null,
       ),
       body: DecoratedBox(
@@ -273,8 +273,8 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: Theme.of(context).brightness == Brightness.dark
-                        ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                        : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+                        ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                        : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)])),
         child: SafeArea(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
@@ -390,7 +390,9 @@ class _PinSetupScreenState extends State<PinSetupScreen>
           onDelete: _onDelete,
           onDeleteAll: _onDeleteAll,
           enabled: !_saving,
-          showKeyBackground: widget.onboardingStyle,
+          // Stage 7: premium key surfaces everywhere; onboarding already
+          // used them, the operational flow now matches the unlock screen.
+          showKeyBackground: true,
         ),
         if (_saving) ...<Widget>[
           const SizedBox(height: DsSpacing.lg),
@@ -884,13 +886,13 @@ class _LengthCard extends StatelessWidget {
       color: selected
           ? palette.primary.withValues(alpha: 0.12)
           : dark
-              ? const Color(0xFF102C40)
+              ? const Color(0xFF0A1D43)
               : Colors.white,
       borderColor: selected
           ? palette.primary
           : dark
-              ? const Color(0xFF315263)
-              : const Color(0xFFD3E2E8),
+              ? const Color(0xFF183A70)
+              : const Color(0xFFC5D6EC),
       padding: const EdgeInsets.all(14),
       onTap: onTap,
       child: Row(children: <Widget>[

@@ -80,6 +80,7 @@ flutter:
     - assets/premium_3d/art_empty_apps.png
     - assets/premium_3d/art_empty_rules.png
     - assets/premium_3d/art_error.png
+    - assets/premium_3d/art_fingerprint.png
     - assets/premium_3d/art_lock_timing.png
     - assets/premium_3d/art_notification_privacy.png
     - assets/premium_3d/art_permissions.png
