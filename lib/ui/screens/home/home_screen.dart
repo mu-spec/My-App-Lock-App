@@ -267,9 +267,11 @@ class _HomeScreenState extends State<HomeScreen> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
+          // Approved Stage-2 identity: midnight-navy surfaces (dark) and
+          // the cool icy-white counterpart (light) — no legacy teal.
           colors: dark
-              ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-              : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+              ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+              : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
         ),
       ),
       child: SafeArea(
@@ -285,6 +287,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: <Widget>[
                     _header(dark, palette),
                     const SizedBox(height: 16),
+                    // 1-2. Compact side-by-side protection-status hero with
+                    // its genuine primary/secondary actions, then the
+                    // unified three-column statistics panel (sibling).
                     _ProtectionStatusCard(
                       controller: _health,
                       onOpenDetails: _openDetails,
@@ -294,15 +299,24 @@ class _HomeScreenState extends State<HomeScreen> {
                       onRefreshSummary: _refreshSummary,
                     ),
                     const SizedBox(height: 16),
+                    // 5. Selected-app summary with real installed icons.
                     _protectedAppsSection(onNavigate),
-                    ..._recommendationSection(onNavigate),
+                    // 6. Protection-level breakdown (genuine saved levels).
+                    ..._levelsSection(),
+                    // 7. Compact Quick Actions (Lock / Rules / Security /
+                    // Settings) with the preserved navigation callbacks.
                     Text(HomeScreen.phaseLabel,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            )),
+                        style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            height: 1.25,
+                            color: palette.textPrimary)),
                     const SizedBox(height: 12),
                     _quickActions(onNavigate),
-                    // The developer entry remains gated exactly as before.
+                    // 8. Genuine recommendation from Security Center only.
+                    ..._recommendationSection(onNavigate),
+                    // 9. Developer diagnostics — gated exactly as before
+                    // (the gate check must precede the card in source).
                     if (developerDiagnosticsEnabled) ...<Widget>[
                       const SizedBox(height: DsSpacing.xl),
                       const DsSectionTitle('Developer'),
@@ -407,7 +421,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontSize: 26,
+                      fontSize: 22,
                       fontWeight: FontWeight.w700,
                       color: palette.textPrimary,
                     ),
@@ -417,16 +431,24 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  /// Two-column quick actions with responsive fallback to one column on
-  /// narrow screens or enlarged text. Every tile keeps its destination,
-  /// key and ≥48dp target; the Smart Rules tile uses a scheduling symbol.
+  /// Approved concept: four compact quick actions in one row on normal
+  /// widths, two columns on narrow or enlarged-text layouts (each tile
+  /// keeps its destination, key and ≥48dp target); the Smart Rules tile
+  /// uses the preserved scheduling symbol. One uniform premium icon
+  /// family — no legacy multicolour accents.
   Widget _quickActions(ValueChanged<int>? onNavigate) {
     return LayoutBuilder(builder: (context, constraints) {
       final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
-      final int columns = (!largeText && constraints.maxWidth >= 300) ? 2 : 1;
-      const double gap = 12;
-      final double width =
-          (constraints.maxWidth - gap * (columns - 1)) / columns;
+      final double available = constraints.maxWidth;
+      final int columns = largeText
+          ? (available >= 240 ? 2 : 1)
+          : available >= 280
+              ? 4
+              : available >= 180
+                  ? 2
+                  : 1;
+      const double gap = 10;
+      final double width = (available - gap * (columns - 1)) / columns;
       return Wrap(
         spacing: gap,
         runSpacing: gap,
@@ -437,8 +459,6 @@ class _HomeScreenState extends State<HomeScreen> {
               key: const Key('quick_access_apps'),
               icon: Icons.lock_rounded,
               label: 'Lock Apps',
-              sub: 'Protect selected apps',
-              accent: const Color(0xFF078BFF),
               onTap: () => onNavigate?.call(1),
             ),
           ),
@@ -448,8 +468,6 @@ class _HomeScreenState extends State<HomeScreen> {
               key: const Key('quick_access_smart'),
               icon: Icons.schedule_rounded,
               label: 'Smart Rules',
-              sub: 'Automation schedules',
-              accent: const Color(0xFFB388FF),
               onTap: () => onNavigate?.call(2),
             ),
           ),
@@ -459,8 +477,6 @@ class _HomeScreenState extends State<HomeScreen> {
               key: const Key('quick_access_security'),
               icon: Icons.shield_rounded,
               label: 'Security Center',
-              sub: 'Checks & alerts',
-              accent: const Color(0xFF57B6F1),
               onTap: () => onNavigate?.call(3),
             ),
           ),
@@ -470,8 +486,6 @@ class _HomeScreenState extends State<HomeScreen> {
               key: const Key('quick_access_settings'),
               icon: Icons.settings_rounded,
               label: 'Settings',
-              sub: 'Theme, PIN, behavior',
-              accent: const Color(0xFFFFC561),
               onTap: () => onNavigate?.call(4),
             ),
           ),
@@ -486,43 +500,65 @@ class _HomeScreenState extends State<HomeScreen> {
     final AppContainer? container = _container;
     final DsPalette palette = context.dsColors;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Widget header = Padding(
+    final bool summaryReady =
+        _appsLoad == ScoreSourceState.loaded && _levelSummary != null;
+    // Approved concept header: "Selected apps" + genuine count pill +
+    // "Manage apps ›" action (same navigation callback as before).
+    final Widget header = PremiumSectionHeader(
+      title: 'Selected apps',
       padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: <Widget>[
-          Expanded(
-            child: Text(
-              'Protected apps',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w700,
-                    color: palette.textPrimary,
-                  ),
-            ),
-          ),
-          if (_appsLoad == ScoreSourceState.loaded && _levelSummary != null)
-            Container(
-              key: const Key('home_apps_selected_label'),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                color:
-                    (dark ? PremiumTokens.primaryLight : PremiumTokens.primary)
+      trailing: summaryReady
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  key: const Key('home_apps_selected_label'),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: (dark
+                            ? PremiumTokens.primaryLight
+                            : PremiumTokens.primary)
                         .withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Text(
-                '${_levelSummary!.total} selected',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: dark
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '${_levelSummary!.total} selected',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: dark
+                              ? PremiumTokens.primaryLight
+                              : PremiumTokens.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                        ),
+                  ),
+                ),
+                if (!(_levelSummary!.isEmpty)) ...<Widget>[
+                  const SizedBox(width: 4),
+                  TextButton(
+                    key: const Key('home_manage_apps'),
+                    onPressed: () => onNavigate?.call(1),
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      foregroundColor: dark
                           ? PremiumTokens.primaryLight
                           : PremiumTokens.primary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+                      textStyle: const TextStyle(
+                          fontSize: 14, fontWeight: FontWeight.w700),
                     ),
-              ),
-            ),
-        ],
-      ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text('Manage apps'),
+                        Icon(Icons.chevron_right, size: 18),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            )
+          : null,
     );
 
     final Widget body = switch (_appsLoad) {
@@ -540,7 +576,6 @@ class _HomeScreenState extends State<HomeScreen> {
               summary: _levelSummary!,
               apps: _stripApps(),
               repository: container!.installedApps,
-              onNavigate: onNavigate,
             ),
     };
 
@@ -659,12 +694,60 @@ class _HomeScreenState extends State<HomeScreen> {
     return strip;
   }
 
+  /// Approved concept section 6: the protection-level breakdown as
+  /// concept chips (Standard / Sensitive / Critical) using the genuine
+  /// saved-level counts and the Stage-1 [AppLevelColors] mapping. Hidden
+  /// while loading or when no app is selected (the empty state already
+  /// speaks for itself — no redundant cards).
+  List<Widget> _levelsSection() {
+    final ProtectedAppsSummary? summary = _levelSummary;
+    if (_appsLoad != ScoreSourceState.loaded ||
+        summary == null ||
+        summary.isEmpty) {
+      return const <Widget>[];
+    }
+    final Brightness brightness = Theme.of(context).brightness;
+    int countOf(AppSecurityLevel level) => level == AppSecurityLevel.standard
+        ? summary.standard
+        : level == AppSecurityLevel.sensitive
+            ? summary.sensitive
+            : summary.critical;
+    return <Widget>[
+      const SizedBox(height: 16),
+      const PremiumSectionHeader(title: 'Protection levels'),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          for (final AppSecurityLevel level in AppSecurityLevel.values)
+            StatusChip(
+              label: '${level.label} ${countOf(level)}',
+              color: AppLevelColors.ink(level, brightness),
+            ),
+        ],
+      ),
+      if (summary.heldStricter > 0) ...<Widget>[
+        const SizedBox(height: 8),
+        Text(
+          '${summary.heldStricter} held to stricter native levels',
+          key: const Key('home_held_stricter'),
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: context.dsColors.textSecondary,
+                fontSize: 12.5,
+              ),
+        ),
+      ],
+    ];
+  }
+
   /// Genuine recommendations only — first item of the Security Center's
   /// assessment, or nothing at all.
   List<Widget> _recommendationSection(ValueChanged<int>? onNavigate) {
     final SecurityCenterRecommendation? rec = _topRecommendation(_health);
     if (rec == null) return const <Widget>[];
     return <Widget>[
+      const SizedBox(height: 16),
+      const PremiumSectionHeader(title: 'Recommendation'),
       _RecommendationCard(rec: rec, onNavigate: onNavigate),
       const SizedBox(height: 16),
     ];
@@ -725,7 +808,6 @@ class _ProtectionStatusCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         Text('PROTECTION STATUS',
-            textAlign: TextAlign.center,
             style: theme.textTheme.labelMedium?.copyWith(
               color: palette.textSecondary,
               fontWeight: FontWeight.w700,
@@ -803,13 +885,12 @@ class _ProtectionStatusCard extends StatelessWidget {
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 18),
-                    foregroundColor:
-                        dark ? PremiumTokens.cyanAccent : PremiumTokens.primary,
+                    // Approved concept: the secondary action reads as a
+                    // neutral outlined pill (icy ink on navy, navy ink on
+                    // white) — the primary stays the filled blue DsButton.
+                    foregroundColor: palette.textPrimary,
                     side: BorderSide(
-                      color: (dark
-                              ? PremiumTokens.cyanAccent
-                              : PremiumTokens.primary)
-                          .withValues(alpha: .55),
+                      color: palette.textPrimary.withValues(alpha: .45),
                       width: 1.5,
                     ),
                     shape: const StadiumBorder(),
@@ -831,7 +912,7 @@ class _ProtectionStatusCard extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: dark ? PremiumTokens.card : Colors.white,
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: dark ? PremiumTokens.border : palette.border,
             ),
@@ -843,7 +924,7 @@ class _ProtectionStatusCard extends StatelessWidget {
               ),
             ],
           ),
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
           child: motion
               ? TweenAnimationBuilder<double>(
                   tween: Tween<double>(begin: 0, end: 1),
@@ -863,7 +944,6 @@ class _ProtectionStatusCard extends StatelessWidget {
         const SizedBox(height: 14),
         _StatsPanel(
           report: report,
-          color: color,
           appSummary: appSummary,
           appsLoad: appsLoad,
           ruleCount: ruleCount,
@@ -921,11 +1001,13 @@ class _StatusCopy extends StatelessWidget {
         Text(
           status.title,
           style: theme.textTheme.headlineSmall?.copyWith(
-            fontSize: 27,
+            fontSize: 30,
             fontWeight: FontWeight.w800,
             height: 1.15,
-            letterSpacing: -.2,
-            color: color,
+            letterSpacing: -.3,
+            // Approved concept: the state title is always icy-white; the
+            // semantic tone is carried by the artwork and the issue chip.
+            color: palette.textPrimary,
           ),
         ),
         const SizedBox(height: 8),
@@ -985,7 +1067,7 @@ class _StatusArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double dpr = MediaQuery.devicePixelRatioOf(context);
-    final double size = 118;
+    final double size = 112;
     return ExcludeSemantics(
       child: Image.asset(
         asset,
@@ -1004,14 +1086,12 @@ class _StatusArt extends StatelessWidget {
 class _StatsPanel extends StatelessWidget {
   const _StatsPanel({
     required this.report,
-    required this.color,
     required this.appSummary,
     required this.appsLoad,
     required this.ruleCount,
   });
 
   final ProtectionHealthReport? report;
-  final Color color;
   final ProtectedAppsSummary? appSummary;
   final ScoreSourceState appsLoad;
   final int? ruleCount;
@@ -1032,24 +1112,30 @@ class _StatsPanel extends StatelessWidget {
 
     return LayoutBuilder(builder: (context, constraints) {
       final bool rowLayout = constraints.maxWidth >= 300 && !largeText;
+      // Concept: genuine values read in icy-white; unknown ("—") stays
+      // muted so it never masquerades as a real zero.
+      final bool appsKnown =
+          appsLoad == ScoreSourceState.loaded && appSummary != null;
       final List<Widget> cells = <Widget>[
         _StatCell(
           key: const Key('home_selected_apps_count'),
           value: appsValue,
           label: 'Apps selected',
-          valueColor: palette.textPrimary,
+          valueColor: appsKnown ? palette.textPrimary : palette.textSecondary,
         ),
         _StatCell(
           key: const Key('home_rules_count'),
           value: rulesValue,
           label: 'Saved rules',
-          valueColor: palette.textPrimary,
+          valueColor:
+              ruleCount != null ? palette.textPrimary : palette.textSecondary,
         ),
         _StatCell(
           key: const Key('home_health_issue_count'),
           value: healthValue,
           label: 'Health findings',
-          valueColor: report == null ? palette.textSecondary : color,
+          valueColor:
+              report == null ? palette.textSecondary : palette.textPrimary,
         ),
       ];
       final Widget panel = Container(
@@ -1144,7 +1230,7 @@ class _StatCell extends StatelessWidget {
             textAlign: TextAlign.center,
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.w800,
-              fontSize: 24,
+              fontSize: 26,
               color: valueColor,
               height: 1.1,
             ),
@@ -1175,13 +1261,11 @@ class _ProtectedAppsCard extends StatelessWidget {
     required this.summary,
     required this.apps,
     required this.repository,
-    required this.onNavigate,
   });
 
   final ProtectedAppsSummary summary;
   final List<ProtectedApp> apps;
   final InstalledAppsRepository repository;
-  final ValueChanged<int>? onNavigate;
 
   @override
   Widget build(BuildContext context) {
@@ -1242,13 +1326,9 @@ class _ProtectedAppsCard extends StatelessWidget {
       children: icons,
     );
 
-    final Widget manage = DsButton(
-      key: const Key('home_manage_apps'),
-      size: DsButtonSize.large,
-      label: 'Manage apps',
-      onPressed: () => onNavigate?.call(1),
-    );
-
+    // Approved concept: this card is purely the genuine icon strip with
+    // its overflow tile; the count pill, the Manage action and the level
+    // breakdown live in their own sections above/below.
     return Container(
       decoration: BoxDecoration(
         color: dark ? PremiumTokens.card : Colors.white,
@@ -1265,101 +1345,7 @@ class _ProtectedAppsCard extends StatelessWidget {
         ],
       ),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          LayoutBuilder(builder: (context, constraints) {
-            final bool side = constraints.maxWidth >= 420;
-            final Widget row = side
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: <Widget>[
-                      Expanded(child: strip),
-                      const SizedBox(width: 12),
-                      manage,
-                    ],
-                  )
-                : Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      strip,
-                      const SizedBox(height: 4),
-                      manage,
-                    ],
-                  );
-            return row;
-          }),
-          const SizedBox(height: 14),
-          // Level track — genuine saved-level counts, presentation colour.
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              height: 10,
-              child: Row(
-                children: <Widget>[
-                  for (final (AppSecurityLevel level, int count)
-                      in <(AppSecurityLevel, int)>[
-                    (AppSecurityLevel.standard, summary.standard),
-                    (AppSecurityLevel.sensitive, summary.sensitive),
-                    (AppSecurityLevel.critical, summary.critical),
-                  ])
-                    if (count > 0)
-                      Expanded(
-                        flex: count,
-                        child: Container(
-                          color: AppLevelColors.fill(level),
-                          margin: const EdgeInsets.only(right: 3),
-                        ),
-                      ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              for (final AppSecurityLevel level in AppSecurityLevel.values)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppLevelColors.fill(level),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      '${level.label} '
-                      '${level == AppSecurityLevel.standard ? summary.standard : level == AppSecurityLevel.sensitive ? summary.sensitive : summary.critical}',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: AppLevelColors.ink(level, theme.brightness),
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          if (summary.heldStricter > 0) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              '${summary.heldStricter} held to stricter native levels',
-              key: const Key('home_held_stricter'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.textSecondary,
-                fontSize: 12.5,
-              ),
-            ),
-          ],
-        ],
-      ),
+      child: strip,
     );
   }
 }
@@ -1377,6 +1363,11 @@ class _RecommendationCard extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     final bool dark = theme.brightness == Brightness.dark;
+    final Color accent =
+        dark ? PremiumTokens.primaryLight : PremiumTokens.primary;
+    // Approved concept: one genuine recommendation row — blue icon tile,
+    // title + reason, trailing chevron; the whole row opens the Security
+    // tab where the recommendation is handled (same callback as before).
     return Container(
       key: const Key('home_recommendation'),
       decoration: BoxDecoration(
@@ -1393,70 +1384,57 @@ class _RecommendationCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            'SECURITY RECOMMENDATIONS',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: palette.textSecondary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-              fontSize: 12,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: () => onNavigate?.call(3),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                PremiumIconTile(
+                  icon: Icons.lightbulb_outline_rounded,
+                  size: 46,
+                  accent: accent,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        rec.title,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15.5,
+                          color: palette.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        rec.reason,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: palette.textSecondary,
+                          height: 1.35,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right,
+                  color: palette.textSecondary,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 10),
-          LayoutBuilder(builder: (context, constraints) {
-            final Widget copy = Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  rec.title,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  rec.reason,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: palette.textSecondary,
-                    height: 1.35,
-                    fontSize: 13.5,
-                  ),
-                ),
-              ],
-            );
-            final Widget action = DsButton(
-              size: DsButtonSize.large,
-              label: 'Review',
-              variant: DsButtonVariant.secondary,
-              onPressed: () => onNavigate?.call(3),
-            );
-            if (constraints.maxWidth >= 440) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(child: copy),
-                  const SizedBox(width: 12),
-                  action,
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                copy,
-                const SizedBox(height: 12),
-                action,
-              ],
-            );
-          }),
-        ],
+        ),
       ),
     );
   }
@@ -1467,14 +1445,10 @@ class _QuickTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.label,
-    required this.sub,
-    required this.accent,
     required this.onTap,
   });
   final IconData icon;
   final String label;
-  final String sub;
-  final Color accent;
   final VoidCallback onTap;
 
   @override
@@ -1482,8 +1456,10 @@ class _QuickTile extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final bool dark = theme.brightness == Brightness.dark;
     final DsPalette palette = context.dsColors;
-    // Darker accents keep icon contrast on the light foundation.
-    final Color iconColor = dark ? accent : theme.colorScheme.primary;
+    // One uniform premium icon family: the electric-blue tile in both
+    // themes (legacy multicolour accents removed for Stage 2).
+    final Color accent =
+        dark ? PremiumTokens.primaryLight : PremiumTokens.primary;
     return Semantics(
       button: true,
       label: label,
@@ -1493,8 +1469,8 @@ class _QuickTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 72),
-            padding: const EdgeInsets.all(12),
+            constraints: const BoxConstraints(minHeight: 76),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
             decoration: BoxDecoration(
               color: dark ? PremiumTokens.card : Colors.white,
               borderRadius: BorderRadius.circular(16),
@@ -1502,35 +1478,22 @@ class _QuickTile extends StatelessWidget {
                 color: dark ? PremiumTokens.border : palette.border,
               ),
             ),
-            child: Row(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                PremiumIconTile(icon: icon, size: 46, accent: iconColor),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Text(
-                        label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15.5,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
+                PremiumIconTile(icon: icon, size: 40, accent: accent),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    height: 1.2,
+                    color: palette.textPrimary,
                   ),
                 ),
               ],

@@ -53,75 +53,84 @@ class _MainShellState extends State<MainShell> {
         brandedDark ? const Color(0xFFA9BCE0) : const Color(0xFF5B6688);
     final Color activeLabel =
         brandedDark ? Colors.white : const Color(0xFF0B48E8);
-    return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _screens),
-      // NavigationBar has no iconTheme/navigationBarTheme parameters; icon
-      // styling is scoped through the NavigationBarTheme wrapper widget
-      // (closest NavigationBarThemeData wins over ThemeData's).
-      bottomNavigationBar: NavigationBarTheme(
-        data: NavigationBarThemeData(
-          backgroundColor: brandedDark ? const Color(0xFF061638) : Colors.white,
-          indicatorColor: const Color(0xFF0B48E8),
-          indicatorShape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
-            (Set<WidgetState> states) => IconThemeData(
-              size: 24,
-              color: states.contains(WidgetState.selected)
-                  ? Colors.white
-                  : inactive,
+    // Stage 2 — Android system-bar integration: the status bar follows
+    // the shell's theme (white icons on the midnight-navy dark theme,
+    // dark icons on the icy-white light theme). Splash/onboarding keep
+    // their own approved AnnotatedRegion values.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value:
+          brandedDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        body: IndexedStack(index: _selectedIndex, children: _screens),
+        // NavigationBar has no iconTheme/navigationBarTheme parameters; icon
+        // styling is scoped through the NavigationBarTheme wrapper widget
+        // (closest NavigationBarThemeData wins over ThemeData's).
+        bottomNavigationBar: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            backgroundColor:
+                brandedDark ? const Color(0xFF061638) : Colors.white,
+            indicatorColor: const Color(0xFF0B48E8),
+            indicatorShape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
+              (Set<WidgetState> states) => IconThemeData(
+                size: 24,
+                color: states.contains(WidgetState.selected)
+                    ? Colors.white
+                    : inactive,
+              ),
             ),
           ),
-        ),
-        child: NavigationBar(
-          elevation: 0,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
-            (Set<WidgetState> states) => TextStyle(
-              fontSize: 12,
-              fontWeight: states.contains(WidgetState.selected)
-                  ? FontWeight.w700
-                  : FontWeight.w500,
-              color: states.contains(WidgetState.selected)
-                  ? activeLabel
-                  : inactive,
+          child: NavigationBar(
+            elevation: 0,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
+              (Set<WidgetState> states) => TextStyle(
+                fontSize: 12,
+                fontWeight: states.contains(WidgetState.selected)
+                    ? FontWeight.w700
+                    : FontWeight.w500,
+                color: states.contains(WidgetState.selected)
+                    ? activeLabel
+                    : inactive,
+              ),
             ),
+            selectedIndex: _selectedIndex,
+            onDestinationSelected: _selectTab,
+            destinations: const <NavigationDestination>[
+              NavigationDestination(
+                key: Key('nav_home'),
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                key: Key('nav_apps'),
+                icon: Icon(Icons.apps_outlined),
+                selectedIcon: Icon(Icons.apps),
+                label: 'Apps',
+              ),
+              NavigationDestination(
+                key: Key('nav_smart'),
+                icon: Icon(Icons.schedule_outlined),
+                selectedIcon: Icon(Icons.schedule),
+                label: 'Smart',
+              ),
+              NavigationDestination(
+                key: Key('nav_security'),
+                icon: Icon(Icons.shield_outlined),
+                selectedIcon: Icon(Icons.shield),
+                label: 'Security',
+              ),
+              NavigationDestination(
+                key: Key('nav_settings'),
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings),
+                label: 'Settings',
+              ),
+            ],
           ),
-          selectedIndex: _selectedIndex,
-          onDestinationSelected: _selectTab,
-          destinations: const <NavigationDestination>[
-            NavigationDestination(
-              key: Key('nav_home'),
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              key: Key('nav_apps'),
-              icon: Icon(Icons.apps_outlined),
-              selectedIcon: Icon(Icons.apps),
-              label: 'Apps',
-            ),
-            NavigationDestination(
-              key: Key('nav_smart'),
-              icon: Icon(Icons.schedule_outlined),
-              selectedIcon: Icon(Icons.schedule),
-              label: 'Smart',
-            ),
-            NavigationDestination(
-              key: Key('nav_security'),
-              icon: Icon(Icons.shield_outlined),
-              selectedIcon: Icon(Icons.shield),
-              label: 'Security',
-            ),
-            NavigationDestination(
-              key: Key('nav_settings'),
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
-              label: 'Settings',
-            ),
-          ],
         ),
       ),
     );
