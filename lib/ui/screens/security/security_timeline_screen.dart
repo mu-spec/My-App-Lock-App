@@ -834,7 +834,7 @@ class _TimelineList extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800))),
+                    ?.copyWith(fontWeight: FontWeight.w600))),
       ));
     }
     for (int i = 0; i < shown; i++) {
@@ -943,7 +943,7 @@ class _GroupHeader extends StatelessWidget {
           style: Theme.of(context)
               .textTheme
               .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w800)),
+              ?.copyWith(fontWeight: FontWeight.w600)),
       subtitle: badges.isEmpty ? null : Text(badges.join(' · ')),
       trailing: TextButton(
         key: Key('security_timeline_group_details_${g.lastSeq}'),
@@ -1003,7 +1003,7 @@ class _EntryTile extends StatelessWidget {
           style: Theme.of(context)
               .textTheme
               .titleSmall
-              ?.copyWith(fontWeight: FontWeight.w800)),
+              ?.copyWith(fontWeight: FontWeight.w600)),
       subtitle: Text(detached
           ? '$subtitle\n${SecurityTimelineText.detachedOutcome}'
           : subtitle),

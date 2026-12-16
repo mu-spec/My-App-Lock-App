@@ -221,20 +221,23 @@ void main() {
       expect(light.properties.selected, isFalse);
     });
 
-    test('T3 stored values: known ids, unknown/absent/failed read -> system',
+    test('T3 stored values: known ids kept; unknown/absent/failed -> dark',
         () async {
       final _ThrowingKv kv = _ThrowingKv();
       final PreferencesStore store = PreferencesStoreImpl(kv);
-      expect(await AppThemePreference.load(store), AppThemePreference.system);
+      // Fresh install (no saved value) defaults to the approved Dark
+      // identity — never the Android system appearance.
+      expect(await AppThemePreference.load(store), AppThemePreference.dark);
       for (final AppThemePreference p in AppThemePreference.values) {
         await store.setThemeMode(p.id);
-        expect(await AppThemePreference.load(store), p);
+        expect(await AppThemePreference.load(store), p,
+            reason: 'an explicit saved choice is preserved exactly');
       }
       await store.setThemeMode('sepia');
-      expect(await AppThemePreference.load(store), AppThemePreference.system);
+      expect(await AppThemePreference.load(store), AppThemePreference.dark);
       kv.failReads = true;
-      expect(await AppThemePreference.load(store), AppThemePreference.system);
-      expect(await AppThemePreference.load(null), AppThemePreference.system);
+      expect(await AppThemePreference.load(store), AppThemePreference.dark);
+      expect(await AppThemePreference.load(null), AppThemePreference.dark);
       expect(
         AppThemePreference.values.map((AppThemePreference p) => p.id),
         <String>['system', 'light', 'dark'],

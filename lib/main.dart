@@ -14,23 +14,32 @@ import 'ui/screens/splash/startup_gate.dart';
 /// the real app only after its dependencies and initial route are ready.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(StartupGate(initialize: _initializeApp));
+  // Decode the splash emblem up front so the very first Flutter frame can
+  // paint the COMPLETE branded splash (overlaps engine boot and startup
+  // initialization; adds no artificial delay).
+  final Future<void> splashArtwork =
+      _prewarmArtwork('assets/illustrations/shield_padlock_hero.png');
+  runApp(StartupGate(initialize: () => _initializeApp(splashArtwork)));
 }
 
-Future<Widget> _initializeApp() async {
+Future<Widget> _initializeApp(Future<void> splashArtwork) async {
   // Decode the Welcome illustration up front so it overlaps the rest of the
   // startup work: the branded splash stays on screen while the artwork warms
   // the image cache, and the first onboarding frame never blocks on a decode.
   // This adds no artificial delay — it moves existing work into the window
   // the splash already covers.
-  final Future<void> welcomeArtwork = _prewarmWelcomeArtwork();
+  final Future<void> welcomeArtwork =
+      _prewarmArtwork('assets/illustrations/welcome_isometric_phone.png');
   final AppContainer container = await AppContainer.create();
   // Phase 15 / M1: first launch (no PIN or pattern yet) starts onboarding.
   final bool onboarding = await shouldStartOnboarding(container.auth);
-  // Settings module: saved appearance choice (failure -> System default).
+  // Appearance: saved user choice; missing/absent preference -> Dark (the
+  // approved onboarding identity), regardless of the Android system theme.
   final AppThemePreference theme =
       await AppThemePreference.load(container.preferences);
-  await welcomeArtwork;
+  // Never hand off from the splash before every brand artwork is decoded,
+  // so the emblem and the Welcome illustration are complete on first use.
+  await Future.wait(<Future<void>>[welcomeArtwork, splashArtwork]);
   return SmartAppLockApp(
     container: container,
     startWithOnboarding: onboarding,
@@ -38,11 +47,10 @@ Future<Widget> _initializeApp() async {
   );
 }
 
-/// Loads the Welcome illustration into the global image cache ahead of the
-/// first onboarding frame. Completes even when the asset fails to load, so a
-/// missing image can never stall startup.
-Future<void> _prewarmWelcomeArtwork() async {
-  const String asset = 'assets/illustrations/welcome_isometric_phone.png';
+/// Loads [asset] into the global image cache ahead of first use. Completes
+/// even when the asset fails to load, so a missing image can never stall
+/// startup.
+Future<void> _prewarmArtwork(String asset) async {
   final ImageStream stream =
       AssetImage(asset).resolve(ImageConfiguration.empty);
   final Completer<void> loaded = Completer<void>();

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -71,9 +73,9 @@ class _MainShellState extends State<MainShell> {
             backgroundColor:
                 brandedDark ? const Color(0xFF061638) : Colors.white,
             indicatorColor: const Color(0xFF0B48E8),
-            indicatorShape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            // Approved compact rounded-square tile behind the selected
+            // glyph — not the default 64x32 horizontal pill.
+            indicatorShape: const _CompactNavIndicator(),
             iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
               (Set<WidgetState> states) => IconThemeData(
                 size: 24,
@@ -88,10 +90,10 @@ class _MainShellState extends State<MainShell> {
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
               (Set<WidgetState> states) => TextStyle(
+                // Typography role: navigation labels are 11-12sp / w500;
+                // selection is conveyed by the tile and foreground color.
                 fontSize: 12,
-                fontWeight: states.contains(WidgetState.selected)
-                    ? FontWeight.w700
-                    : FontWeight.w500,
+                fontWeight: FontWeight.w500,
                 color: states.contains(WidgetState.selected)
                     ? activeLabel
                     : inactive,
@@ -136,4 +138,36 @@ class _MainShellState extends State<MainShell> {
       ),
     );
   }
+}
+
+/// Approved compact rounded-square selection tile for the bottom
+/// navigation. The platform paints the indicator inside the standard
+/// 64x32 destination box; this shape draws a centered square limited by
+/// the box height (32x32, r10) so the selected treatment reads as a
+/// compact tile behind the glyph instead of a wide horizontal pill.
+class _CompactNavIndicator extends ShapeBorder {
+  const _CompactNavIndicator({this.radius = 10});
+
+  final double radius;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final double side = math.min(rect.width, rect.height);
+    final Rect square = Rect.fromCenter(
+      center: rect.center,
+      width: side,
+      height: side,
+    );
+    return RRect.fromRectAndRadius(square, Radius.circular(radius)).toPath();
+  }
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  ShapeBorder scale(double t) => _CompactNavIndicator(radius: radius * t);
 }

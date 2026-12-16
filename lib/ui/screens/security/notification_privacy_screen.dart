@@ -269,7 +269,7 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.w800))),
+                                      ?.copyWith(fontWeight: FontWeight.w600))),
                         ]),
                     const SizedBox(height: DsSpacing.sm),
                     const Text(NotificationPrivacyText.intro),
@@ -287,7 +287,7 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                                           .textTheme
                                           .titleSmall
                                           ?.copyWith(
-                                              fontWeight: FontWeight.w800))),
+                                              fontWeight: FontWeight.w600))),
                               const SizedBox(height: DsSpacing.xs),
                               const Text(NotificationPrivacyText.limits,
                                   key: Key('np_limits')),
@@ -333,7 +333,7 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800))),
+                                ?.copyWith(fontWeight: FontWeight.w600))),
                     const SizedBox(height: DsSpacing.sm),
                     DsCard(
                       color: surface,
@@ -376,7 +376,7 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800))),
+                                ?.copyWith(fontWeight: FontWeight.w600))),
                     const SizedBox(height: DsSpacing.sm),
                     if (v.apps.isEmpty)
                       const Text(NotificationPrivacyText.noApps,
@@ -451,7 +451,7 @@ class _AppRow extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w600)),
             subtitle: Text(
               raisedTo != null && raisedTo!.rank > mode.rank
                   ? NotificationPrivacyText.raisedBy(mode, raisedTo!)

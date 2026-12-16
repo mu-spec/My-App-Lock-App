@@ -2,5 +2,7 @@
 <resources>
     <!-- Brand palette -->
     <color name="ic_launcher_background">#101A3C</color>
-    <color name="launch_background">#101A3C</color>
+    <!-- Approved deep-navy splash window (#030D27) so the native launch
+         window hands off to the Flutter branded splash seamlessly. -->
+    <color name="launch_background">#030D27</color>
 </resources>

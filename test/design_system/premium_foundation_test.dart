@@ -50,7 +50,16 @@ void main() {
       final NavigationBarThemeData nav =
           theme(Brightness.dark).navigationBarTheme;
       expect(nav.indicatorColor, const Color(0xFF0B48E8));
-      expect(nav.indicatorShape, isA<RoundedRectangleBorder>());
+      // Approved compact rounded-square indicator: the path drawn inside
+      // the platform's 64x32 destination box must be a centered square,
+      // never the default 64-wide horizontal pill.
+      final ShapeBorder? indicator = nav.indicatorShape;
+      expect(indicator, isNotNull);
+      final Rect box = Rect.fromLTWH(0, 0, 64, 32);
+      final Rect tile = indicator!.getOuterPath(box).getBounds();
+      expect(tile.width, 32, reason: 'compact square, not a 64-wide pill');
+      expect(tile.height, 32);
+      expect(tile.center, box.center);
       final IconThemeData? sel =
           nav.iconTheme?.resolve(<WidgetState>{WidgetState.selected});
       // Ordinary unselected state == empty state set (WidgetState has no
@@ -69,7 +78,9 @@ void main() {
       final TextStyle? unsel = nav.labelTextStyle?.resolve(<WidgetState>{});
       expect(sel?.color, const Color(0xFF0B48E8));
       expect(unsel?.color, const Color(0xFF5B6688));
-      expect(sel?.fontWeight, FontWeight.w700);
+      // Typography role: navigation labels are w500 in both states;
+      // selection is conveyed by color and the indicator tile.
+      expect(sel?.fontWeight, FontWeight.w500);
     });
 
     test('blue switch foundation in both themes', () {

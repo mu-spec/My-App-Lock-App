@@ -193,6 +193,13 @@ class _SecurityScreenState extends State<SecurityScreen>
   final GlobalKey _relockKey = GlobalKey();
   final GlobalKey _permissionsKey = GlobalKey();
 
+  /// Physical-device correction: the overview (assessment hero, grouped
+  /// navigation, recommendation) stays compact; the detailed controls
+  /// live behind an organized expandable panel. Default expanded keeps
+  /// every existing destination and test flow intact — collapsing is a
+  /// presentation choice only.
+  bool _detailsExpanded = true;
+
   /// The grace options offered by the Re-lock section.
   static const List<(String, Duration)> graceOptions = <(String, Duration)>[
     ('Immediate', Duration.zero),
@@ -716,6 +723,12 @@ class _SecurityScreenState extends State<SecurityScreen>
 
   /// Navigation only: no setting or protection state is changed.
   Future<void> _showSection(GlobalKey key) async {
+    // The target may sit inside the collapsed detailed-controls panel —
+    // reveal it first so the jump always lands on a built section.
+    if (!_detailsExpanded) {
+      setState(() => _detailsExpanded = true);
+      await WidgetsBinding.instance.endOfFrame;
+    }
     for (int i = 0; i < 20 && key.currentContext == null; i++) {
       if (!mounted || !_scroll.hasClients) return;
       final ScrollPosition position = _scroll.position;
@@ -947,7 +960,9 @@ class _SecurityScreenState extends State<SecurityScreen>
               child: Text(
                 SecurityScreen.description,
                 style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  // Screen-heading role: 26-28sp, weight 700.
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
             ),
@@ -972,184 +987,199 @@ class _SecurityScreenState extends State<SecurityScreen>
                   unawaited(_showSetting(target)),
             ),
             const SizedBox(height: DsSpacing.xl),
-            DsSectionTitle('Authentication', key: _authenticationKey),
-            const SizedBox(height: DsSpacing.md),
-            DsCard(
-              padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
-              child: Column(
-                children: <Widget>[
-                  SecurityStatusItem(
-                    icon: Icons.lock_rounded,
-                    title: _hasPin
-                        ? SecurityScreen.changePinTitle
-                        : SecurityScreen.setPinTitle,
-                    subtitle: 'Required to open protected apps',
-                    level:
-                        _hasPin ? SecurityLevel.secured : SecurityLevel.notSet,
-                    statusLabel: _hasPin ? 'Set' : null,
-                    onTap: _onPinTap,
-                  ),
-                  const Divider(),
-                  SecurityStatusItem(
-                    icon: Icons.gesture,
-                    title: _hasPattern
-                        ? SecurityScreen.changePatternTitle
-                        : SecurityScreen.setPatternTitle,
-                    subtitle: 'Alternative to PIN — draw on a 3x3 grid',
-                    level: _hasPattern
-                        ? SecurityLevel.secured
-                        : SecurityLevel.notSet,
-                    statusLabel: _hasPattern ? 'Set' : null,
-                    onTap: _onPatternTap,
-                  ),
-                  const Divider(),
-                  _SwitchRow(
-                    icon: Icons.visibility_outlined,
-                    title: SecurityScreen.patternVisibilityTitle,
-                    subtitle: SecurityScreen.patternVisibilitySubtitle,
-                    value: _patternVisible ?? true,
-                    onChanged:
-                        _patternVisible == null ? null : _setPatternVisible,
-                  ),
-                  const Divider(),
-                  _SwitchRow(
-                    icon: Icons.shuffle,
-                    title: SecurityScreen.randomizedTitle,
-                    subtitle: SecurityScreen.randomizedSubtitle,
-                    value: _randomized ?? false,
-                    onChanged: _randomized == null ? null : _setRandomized,
-                  ),
-                  const Divider(),
-                  SecurityStatusItem(
-                    icon: Icons.fingerprint,
-                    title: 'Biometric unlock',
-                    subtitle:
-                        'Fingerprint / face via the Android BiometricPrompt',
-                    level: _biometricEnrolled
-                        ? SecurityLevel.secured
-                        : SecurityLevel.notSet,
-                    statusLabel: _biometricEnrolled ? 'Enabled' : null,
-                    onTap: _onBiometricTap,
-                  ),
-                ],
-              ),
+            // Meaningful separation: the overview above stays compact
+            // (assessment hero + grouped navigation + recommendation);
+            // every detailed control lives behind this organized
+            // expandable panel. Collapsed/expanded changes visibility
+            // only — no control, disclosure or setting is removed.
+            _SecurityDetailsToggle(
+              expanded: _detailsExpanded,
+              onChanged: () =>
+                  setState(() => _detailsExpanded = !_detailsExpanded),
             ),
-            const SizedBox(height: DsSpacing.xl),
-            Row(
-              key: _permissionsKey,
-              children: <Widget>[
-                DsDotBadge(show: _hasRevokedCapability),
-                const SizedBox(width: DsSpacing.xs),
-                Expanded(
-                  child: DsSectionTitle(
-                    'App lock permissions',
-                    actionLabel: 'Set up',
-                    onAction: _onPermissionSetupTap,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: DsSpacing.md),
-            // Approved realistic artwork for the permission presentation.
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: DsSpacing.md),
-                child: ExcludeSemantics(
-                  child: Image.asset(
-                    'assets/premium_3d/art_permissions.png',
-                    height: 76,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                    gaplessPlayback: true,
-                  ),
+            if (_detailsExpanded) ...<Widget>[
+              DsSectionTitle('Authentication', key: _authenticationKey),
+              const SizedBox(height: DsSpacing.md),
+              DsCard(
+                padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
+                child: Column(
+                  children: <Widget>[
+                    SecurityStatusItem(
+                      icon: Icons.lock_rounded,
+                      title: _hasPin
+                          ? SecurityScreen.changePinTitle
+                          : SecurityScreen.setPinTitle,
+                      subtitle: 'Required to open protected apps',
+                      level: _hasPin
+                          ? SecurityLevel.secured
+                          : SecurityLevel.notSet,
+                      statusLabel: _hasPin ? 'Set' : null,
+                      onTap: _onPinTap,
+                    ),
+                    const Divider(),
+                    SecurityStatusItem(
+                      icon: Icons.gesture,
+                      title: _hasPattern
+                          ? SecurityScreen.changePatternTitle
+                          : SecurityScreen.setPatternTitle,
+                      subtitle: 'Alternative to PIN — draw on a 3x3 grid',
+                      level: _hasPattern
+                          ? SecurityLevel.secured
+                          : SecurityLevel.notSet,
+                      statusLabel: _hasPattern ? 'Set' : null,
+                      onTap: _onPatternTap,
+                    ),
+                    const Divider(),
+                    _SwitchRow(
+                      icon: Icons.visibility_outlined,
+                      title: SecurityScreen.patternVisibilityTitle,
+                      subtitle: SecurityScreen.patternVisibilitySubtitle,
+                      value: _patternVisible ?? true,
+                      onChanged:
+                          _patternVisible == null ? null : _setPatternVisible,
+                    ),
+                    const Divider(),
+                    _SwitchRow(
+                      icon: Icons.shuffle,
+                      title: SecurityScreen.randomizedTitle,
+                      subtitle: SecurityScreen.randomizedSubtitle,
+                      value: _randomized ?? false,
+                      onChanged: _randomized == null ? null : _setRandomized,
+                    ),
+                    const Divider(),
+                    SecurityStatusItem(
+                      icon: Icons.fingerprint,
+                      title: 'Biometric unlock',
+                      subtitle:
+                          'Fingerprint / face via the Android BiometricPrompt',
+                      level: _biometricEnrolled
+                          ? SecurityLevel.secured
+                          : SecurityLevel.notSet,
+                      statusLabel: _biometricEnrolled ? 'Enabled' : null,
+                      onTap: _onBiometricTap,
+                    ),
+                  ],
                 ),
               ),
-            ),
-            DsCard(
-              padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
-              child: Column(
+              const SizedBox(height: DsSpacing.xl),
+              Row(
+                key: _permissionsKey,
                 children: <Widget>[
-                  SecurityStatusItem(
-                    icon: Icons.insights,
-                    title: 'Usage access',
-                    subtitle: 'Slower polling fallback for recovery',
-                    level: _usageAccessGranted
-                        ? SecurityLevel.secured
-                        : SecurityLevel.notSet,
-                    statusLabel:
-                        _usageAccessGranted ? 'Enabled' : 'Recommended',
-                    onTap: _onUsageAccessTap,
-                  ),
-                  const Divider(),
-                  SecurityStatusItem(
-                    icon: Icons.accessibility_new,
-                    title: 'Accessibility service',
-                    subtitle: 'Earliest event-driven native detection',
-                    level: _accessibilityEnabled
-                        ? SecurityLevel.secured
-                        : SecurityLevel.atRisk,
-                    statusLabel: _accessibilityEnabled ? 'Enabled' : 'Required',
-                    onTap: _onAccessibilityTap,
-                  ),
-                  const Divider(),
-                  SecurityStatusItem(
-                    icon: Icons.layers,
-                    title: 'Background lock shield',
-                    subtitle: 'Blocks protected content during secure hand-off',
-                    level: _overlayGranted
-                        ? SecurityLevel.secured
-                        : SecurityLevel.notSet,
-                    statusLabel: _overlayGranted ? 'Enabled' : 'Required',
-                    onTap: _onOverlayTap,
+                  DsDotBadge(show: _hasRevokedCapability),
+                  const SizedBox(width: DsSpacing.xs),
+                  Expanded(
+                    child: DsSectionTitle(
+                      'App lock permissions',
+                      actionLabel: 'Set up',
+                      onAction: _onPermissionSetupTap,
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: DsSpacing.xl),
-            // Phase 5L: re-lock grace — how long after LEAVING a protected
-            // app it may be reopened without the PIN again.
-            DsSectionTitle('Re-lock', key: _relockKey),
-            const SizedBox(height: DsSpacing.sm),
-            DsCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'Grace period',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+              const SizedBox(height: DsSpacing.md),
+              // Approved realistic artwork for the permission presentation.
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: DsSpacing.md),
+                  child: ExcludeSemantics(
+                    child: Image.asset(
+                      'assets/premium_3d/art_permissions.png',
+                      height: 76,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
                     ),
                   ),
-                  const SizedBox(height: DsSpacing.xs),
-                  Text(
-                    'How soon a protected app re-locks after you leave it. '
-                    'The screen turning off always re-locks immediately.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: DsSpacing.md),
-                  // Stage 5: premium responsive choices. Every option stays
-                  // fully readable (wraps to a 2x2 grid at 320 dp or 2x
-                  // text) with a 48 dp minimum target; timing semantics,
-                  // security-level exceptions and immediate re-lock on
-                  // screen-off are unchanged.
-                  Wrap(
-                    key: const Key('grace_selector'),
-                    spacing: DsSpacing.sm,
-                    runSpacing: DsSpacing.sm,
-                    children: <Widget>[
-                      for (final (String, Duration) option in graceOptions)
-                        _GraceOption(
-                          label: option.$1,
-                          selected: graceOptions[_graceIndex].$2 == option.$2,
-                          onTap: () => _setGrace(option.$2),
-                        ),
-                    ],
-                  ),
-                ],
+                ),
               ),
-            ),
+              DsCard(
+                padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
+                child: Column(
+                  children: <Widget>[
+                    SecurityStatusItem(
+                      icon: Icons.insights,
+                      title: 'Usage access',
+                      subtitle: 'Slower polling fallback for recovery',
+                      level: _usageAccessGranted
+                          ? SecurityLevel.secured
+                          : SecurityLevel.notSet,
+                      statusLabel:
+                          _usageAccessGranted ? 'Enabled' : 'Recommended',
+                      onTap: _onUsageAccessTap,
+                    ),
+                    const Divider(),
+                    SecurityStatusItem(
+                      icon: Icons.accessibility_new,
+                      title: 'Accessibility service',
+                      subtitle: 'Earliest event-driven native detection',
+                      level: _accessibilityEnabled
+                          ? SecurityLevel.secured
+                          : SecurityLevel.atRisk,
+                      statusLabel:
+                          _accessibilityEnabled ? 'Enabled' : 'Required',
+                      onTap: _onAccessibilityTap,
+                    ),
+                    const Divider(),
+                    SecurityStatusItem(
+                      icon: Icons.layers,
+                      title: 'Background lock shield',
+                      subtitle:
+                          'Blocks protected content during secure hand-off',
+                      level: _overlayGranted
+                          ? SecurityLevel.secured
+                          : SecurityLevel.notSet,
+                      statusLabel: _overlayGranted ? 'Enabled' : 'Required',
+                      onTap: _onOverlayTap,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: DsSpacing.xl),
+              // Phase 5L: re-lock grace — how long after LEAVING a protected
+              // app it may be reopened without the PIN again.
+              DsSectionTitle('Re-lock', key: _relockKey),
+              const SizedBox(height: DsSpacing.sm),
+              DsCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Grace period',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: DsSpacing.xs),
+                    Text(
+                      'How soon a protected app re-locks after you leave it. '
+                      'The screen turning off always re-locks immediately.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: palette.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: DsSpacing.md),
+                    // Stage 5: premium responsive choices. Every option stays
+                    // fully readable (wraps to a 2x2 grid at 320 dp or 2x
+                    // text) with a 48 dp minimum target; timing semantics,
+                    // security-level exceptions and immediate re-lock on
+                    // screen-off are unchanged.
+                    Wrap(
+                      key: const Key('grace_selector'),
+                      spacing: DsSpacing.sm,
+                      runSpacing: DsSpacing.sm,
+                      children: <Widget>[
+                        for (final (String, Duration) option in graceOptions)
+                          _GraceOption(
+                            label: option.$1,
+                            selected: graceOptions[_graceIndex].$2 == option.$2,
+                            onTap: () => _setGrace(option.$2),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -1326,7 +1356,7 @@ class _SecurityNavRow extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800)),
+                            ?.copyWith(fontWeight: FontWeight.w600)),
                     Text(detail,
                         style: Theme.of(context)
                             .textTheme
@@ -1407,6 +1437,71 @@ class _SwitchRow extends StatelessWidget {
             activeThumbColor: palette.primary,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Organized expandable separator between the compact Security Center
+/// overview and the full detailed controls. Visibility only — collapsing
+/// removes no control, disclosure or security behaviour.
+class _SecurityDetailsToggle extends StatelessWidget {
+  const _SecurityDetailsToggle(
+      {required this.expanded, required this.onChanged});
+  final bool expanded;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.dsColors;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      container: true,
+      button: true,
+      expanded: expanded,
+      label: 'Detailed controls',
+      child: Material(
+        color: dark ? const Color(0xFF0A1D43) : Colors.white,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: BorderSide(
+                color:
+                    dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC))),
+        child: InkWell(
+          onTap: onChanged,
+          borderRadius: BorderRadius.circular(15),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(children: <Widget>[
+              Icon(Icons.tune_rounded, size: 20, color: palette.textSecondary),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('Detailed controls',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600)),
+                    Text('Authentication, permissions and lock timing',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: palette.textSecondary)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              AnimatedRotation(
+                turns: expanded ? 0.5 : 0,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(Icons.expand_more_rounded,
+                    color: palette.textSecondary),
+              ),
+            ]),
+          ),
+        ),
       ),
     );
   }

@@ -82,7 +82,7 @@ class _AdvancedProtectionScreenState extends State<AdvancedProtectionScreen>
             style: Theme.of(context)
                 .textTheme
                 .titleLarge
-                ?.copyWith(fontWeight: FontWeight.w800)),
+                ?.copyWith(fontWeight: FontWeight.w600)),
         backgroundColor: dark ? const Color(0xFF061638) : null,
       ),
       body: DecoratedBox(
@@ -120,7 +120,7 @@ class _AdvancedProtectionScreenState extends State<AdvancedProtectionScreen>
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800))),
+                          ?.copyWith(fontWeight: FontWeight.w600))),
               const SizedBox(height: 10),
               _AdvancedCard(
                 key: const ValueKey<String>('intruder_photo_switch'),
@@ -153,7 +153,7 @@ class _AdvancedProtectionScreenState extends State<AdvancedProtectionScreen>
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800))),
+                          ?.copyWith(fontWeight: FontWeight.w600))),
               const SizedBox(height: 10),
               _AdvancedCard(
                 key: const ValueKey<String>('intruder_settings_row'),
@@ -239,7 +239,7 @@ class _AdvancedCard extends StatelessWidget {
                             style: Theme.of(context)
                                 .textTheme
                                 .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800)),
+                                ?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: 3),
                         Text(subtitle,
                             style: Theme.of(context)

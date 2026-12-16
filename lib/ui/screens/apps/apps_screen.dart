@@ -1190,7 +1190,8 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     : AppsScreen.title,
                 key: _selectionMode ? const Key('apps_selection_title') : null,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      // Screen-heading role: 26-28sp, weight 700.
+                      fontWeight: FontWeight.w700,
                       fontSize: 26,
                       color: context.dsColors.textPrimary,
                     ),
@@ -1233,7 +1234,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                         ? const Color(0xFF60A5FA)
                         : const Color(0xFF0B48E8),
                     textStyle: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w700),
+                        fontSize: 15, fontWeight: FontWeight.w600),
                   ),
                   child: Text(_selectionMode
                       ? AppsScreen.cancelLabel
@@ -1353,10 +1354,13 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       style: ButtonStyle(
                         padding:
                             const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-                                EdgeInsets.symmetric(horizontal: 12)),
+                                EdgeInsets.symmetric(horizontal: 10)),
                         textStyle: WidgetStatePropertyAll<TextStyle?>(
+                          // Fits All/Protected/Unprotected with counts on a
+                          // 360dp screen without clipping; button role
+                          // weight (600), never 800.
                           Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontSize: 14, fontWeight: FontWeight.w800),
+                              fontSize: 13, fontWeight: FontWeight.w600),
                         ),
                         backgroundColor:
                             WidgetStateProperty.resolveWith<Color?>((states) =>
@@ -1785,11 +1789,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     title: Text(
                       app.label,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            // Card-title role: 15-17sp / w600.
+                            fontWeight: FontWeight.w600,
                             fontSize: 16,
                             color: context.dsColors.textPrimary,
                           ),
-                      maxLines: largeText ? null : 1,
+                      // Important app names stay readable: wrap to a
+                      // second line instead of ellipsis at normal scale.
+                      maxLines: largeText ? null : 2,
                       overflow: largeText ? null : TextOverflow.ellipsis,
                     ),
                     subtitle: Text(
@@ -1835,11 +1842,14 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                     title: Text(
                       app.label,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            // Card-title role: 15-17sp / w600.
+                            fontWeight: FontWeight.w600,
                             fontSize: 16,
                             color: context.dsColors.textPrimary,
                           ),
-                      maxLines: largeText ? null : 1,
+                      // Important app names stay readable: wrap to a
+                      // second line instead of ellipsis at normal scale.
+                      maxLines: largeText ? null : 2,
                       overflow: largeText ? null : TextOverflow.ellipsis,
                     ),
                     // Status text sits under the name; the trailing switch is
@@ -2141,7 +2151,7 @@ class _MessageCard extends StatelessWidget {
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800),
+                    ?.copyWith(fontWeight: FontWeight.w600),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: DsSpacing.xs),

@@ -307,8 +307,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     // Settings) with the preserved navigation callbacks.
                     Text(HomeScreen.phaseLabel,
                         style: TextStyle(
+                            // Section-heading role: 17-18sp, weight 600.
                             fontSize: 17,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             height: 1.25,
                             color: palette.textPrimary)),
                     const SizedBox(height: 12),
@@ -828,7 +829,13 @@ class _ProtectionStatusCard extends StatelessWidget {
           container: true,
           label: 'Protection status: ${status.title}',
           child: LayoutBuilder(builder: (context, constraints) {
-            final bool wide = constraints.maxWidth >= 360;
+            // Compact side-by-side organization wherever the artwork and
+            // copy genuinely fit (measured AFTER the card's own padding —
+            // a normal 360dp phone qualifies); stack only when text scale
+            // or a narrow viewport truly requires it.
+            final bool largeText =
+                MediaQuery.textScalerOf(context).scale(14) > 18;
+            final bool wide = constraints.maxWidth >= 270 && !largeText;
             final Widget textCol = _StatusCopy(
               status: status,
               color: color,
@@ -893,7 +900,11 @@ class _ProtectionStatusCard extends StatelessWidget {
                       color: palette.textPrimary.withValues(alpha: .45),
                       width: 1.5,
                     ),
-                    shape: const StadiumBorder(),
+                    // Premium rounded-rectangle secondary button (r10) —
+                    // not a full stadium pill.
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     textStyle: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w600),
                   ),
@@ -908,10 +919,17 @@ class _ProtectionStatusCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // Premium hero surface (restrained shadow; light mode stays flat).
+        // Premium hero surface: approved identity gradient (card ->
+        // surface depth) with restrained shadow; light stays icy-flat.
         Container(
           decoration: BoxDecoration(
-            color: dark ? PremiumTokens.card : Colors.white,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: dark
+                  ? const <Color>[PremiumTokens.card, PremiumTokens.surface]
+                  : const <Color>[Colors.white, Color(0xFFF2F6FC)],
+            ),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
               color: dark ? PremiumTokens.border : palette.border,
@@ -924,7 +942,7 @@ class _ProtectionStatusCard extends StatelessWidget {
               ),
             ],
           ),
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: motion
               ? TweenAnimationBuilder<double>(
                   tween: Tween<double>(begin: 0, end: 1),
@@ -1001,8 +1019,9 @@ class _StatusCopy extends StatelessWidget {
         Text(
           status.title,
           style: theme.textTheme.headlineSmall?.copyWith(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
+            // Hero-heading role: 22-26sp, weight 600-700.
+            fontSize: 26,
+            fontWeight: FontWeight.w700,
             height: 1.15,
             letterSpacing: -.3,
             // Approved concept: the state title is always icy-white; the
@@ -1141,10 +1160,17 @@ class _StatsPanel extends StatelessWidget {
       final Widget panel = Container(
         padding: EdgeInsets.symmetric(
           horizontal: rowLayout ? 6 : 14,
-          vertical: 14,
+          vertical: 12,
         ),
         decoration: BoxDecoration(
-          color: dark ? PremiumTokens.card : Colors.white,
+          // Same approved identity gradient as the hero surface.
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: dark
+                ? const <Color>[PremiumTokens.card, PremiumTokens.surface]
+                : const <Color>[Colors.white, Color(0xFFF2F6FC)],
+          ),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
             color: dark ? PremiumTokens.border : palette.border,
@@ -1229,7 +1255,7 @@ class _StatCell extends StatelessWidget {
             overflow: TextOverflow.fade,
             textAlign: TextAlign.center,
             style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               fontSize: 26,
               color: valueColor,
               height: 1.1,
@@ -1239,12 +1265,14 @@ class _StatCell extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+            // Complete labels: wrap to a second line instead of ellipsis.
+            maxLines: 2,
+            softWrap: true,
             style: theme.textTheme.labelMedium?.copyWith(
               color: theme.textTheme.bodyMedium?.color?.withValues(alpha: .8),
               fontWeight: FontWeight.w500,
               fontSize: 13,
+              height: 1.25,
             ),
           ),
         ],

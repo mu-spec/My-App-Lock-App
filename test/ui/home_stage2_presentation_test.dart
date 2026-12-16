@@ -14,7 +14,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:smart_app_lock/app/app.dart';
 import 'package:smart_app_lock/app/app_container.dart';
 import 'package:smart_app_lock/app/app_scope.dart';
 import 'package:smart_app_lock/data/models/protected_app.dart';
@@ -100,8 +99,9 @@ void main() {
           matching: find.text('Status unavailable'),
         ),
       );
-      expect(title.style?.fontSize, 30);
-      expect(title.style?.fontWeight, FontWeight.w800);
+      // Hero-heading typography role: 22-26sp, weight 600-700.
+      expect(title.style?.fontSize, 26);
+      expect(title.style?.fontWeight, FontWeight.w700);
       // Dark theme: the state title reads in icy-white, not a legacy tint.
       expect(title.style?.color, const Color(0xFFF5F8FF));
     });

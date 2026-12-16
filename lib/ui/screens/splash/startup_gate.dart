@@ -19,8 +19,18 @@ class StartupGate extends StatefulWidget {
 }
 
 class _StartupGateState extends State<StartupGate> {
+  /// Approved minimum on-screen window for the COMPLETE branded splash:
+  /// the shield emblem, holographic rings, title and indicator animation
+  /// must be visibly presented before handoff. Startup work runs in
+  /// parallel the whole time — this only pads when initialization finishes
+  /// earlier, and never extends a slower start.
+  static const Duration _minSplashVisible = Duration(milliseconds: 1800);
+
   late final Future<Widget> _app;
   final ExternalRouteGuard _routeGuard = ExternalRouteGuard();
+  final Stopwatch _splashClock = Stopwatch()..start();
+  Timer? _revealTimer;
+  bool _revealApp = false;
 
   @override
   void initState() {
@@ -33,24 +43,66 @@ class _StartupGateState extends State<StartupGate> {
 
   @override
   void dispose() {
+    _revealTimer?.cancel();
     WidgetsBinding.instance.removeObserver(_routeGuard);
     super.dispose();
   }
 
+  void _scheduleReveal(Duration remaining) {
+    if (_revealTimer != null || _revealApp || remaining <= Duration.zero) {
+      return;
+    }
+    _revealTimer = Timer(remaining, () {
+      if (mounted) setState(() => _revealApp = true);
+    });
+  }
+
   @override
-  Widget build(BuildContext context) => FutureBuilder<Widget>(
-        future: _app,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const _StartupFrame(child: SplashScreen());
-          }
-          if (snapshot.hasError || !snapshot.hasData) {
-            // Do not fall through to Home or onboarding on failed startup.
-            return const _StartupFrame(child: _StartupError());
-          }
-          return snapshot.requireData;
-        },
+  Widget build(BuildContext context) {
+    // Smooth branded crossfade into the real app instead of an abrupt
+    // swap; zero duration when the user prefers reduced motion.
+    final bool reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return FutureBuilder<Widget>(
+      future: _app,
+      builder: (context, snapshot) => AnimatedSwitcher<Widget>(
+        duration:
+            reduceMotion ? Duration.zero : const Duration(milliseconds: 450),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: _branch(snapshot),
+      ),
+    );
+  }
+
+  Widget _branch(AsyncSnapshot<Widget> snapshot) {
+    if (snapshot.connectionState != ConnectionState.done) {
+      return KeyedSubtree(
+        key: const ValueKey<String>('splash'),
+        child: const _StartupFrame(child: SplashScreen()),
       );
+    }
+    if (snapshot.hasError || !snapshot.hasData) {
+      // Do not fall through to Home or onboarding on failed startup.
+      // Errors surface immediately — the minimum splash window never
+      // delays a fail-closed report.
+      return KeyedSubtree(
+        key: const ValueKey<String>('startup-error'),
+        child: const _StartupFrame(child: _StartupError()),
+      );
+    }
+    final Duration elapsed = _splashClock.elapsed;
+    if (!_revealApp && elapsed < _minSplashVisible) {
+      _scheduleReveal(_minSplashVisible - elapsed);
+      return KeyedSubtree(
+        key: const ValueKey<String>('splash'),
+        child: const _StartupFrame(child: SplashScreen()),
+      );
+    }
+    return KeyedSubtree(
+      key: const ValueKey<String>('app'),
+      child: snapshot.requireData,
+    );
+  }
 }
 
 class _StartupFrame extends StatelessWidget {
@@ -74,8 +126,11 @@ class _StartupFrame extends StatelessWidget {
 /// blue-to-cyan loading indicator.
 ///
 /// Brand artwork, not a protection-health indicator. The real startup gate
-/// still decides when this screen appears and disappears; no artificial
-/// delay is ever introduced to showcase the animation.
+/// still decides when this screen appears and disappears. Initialization
+/// runs in parallel with this presentation; the gate only guarantees a
+/// minimum visible window so the approved emblem and indicator animation
+/// are shown to completion before the handoff (never extending a start
+/// that was already slower than that window).
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
@@ -110,8 +165,8 @@ class SplashScreen extends StatelessWidget {
                                             .textTheme
                                             .bodyLarge
                                             ?.copyWith(
-                                                color: PremiumTokens
-                                                    .textSecondary,
+                                                color:
+                                                    PremiumTokens.textSecondary,
                                                 letterSpacing: .2))),
                                 const Spacer(flex: 2),
                                 Padding(
@@ -119,8 +174,7 @@ class SplashScreen extends StatelessWidget {
                                         horizontal: 72),
                                     child: Semantics(
                                         label: 'Starting Smart App Lock',
-                                        child:
-                                            const _RoundedLoadIndicator())),
+                                        child: const _RoundedLoadIndicator())),
                                 const SizedBox(height: 96),
                               ]))),
                         ))),
@@ -150,9 +204,9 @@ class _SplashTitle extends StatelessWidget {
     // Measured against the screen width (MediaQuery, not LayoutBuilder:
     // this widget sits inside IntrinsicHeight, which cannot compute
     // intrinsics through a layout callback).
-    final double available =
-        MediaQuery.sizeOf(context).width - MediaQuery.paddingOf(context).horizontal -
-            40;
+    final double available = MediaQuery.sizeOf(context).width -
+        MediaQuery.paddingOf(context).horizontal -
+        40;
     final TextPainter probe = TextPainter(
         text: const TextSpan(text: 'Smart App Lock', style: _style),
         textDirection: TextDirection.ltr,
@@ -201,8 +255,10 @@ class _PremiumEmblemState extends State<_PremiumEmblem>
   @override
   void initState() {
     super.initState();
-    _float = AnimationController(vsync: this, duration: const Duration(seconds: 3));
-    _pulse = AnimationController(vsync: this, duration: const Duration(seconds: 3));
+    _float =
+        AnimationController(vsync: this, duration: const Duration(seconds: 3));
+    _pulse =
+        AnimationController(vsync: this, duration: const Duration(seconds: 3));
     _floatDy = CurvedAnimation(parent: _float, curve: Curves.easeInOutSine)
         .drive(Tween<double>(begin: -4, end: 4));
     _pulseWave = CurvedAnimation(parent: _pulse, curve: Curves.easeInOut);
@@ -245,59 +301,64 @@ class _PremiumEmblemState extends State<_PremiumEmblem>
       child: SizedBox(
         width: width,
         height: height,
-        child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: <Widget>[
-          // Concentrated atmospheric lighting behind the emblem.
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _pulseWave,
-              builder: (context, child) => Opacity(
-                opacity: _reduceMotion
-                    ? .6
-                    : .45 + .3 * _pulseWave.value,
-                child: child,
-              ),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(colors: <Color>[
-                    PremiumTokens.cyanAccent.withValues(alpha: .16),
-                    PremiumTokens.primaryLight.withValues(alpha: .07),
-                    Colors.transparent,
-                  ], stops: const <double>[0, .45, 1]),
+        child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: <Widget>[
+              // Concentrated atmospheric lighting behind the emblem.
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _pulseWave,
+                  builder: (context, child) => Opacity(
+                    opacity: _reduceMotion ? .6 : .45 + .3 * _pulseWave.value,
+                    child: child,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(colors: <Color>[
+                        PremiumTokens.cyanAccent.withValues(alpha: .16),
+                        PremiumTokens.primaryLight.withValues(alpha: .07),
+                        Colors.transparent,
+                      ], stops: const <double>[
+                        0,
+                        .45,
+                        1
+                      ]),
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          // Lightweight holographic rings floating beneath the shield.
-          Positioned(
-            left: width * .07,
-            right: width * .07,
-            bottom: height * .015,
-            height: width * .24,
-            child: AnimatedBuilder(
-              animation: _pulseWave,
-              builder: (context, child) => CustomPaint(
-                painter: _HoloRingsPainter(
-                    phase: _reduceMotion ? .35 : _pulseWave.value),
+              // Lightweight holographic rings floating beneath the shield.
+              Positioned(
+                left: width * .07,
+                right: width * .07,
+                bottom: height * .015,
+                height: width * .24,
+                child: AnimatedBuilder(
+                  animation: _pulseWave,
+                  builder: (context, child) => CustomPaint(
+                    painter: _HoloRingsPainter(
+                        phase: _reduceMotion ? .35 : _pulseWave.value),
+                  ),
+                ),
               ),
-            ),
-          ),
-          // The 3D shield emblem (floats ±4 dp).
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _floatDy,
-              builder: (context, child) => Transform.translate(
-                  offset: Offset(0, _floatDy.value), child: child),
-              child: Image.asset(
-                'assets/illustrations/shield_padlock_hero.png',
-                width: width,
-                height: height,
-                fit: BoxFit.contain,
-                scale: 1,
+              // The 3D shield emblem (floats ±4 dp).
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _floatDy,
+                  builder: (context, child) => Transform.translate(
+                      offset: Offset(0, _floatDy.value), child: child),
+                  child: Image.asset(
+                    'assets/illustrations/shield_padlock_hero.png',
+                    width: width,
+                    height: height,
+                    fit: BoxFit.contain,
+                    scale: 1,
+                  ),
+                ),
               ),
-            ),
-          ),
-        ]),
+            ]),
       ),
     );
   }
@@ -338,8 +399,8 @@ class _HoloRingsPainter extends CustomPainter {
           center: center,
           width: size.width * scale,
           height: size.height * scale);
-      final Color base = Color.lerp(
-          PremiumTokens.primary, PremiumTokens.cyanAccent, i / 2)!;
+      final Color base =
+          Color.lerp(PremiumTokens.primary, PremiumTokens.cyanAccent, i / 2)!;
 
       // Soft fading edge (wide, blurred underlay)…
       canvas.drawOval(
@@ -414,11 +475,15 @@ class _RoundedLoadIndicatorState extends State<_RoundedLoadIndicator>
     final Animation<Color?> sweep = _sweep.drive(TweenSequence<Color?>(
       <TweenSequenceItem<Color?>>[
         TweenSequenceItem<Color?>(
-            tween: ColorTween(begin: PremiumTokens.primary, end: PremiumTokens.primaryLight)
+            tween: ColorTween(
+                    begin: PremiumTokens.primary,
+                    end: PremiumTokens.primaryLight)
                 .chain(CurveTween(curve: Curves.easeInOut)),
             weight: 1),
         TweenSequenceItem<Color?>(
-            tween: ColorTween(begin: PremiumTokens.primaryLight, end: PremiumTokens.cyanAccent)
+            tween: ColorTween(
+                    begin: PremiumTokens.primaryLight,
+                    end: PremiumTokens.cyanAccent)
                 .chain(CurveTween(curve: Curves.easeInOut)),
             weight: 1),
       ],
@@ -461,7 +526,12 @@ class _SplashBackdrop extends CustomPainter {
           PremiumTokens.primaryLight.withValues(alpha: .06),
           PremiumTokens.cyanAccent.withValues(alpha: .02),
           const Color(0x00000000),
-        ], stops: const <double>[0, .35, .6, 1]).createShader(glow),
+        ], stops: const <double>[
+          0,
+          .35,
+          .6,
+          1
+        ]).createShader(glow),
     );
 
     // Thin sweeping light curves with soft, fading edges. Each stroke is
@@ -540,14 +610,18 @@ class _StartupError extends StatelessWidget {
             child: Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
+                child:
+                    Column(mainAxisSize: MainAxisSize.min, children: <Widget>[
                   const Icon(Icons.error_outline_rounded,
                       color: PremiumTokens.warning, size: 48),
                   const SizedBox(height: 20),
                   Text('Unable to start',
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                          color: PremiumTokens.textPrimary,
-                          fontWeight: FontWeight.w800)),
+                      style: Theme.of(context)
+                          .textTheme
+                          .headlineSmall
+                          ?.copyWith(
+                              color: PremiumTokens.textPrimary,
+                              fontWeight: FontWeight.w800)),
                   const SizedBox(height: 10),
                   Text('Please close and reopen the app.',
                       textAlign: TextAlign.center,

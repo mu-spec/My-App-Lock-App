@@ -416,7 +416,7 @@ class _IssueCard extends StatelessWidget {
                           children: <Widget>[
                         Text(view.title,
                             style: theme.textTheme.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w800)),
+                                ?.copyWith(fontWeight: FontWeight.w600)),
                         const SizedBox(height: DsSpacing.xs),
                         DsStatusPill(
                             label: view.categoryLabel, tone: view.tone),

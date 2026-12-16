@@ -69,8 +69,11 @@ void main() {
         File('lib/ui/screens/settings/settings_screen.dart').readAsStringSync();
     expect(settings, contains("DsSectionTitle('Appearance')"));
     expect(settings, contains('theme_option_'));
-    expect(settings, contains('art_theme_appearance.png'));
-    expect(settings, contains('art_settings.png'));
+    // Physical-device correction: the Settings composition is heading ->
+    // groups only — no standalone illustration space in the tab or the
+    // theme selector (the approved artwork files remain registered).
+    expect(settings, isNot(contains('art_theme_appearance.png')));
+    expect(settings, isNot(contains('art_settings.png')));
     final String np =
         File('lib/ui/screens/security/notification_privacy_screen.dart')
             .readAsStringSync();

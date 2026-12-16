@@ -34,22 +34,22 @@ abstract final class DsTypography {
       ),
       headlineSmall: const TextStyle(
         fontSize: 24,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         height: 1.22,
       ),
       titleLarge: const TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         height: 1.25,
       ),
       titleMedium: const TextStyle(
         fontSize: 16,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.3,
       ),
       titleSmall: const TextStyle(
         fontSize: 14,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         height: 1.3,
       ),
       bodyLarge: const TextStyle(

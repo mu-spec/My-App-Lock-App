@@ -50,8 +50,10 @@ class SettingsScreen extends StatelessWidget {
           children: <Widget>[
             Text(
               description,
+              // Screen-heading role: 26-28sp, weight 700.
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w700,
                   ),
             ),
             const SizedBox(height: DsSpacing.xs),
@@ -61,19 +63,6 @@ class SettingsScreen extends StatelessWidget {
                   .textTheme
                   .bodyMedium
                   ?.copyWith(color: context.dsColors.textSecondary),
-            ),
-            const SizedBox(height: DsSpacing.md),
-            // Approved realistic artwork for Settings.
-            Center(
-              child: ExcludeSemantics(
-                child: Image.asset(
-                  'assets/premium_3d/art_settings.png',
-                  height: 84,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  gaplessPlayback: true,
-                ),
-              ),
             ),
             const SizedBox(height: DsSpacing.md),
             const DsSectionTitle('Appearance'),
@@ -204,7 +193,7 @@ class _ThemeCard extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800)),
+                  ?.copyWith(fontWeight: FontWeight.w600)),
           subtitle: Text(
               switch (selected) {
                 AppThemePreference.system => 'Follows system appearance',
@@ -222,24 +211,10 @@ class _ThemeCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  // Deferred Stage-6 theme-appearance artwork.
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: DsSpacing.sm),
-                      child: ExcludeSemantics(
-                        child: Image.asset(
-                          'assets/premium_3d/art_theme_appearance.png',
-                          height: 72,
-                          fit: BoxFit.contain,
-                          filterQuality: FilterQuality.medium,
-                          gaplessPlayback: true,
-                        ),
-                      ),
-                    ),
-                  ),
                   // Three visually distinct premium options with a genuine
                   // selected-state indicator; behaviour and persistence are
-                  // unchanged (AppThemePreference).
+                  // unchanged (AppThemePreference). No standalone artwork —
+                  // the approved composition is heading -> options only.
                   Row(
                     children: <Widget>[
                       for (final AppThemePreference p
@@ -335,12 +310,16 @@ class _ThemeOption extends StatelessWidget {
                           AppThemePreference.dark => Icons.nightlight_round,
                         },
                         size: 24,
-                        color:
-                            selected ? palette.primary : palette.textSecondary,
+                        // Readable foregrounds: the selected card uses the
+                        // bright approved blue (#078BFF) instead of the
+                        // low-contrast deep primary on navy.
+                        color: selected
+                            ? PremiumTokens.primaryLight
+                            : palette.textSecondary,
                       ),
                       if (selected)
                         Icon(Icons.check_rounded,
-                            size: 18, color: palette.primary),
+                            size: 18, color: PremiumTokens.primaryLight),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -348,9 +327,11 @@ class _ThemeOption extends StatelessWidget {
                     label,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: selected ? palette.primary : palette.textPrimary,
+                      // Card-title role, adapted to the compact option
+                      // card: 14sp / w600, always in readable icy ink.
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: palette.textPrimary,
                     ),
                   ),
                   if (!large) ...<Widget>[
@@ -360,9 +341,10 @@ class _ThemeOption extends StatelessWidget {
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                      // Supporting role: 13-14sp / w400 (never 11sp).
                       style: Theme.of(context)
                           .textTheme
-                          .labelSmall
+                          .bodySmall
                           ?.copyWith(color: palette.textSecondary),
                     ),
                   ],

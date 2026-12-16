@@ -644,7 +644,7 @@ class _SecurityOverviewHero extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800))),
+                        ?.copyWith(fontWeight: FontWeight.w600))),
             const SizedBox(height: 16),
             Semantics(
               container: true,
@@ -697,7 +697,7 @@ class _SecurityOverviewHero extends StatelessWidget {
                       key: const Key('security_hero_score'),
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
                           color: colors.textPrimary,
-                          fontWeight: FontWeight.w900)),
+                          fontWeight: FontWeight.w800)),
                   Text('out of 100 points',
                       style: Theme.of(context).textTheme.labelLarge),
                 ],
@@ -707,7 +707,7 @@ class _SecurityOverviewHero extends StatelessWidget {
             Text(state,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                     color: assessment.status == SecurityScoreStatus.provisional
                         ? colors.warning
                         : colors.textPrimary)),
@@ -720,7 +720,7 @@ class _SecurityOverviewHero extends StatelessWidget {
                   style: Theme.of(context)
                       .textTheme
                       .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w800)),
+                      ?.copyWith(fontWeight: FontWeight.w600)),
               Text(healthStatus.message,
                   textAlign: TextAlign.center,
                   style: Theme.of(context)

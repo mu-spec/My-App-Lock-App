@@ -26,8 +26,23 @@ abstract final class DsThemes {
         elevation: 0,
         titleTextStyle: TextStyle(
           fontSize: 20,
-          fontWeight: FontWeight.w800,
+          // Screen-heading role: never heavier than 700.
+          fontWeight: FontWeight.w700,
           color: palette.textPrimary,
+        ),
+      ),
+      // Low-contrast action links: the default TextButton inherits
+      // `primary` (#0B48E8), which is a fill color — as text on navy it
+      // fails contrast. Action links use the palette's accessible info
+      // blue instead (#60A5FA dark / #2563EB light); disabled links stay
+      // visibly disabled.
+      textButtonTheme: TextButtonThemeData(
+        style: ButtonStyle(
+          foregroundColor: WidgetStateProperty.resolveWith<Color>(
+            (Set<WidgetState> states) => states.contains(WidgetState.disabled)
+                ? palette.textSecondary.withValues(alpha: 0.6)
+                : palette.info,
+          ),
         ),
       ),
       cardTheme: CardThemeData(

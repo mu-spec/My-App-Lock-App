@@ -34,8 +34,9 @@ class PremiumSectionHeader extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
+                    // Section-heading role: 17-18sp, weight 600.
                     fontSize: 17,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     height: 1.25,
                     color: colors.textPrimary,
                   ),

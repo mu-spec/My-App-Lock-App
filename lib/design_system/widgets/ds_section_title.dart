@@ -21,7 +21,9 @@ class DsSectionTitle extends StatelessWidget {
           child: Text(
             title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  // Section-heading role: 17-18sp, weight 600.
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
                 ),
           ),
         ),

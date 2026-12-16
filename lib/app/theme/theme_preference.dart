@@ -5,10 +5,14 @@ import '../../data/storage/preferences_store.dart';
 /// Settings module: the user's appearance choice.
 ///
 /// Stored through the existing [PreferencesStore.setThemeMode] under
-/// `pref.theme.mode` as `system`, `light` or `dark`. Anything else (absent,
-/// unreadable or unknown) means [system], the behaviour before this setting
-/// existed. Appearance only: it never touches authentication, the native
-/// shield or any security policy.
+/// `pref.theme.mode` as `system`, `light` or `dark`.
+///
+/// DEFAULT: a fresh installation (no saved value), an unreadable value or
+/// an unknown identifier resolves to [dark] — the approved onboarding
+/// color identity, regardless of the Android system appearance. An
+/// existing explicit `system`/`light`/`dark` choice is preserved exactly.
+/// Appearance only: it never touches authentication, the native shield or
+/// any security policy.
 enum AppThemePreference {
   system('system', ThemeMode.system),
   light('light', ThemeMode.light),
@@ -26,16 +30,18 @@ enum AppThemePreference {
     for (final AppThemePreference p in AppThemePreference.values) {
       if (p.id == id) return p;
     }
-    return AppThemePreference.system;
+    // Missing (null) or unknown -> Dark default (fresh install).
+    return AppThemePreference.dark;
   }
 
-  /// Reads the saved choice; any failure falls back to [system].
+  /// Reads the saved choice; a missing value or any failure falls back to
+  /// the Dark default without ever overwriting a saved preference.
   static Future<AppThemePreference> load(PreferencesStore? store) async {
-    if (store == null) return AppThemePreference.system;
+    if (store == null) return AppThemePreference.dark;
     try {
       return fromId(await store.getThemeMode());
     } catch (_) {
-      return AppThemePreference.system;
+      return AppThemePreference.dark;
     }
   }
 }

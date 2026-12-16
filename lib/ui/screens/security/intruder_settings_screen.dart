@@ -451,7 +451,7 @@ class _IntruderSettingsScreenState extends State<IntruderSettingsScreen>
                             style: Theme.of(context)
                                 .textTheme
                                 .titleSmall
-                                ?.copyWith(fontWeight: FontWeight.w800),
+                                ?.copyWith(fontWeight: FontWeight.w600),
                             key: const Key('intruder_storage_summary'),
                           ),
                           const SizedBox(height: DsSpacing.sm),
@@ -528,7 +528,7 @@ class _SectionHeading extends StatelessWidget {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800))),
+                      ?.copyWith(fontWeight: FontWeight.w600))),
         ]),
       );
 }

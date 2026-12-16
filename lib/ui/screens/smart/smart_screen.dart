@@ -234,47 +234,65 @@ class _SmartScreenState extends State<SmartScreen> {
           key: const Key('smart_rules_list'),
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: <Widget>[
+            // Approved compact header: heading and supporting description
+            // on the left with the calendar artwork positioned ALONGSIDE
+            // on the right — no standalone artwork block or dead space.
             Semantics(
-                header: true,
-                child: Text(SmartRuleText.heading,
-                    style: Theme.of(context)
-                        .textTheme
-                        .headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w900))),
-            const SizedBox(height: 6),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: DsSpacing.xs),
-                // One-shot entrance; fully skipped when the user reduces
-                // motion (the opacity is forced to 1 from the first frame).
-                child: TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 240),
-                  curve: Curves.easeOut,
-                  builder:
-                      (BuildContext context, double value, Widget? child) =>
-                          Opacity(
-                    opacity:
-                        MediaQuery.disableAnimationsOf(context) ? 1 : value,
-                    child: child,
-                  ),
-                  child: ExcludeSemantics(
-                    child: Image.asset(
-                      'assets/premium_3d/art_smart_rules.png',
-                      height: 118,
-                      fit: BoxFit.contain,
-                      filterQuality: FilterQuality.medium,
-                      gaplessPlayback: true,
+              header: true,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(SmartRuleText.heading,
+                            style: Theme.of(context)
+                                .textTheme
+                                .headlineSmall
+                                ?.copyWith(
+                                  // Screen-heading role: 26-28sp / w700.
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                )),
+                        const SizedBox(height: 6),
+                        Text(SmartScreen.description,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                    color: context.dsColors.textSecondary)),
+                      ],
                     ),
                   ),
-                ),
+                  const SizedBox(width: 12),
+                  // One-shot entrance; fully skipped when the user reduces
+                  // motion (the opacity is forced to 1 from the first frame).
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(begin: 0, end: 1),
+                    duration: const Duration(milliseconds: 240),
+                    curve: Curves.easeOut,
+                    builder:
+                        (BuildContext context, double value, Widget? child) =>
+                            Opacity(
+                      opacity:
+                          MediaQuery.disableAnimationsOf(context) ? 1 : value,
+                      child: child,
+                    ),
+                    child: ExcludeSemantics(
+                      child: Image.asset(
+                        'assets/premium_3d/art_smart_rules.png',
+                        height: 76,
+                        width: 76,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            Text(SmartScreen.description,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: context.dsColors.textSecondary)),
             const SizedBox(height: 16),
             _SmartSections(
                 onProfiles:
@@ -680,7 +698,8 @@ class _SmartSections extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: context.dsColors.onPrimary,
-                          fontWeight: FontWeight.w800)),
+                          // Button role: weight 600, never 800.
+                          fontWeight: FontWeight.w600)),
                 ))),
         Expanded(
             child: TextButton(
@@ -689,7 +708,7 @@ class _SmartSections extends StatelessWidget {
           child: Text('Profiles',
               style: TextStyle(
                   color: context.dsColors.textPrimary,
-                  fontWeight: FontWeight.w800)),
+                  fontWeight: FontWeight.w600)),
         )),
       ]),
     );
