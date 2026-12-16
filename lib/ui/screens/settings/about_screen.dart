@@ -39,30 +39,61 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final String shownVersion = _orNotAvailable(version);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color surface = dark ? const Color(0xFF102C40) : Colors.white;
+    final Color surface = dark ? const Color(0xFF0A1D43) : Colors.white;
     final Color border =
-        dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8);
+        dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC);
     return Scaffold(
       appBar: AppBar(
           title: const Text('About'),
-          backgroundColor: dark ? const Color(0xFF071222) : null),
+          backgroundColor: dark ? const Color(0xFF061638) : null),
       body: DecoratedBox(
         decoration: BoxDecoration(
             gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: dark
-                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+                    ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                    : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)])),
         child: ListView(padding: DsInsets.screen, children: <Widget>[
           Column(
               key: const Key('about_info_card'),
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 const SizedBox(height: 12),
-                const Center(
-                    child:
-                        PremiumIconTile(icon: Icons.shield_rounded, size: 76)),
+                // Established application brand mark (the launcher glyph
+                // used on Home), presented as a premium hero.
+                Center(
+                  child: Container(
+                    width: 108,
+                    height: 108,
+                    decoration: BoxDecoration(
+                      color: dark ? const Color(0xFF0A1D43) : Colors.white,
+                      borderRadius: BorderRadius.circular(26),
+                      border: Border.all(
+                          color:
+                              context.dsColors.primary.withValues(alpha: .45)),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color:
+                              context.dsColors.primary.withValues(alpha: .30),
+                          blurRadius: 18,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: ExcludeSemantics(
+                        child: Image.asset(
+                          'assets/branding/launcher_foreground.png',
+                          width: 76,
+                          height: 76,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Text(appName,
                     textAlign: TextAlign.center,
@@ -121,8 +152,10 @@ class AboutScreen extends StatelessWidget {
                   applicationVersion:
                       shownVersion == notAvailable ? null : shownVersion),
               child: Row(children: <Widget>[
-                const PremiumIconTile(
-                    icon: Icons.description_rounded, size: 44),
+                PremiumIconTile(
+                    icon: Icons.description_rounded,
+                    size: 44,
+                    accent: context.dsColors.primary),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Column(

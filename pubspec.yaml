@@ -88,6 +88,7 @@ flutter:
     - assets/premium_3d/art_settings.png
     - assets/premium_3d/art_smart_rules.png
     - assets/premium_3d/art_success.png
+    - assets/premium_3d/art_theme_appearance.png
 
   # Assets, fonts, and native plugin declarations get added here in later
   # phases (app icons cache, lock screen assets, platform plugins, ...).

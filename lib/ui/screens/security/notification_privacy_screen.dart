@@ -226,23 +226,43 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
   @override
   Widget build(BuildContext context) {
     final NotificationPrivacyView? v = _view;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color surface = dark ? const Color(0xFF0A1D43) : Colors.white;
+    final Color border =
+        dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC);
     return Scaffold(
       appBar: AppBar(
           title: const Text(NotificationPrivacyText.title),
-          backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF071222)
-              : null),
+          backgroundColor: dark ? const Color(0xFF061638) : null),
       body: SecondaryScreenBackground(
           child: v == null
               ? const Center(child: CircularProgressIndicator())
               : ListView(
                   padding: const EdgeInsets.all(DsSpacing.lg),
                   children: <Widget>[
+                    // Approved notification-privacy artwork with a compact
+                    // introduction.
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                        child: ExcludeSemantics(
+                          child: Image.asset(
+                            'assets/premium_3d/art_notification_privacy.png',
+                            height: 92,
+                            fit: BoxFit.contain,
+                            filterQuality: FilterQuality.medium,
+                            gaplessPlayback: true,
+                          ),
+                        ),
+                      ),
+                    ),
                     Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          const PremiumIconTile(
-                              icon: Icons.notifications_off_outlined, size: 46),
+                          PremiumIconTile(
+                              icon: Icons.notifications_off_outlined,
+                              size: 46,
+                              accent: context.dsColors.primary),
                           const SizedBox(width: DsSpacing.sm),
                           Expanded(
                               child: Text('How it works',
@@ -255,19 +275,14 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                     const Text(NotificationPrivacyText.intro),
                     const SizedBox(height: DsSpacing.md),
                     DsCard(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF102C40)
-                            : Colors.white,
-                        borderColor:
-                            Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFF315263)
-                                : const Color(0xFFD3E2E8),
+                        color: surface,
+                        borderColor: border,
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
                               Semantics(
                                   header: true,
-                                  child: Text('Android limitations',
+                                  child: Text('Important Android limitations',
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleSmall
@@ -288,13 +303,8 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                             v.settings.modeFor(a.packageName) !=
                             NotificationPrivacyMode.off)) ...<Widget>[
                       DsCard(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF102C40)
-                            : Colors.white,
-                        borderColor:
-                            Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFF315263)
-                                : const Color(0xFFD3E2E8),
+                        color: surface,
+                        borderColor: border,
                         key: const Key('np_placeholders_blocked'),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -326,20 +336,17 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                                 ?.copyWith(fontWeight: FontWeight.w800))),
                     const SizedBox(height: DsSpacing.sm),
                     DsCard(
-                      color: Theme.of(context).brightness == Brightness.dark
-                          ? const Color(0xFF102C40)
-                          : Colors.white,
-                      borderColor:
-                          Theme.of(context).brightness == Brightness.dark
-                              ? const Color(0xFF315263)
-                              : const Color(0xFFD3E2E8),
+                      color: surface,
+                      borderColor: border,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           ListTile(
                             key: const Key('np_access_status'),
-                            leading: const PremiumIconTile(
-                                icon: Icons.verified_user_outlined, size: 40),
+                            leading: PremiumIconTile(
+                                icon: Icons.verified_user_outlined,
+                                size: 40,
+                                accent: context.dsColors.primary),
                             contentPadding: EdgeInsets.zero,
                             title:
                                 const Text(NotificationPrivacyText.accessTitle),
@@ -376,13 +383,8 @@ class _NotificationPrivacyScreenState extends State<NotificationPrivacyScreen>
                           key: Key('np_no_apps'))
                     else
                       DsCard(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? const Color(0xFF102C40)
-                            : Colors.white,
-                        borderColor:
-                            Theme.of(context).brightness == Brightness.dark
-                                ? const Color(0xFF315263)
-                                : const Color(0xFFD3E2E8),
+                        color: surface,
+                        borderColor: border,
                         child: Column(
                           children: <Widget>[
                             for (final ProtectedApp app in v.apps)
@@ -441,7 +443,10 @@ class _AppRow extends StatelessWidget {
                     packageName: app.packageName,
                     repository: AppScope.read(context)!.installedApps,
                     size: 40)
-                : const PremiumIconTile(icon: Icons.apps_rounded, size: 40),
+                : PremiumIconTile(
+                    icon: Icons.apps_rounded,
+                    size: 40,
+                    accent: context.dsColors.primary),
             title: Text(app.label,
                 style: Theme.of(context)
                     .textTheme

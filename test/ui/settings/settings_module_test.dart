@@ -95,7 +95,9 @@ void main() {
       await _openSettings(tester);
 
       expect(find.text(SettingsScreen.description), findsOneWidget);
-      expect(find.text('Preferences'), findsOneWidget);
+      // Stage 6: the approved compact organization names this group
+      // "Appearance" (was "Preferences"); assertion strength unchanged.
+      expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('Notifications'), findsOneWidget);
       expect(find.text('About & support'), findsOneWidget);
       expect(find.text('Follows system appearance'), findsOneWidget);
@@ -195,12 +197,28 @@ void main() {
       await _openSettings(tester);
       await _openTheme(tester);
       final Finder selector = find.byKey(const Key('settings_theme_selector'));
-      final SegmentedButton<AppThemePreference> button =
-          tester.widget<SegmentedButton<AppThemePreference>>(find.descendant(
-        of: selector,
-        matching: find.byType(SegmentedButton<AppThemePreference>),
+      // Stage 6: the selector is three premium option cards; the genuine
+      // selected-state indicator must rest on the restored choice only.
+      expect(
+          find.descendant(
+              of: selector,
+              matching: find.byKey(const Key('theme_option_dark'))),
+          findsOneWidget);
+      expect(
+          find.descendant(
+              of: selector,
+              matching: find.byKey(const Key('theme_option_light'))),
+          findsOneWidget);
+      final Semantics dark = tester.widget<Semantics>(find.descendant(
+        of: find.byKey(const Key('theme_option_dark')),
+        matching: find.byType(Semantics),
       ));
-      expect(button.selected, <AppThemePreference>{AppThemePreference.dark});
+      expect(dark.properties.selected, isTrue);
+      final Semantics light = tester.widget<Semantics>(find.descendant(
+        of: find.byKey(const Key('theme_option_light')),
+        matching: find.byType(Semantics),
+      ));
+      expect(light.properties.selected, isFalse);
     });
 
     test('T3 stored values: known ids, unknown/absent/failed read -> system',

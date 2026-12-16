@@ -19,6 +19,9 @@ class SettingsScreen extends StatelessWidget {
 
   static const String description = 'App settings';
 
+  static const String supportingDescription =
+      'Customize Smart App Lock for you.';
+
   static const Map<AppThemePreference, String> themeLabels =
       <AppThemePreference, String>{
     AppThemePreference.system: 'System default',
@@ -38,8 +41,8 @@ class SettingsScreen extends StatelessWidget {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: dark
-                  ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                  : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+                  ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                  : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)])),
       child: SafeArea(
         child: ListView(
           key: const Key('settings_list'),
@@ -51,11 +54,32 @@ class SettingsScreen extends StatelessWidget {
                     fontWeight: FontWeight.w800,
                   ),
             ),
-            const SizedBox(height: DsSpacing.lg),
-            const DsSectionTitle('Preferences'),
+            const SizedBox(height: DsSpacing.xs),
+            Text(
+              supportingDescription,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: context.dsColors.textSecondary),
+            ),
+            const SizedBox(height: DsSpacing.md),
+            // Approved realistic artwork for Settings.
+            Center(
+              child: ExcludeSemantics(
+                child: Image.asset(
+                  'assets/premium_3d/art_settings.png',
+                  height: 84,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: DsSpacing.md),
+            const DsSectionTitle('Appearance'),
             const SizedBox(height: DsSpacing.sm),
             if (theme != null) _ThemeCard(controller: theme),
-            const SizedBox(height: DsSpacing.sm),
+            const SizedBox(height: DsSpacing.lg),
             _SettingsTile(
               key: const Key('settings_notifications'),
               icon: Icons.notifications_active_rounded,
@@ -99,45 +123,45 @@ class _SettingsTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback? onTap;
   @override
-  Widget build(BuildContext context) => DsCard(
-        onTap: onTap,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF102C40)
-            : Colors.white,
-        borderColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF315263)
-            : const Color(0xFFD3E2E8),
-        padding: const EdgeInsets.all(12),
-        child: Row(children: <Widget>[
-          _SettingsIcon(icon),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                Text(title,
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text(subtitle,
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodySmall
-                        ?.copyWith(color: context.dsColors.textSecondary)),
-              ])),
-          Icon(Icons.chevron_right_rounded,
-              color: context.dsColors.textSecondary),
-        ]),
-      );
+  Widget build(BuildContext context) {
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return DsCard(
+      onTap: onTap,
+      color: dark ? const Color(0xFF0A1D43) : Colors.white,
+      borderColor: dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC),
+      padding: const EdgeInsets.all(12),
+      child: Row(children: <Widget>[
+        _SettingsIcon(icon),
+        const SizedBox(width: 12),
+        Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+              Text(title,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(subtitle,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: context.dsColors.textSecondary)),
+            ])),
+        Icon(Icons.chevron_right_rounded,
+            color: context.dsColors.textSecondary),
+      ]),
+    );
+  }
 }
 
 class _SettingsIcon extends StatelessWidget {
   const _SettingsIcon(this.icon);
   final IconData icon;
   @override
-  Widget build(BuildContext context) => PremiumIconTile(icon: icon, size: 44);
+  Widget build(BuildContext context) =>
+      PremiumIconTile(icon: icon, size: 44, accent: context.dsColors.primary);
 }
 
 class _ThemeCard extends StatelessWidget {
@@ -164,11 +188,11 @@ class _ThemeCard extends StatelessWidget {
         key: const Key('settings_theme_card'),
         padding: EdgeInsets.zero,
         color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF102C40)
+            ? const Color(0xFF0A1D43)
             : Colors.white,
         borderColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF315263)
-            : const Color(0xFFD3E2E8),
+            ? const Color(0xFF183A70)
+            : const Color(0xFFC5D6EC),
         child: ExpansionTile(
           key: const Key('settings_theme_toggle'),
           tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -195,59 +219,157 @@ class _ThemeCard extends StatelessWidget {
             SizedBox(
               key: const Key('settings_theme_selector'),
               width: double.infinity,
-              child: SegmentedButton<AppThemePreference>(
-                showSelectedIcon: false,
-                segments: <ButtonSegment<AppThemePreference>>[
-                  for (final AppThemePreference p in AppThemePreference.values)
-                    ButtonSegment<AppThemePreference>(
-                      value: p,
-                      label: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            if (MediaQuery.textScalerOf(context).scale(14) <
-                                20) ...<Widget>[
-                              Icon(
-                                  switch (p) {
-                                    AppThemePreference.system =>
-                                      Icons.brightness_auto_outlined,
-                                    AppThemePreference.light =>
-                                      Icons.light_mode_outlined,
-                                    AppThemePreference.dark =>
-                                      Icons.dark_mode_outlined,
-                                  },
-                                  size: 24),
-                              const SizedBox(height: 6),
-                            ],
-                            Text(SettingsScreen.themeLabels[p]!,
-                                textAlign: TextAlign.center),
-                          ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  // Deferred Stage-6 theme-appearance artwork.
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                      child: ExcludeSemantics(
+                        child: Image.asset(
+                          'assets/premium_3d/art_theme_appearance.png',
+                          height: 72,
+                          fit: BoxFit.contain,
+                          filterQuality: FilterQuality.medium,
+                          gaplessPlayback: true,
+                        ),
+                      ),
                     ),
+                  ),
+                  // Three visually distinct premium options with a genuine
+                  // selected-state indicator; behaviour and persistence are
+                  // unchanged (AppThemePreference).
+                  Row(
+                    children: <Widget>[
+                      for (final AppThemePreference p
+                          in AppThemePreference.values) ...<Widget>[
+                        if (p != AppThemePreference.system)
+                          const SizedBox(width: DsSpacing.sm),
+                        Expanded(
+                          child: _ThemeOption(
+                            key: Key('theme_option_${p.id}'),
+                            preference: p,
+                            label: SettingsScreen.themeLabels[p]!,
+                            subtitle: switch (p) {
+                              AppThemePreference.system =>
+                                'Follows device settings',
+                              AppThemePreference.light => 'Clean and bright',
+                              AppThemePreference.dark => 'Premium dark',
+                            },
+                            selected: selected == p,
+                            onTap: () => _select(context, p),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
-                selected: <AppThemePreference>{selected},
-                onSelectionChanged: (selection) =>
-                    _select(context, selection.first),
-                style: ButtonStyle(
-                  padding: const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-                      EdgeInsets.symmetric(horizontal: 4, vertical: 14)),
-                  foregroundColor: WidgetStateProperty.resolveWith<Color>(
-                      (states) => states.contains(WidgetState.selected)
-                          ? context.dsColors.primary
-                          : context.dsColors.textSecondary),
-                  backgroundColor: WidgetStateProperty.resolveWith<Color>(
-                      (states) => states.contains(WidgetState.selected)
-                          ? context.dsColors.primary.withValues(alpha: .14)
-                          : Colors.transparent),
-                  side: WidgetStatePropertyAll<BorderSide>(
-                      BorderSide(color: context.dsColors.border)),
-                  textStyle: WidgetStatePropertyAll<TextStyle?>(
-                      Theme.of(context)
-                          .textTheme
-                          .labelLarge
-                          ?.copyWith(fontWeight: FontWeight.w700)),
-                ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One appearance choice: a premium card with icon, label and a genuine
+/// selected-state indicator.
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    super.key,
+    required this.preference,
+    required this.label,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+  });
+  final AppThemePreference preference;
+  final String label;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final DsPalette palette = context.dsColors;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final bool large = MediaQuery.textScalerOf(context).scale(14) >= 20;
+    final Color surface = dark ? const Color(0xFF0A1D43) : Colors.white;
+    final Color border =
+        dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC);
+    return Semantics(
+      container: true,
+      selected: selected,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? palette.primary.withValues(alpha: .14) : surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DsRadii.md),
+          side: BorderSide(
+            color: selected ? palette.primary : border,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(DsRadii.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                  horizontal: DsSpacing.sm, vertical: DsSpacing.sm),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Icon(
+                        switch (preference) {
+                          AppThemePreference.system => Icons.smartphone,
+                          AppThemePreference.light => Icons.wb_sunny_outlined,
+                          AppThemePreference.dark => Icons.nightlight_round,
+                        },
+                        size: 24,
+                        color:
+                            selected ? palette.primary : palette.textSecondary,
+                      ),
+                      if (selected)
+                        Icon(Icons.check_rounded,
+                            size: 18, color: palette.primary),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: selected ? palette.primary : palette.textPrimary,
+                    ),
+                  ),
+                  if (!large) ...<Widget>[
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context)
+                          .textTheme
+                          .labelSmall
+                          ?.copyWith(color: palette.textSecondary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

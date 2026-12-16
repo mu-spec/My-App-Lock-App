@@ -126,27 +126,37 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
   Widget build(BuildContext context) {
     final AppContainer? c = AppScope.maybeOf(context);
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color surface = dark ? const Color(0xFF102C40) : Colors.white;
+    final Color surface = dark ? const Color(0xFF0A1D43) : Colors.white;
     final Color border =
-        dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8);
+        dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC);
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(
+          title: const Text('Notifications'),
+          backgroundColor: dark ? const Color(0xFF061638) : null),
       body: DecoratedBox(
         decoration: BoxDecoration(
             gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: dark
-                    ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-                    : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)])),
+                    ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+                    : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)])),
         child: ListView(
           padding: DsInsets.screen,
           children: <Widget>[
-            Text('Android permissions',
+            Text('App notification permissions',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: DsSpacing.xs),
+            Text(
+                'Allowed, not allowed, or no permission needed on this '
+                'Android version — shown only from genuine Android reads.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: context.dsColors.textSecondary)),
             const SizedBox(height: DsSpacing.sm),
             DsCard(
               color: surface,
@@ -168,7 +178,28 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                       : () => _open(() => c.watcher.openProtectionSettings(
                           ProtectionSettingsTarget.notifications)),
                 ),
-                Divider(height: 1, indent: 16, endIndent: 16, color: border),
+              ]),
+            ),
+            const SizedBox(height: DsSpacing.lg),
+            Text('Notification access',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: DsSpacing.xs),
+            Text(
+                'Android must allow notification access before Smart App '
+                'Lock can replace protected notifications.',
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: context.dsColors.textSecondary)),
+            const SizedBox(height: DsSpacing.sm),
+            DsCard(
+              color: surface,
+              borderColor: border,
+              padding: EdgeInsets.zero,
+              child: Column(children: <Widget>[
                 _NotificationPermissionCard(
                   key: const Key('notif_settings_access_card'),
                   icon: Icons.security_rounded,
@@ -185,7 +216,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               ]),
             ),
             const SizedBox(height: DsSpacing.lg),
-            Text('Privacy controls',
+            Text('Notification Privacy',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -198,8 +229,10 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               padding: const EdgeInsets.all(14),
               onTap: c == null ? null : () => _openPrivacy(c),
               child: Row(children: <Widget>[
-                const PremiumIconTile(
-                    icon: Icons.notifications_off_rounded, size: 48),
+                PremiumIconTile(
+                    icon: Icons.notifications_off_rounded,
+                    size: 48,
+                    accent: context.dsColors.primary),
                 const SizedBox(width: 12),
                 Expanded(
                     child: Column(
@@ -255,7 +288,8 @@ class _NotificationPermissionCard extends StatelessWidget {
         child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              PremiumIconTile(icon: icon, size: 48),
+              PremiumIconTile(
+                  icon: icon, size: 48, accent: context.dsColors.primary),
               const SizedBox(width: 14),
               Expanded(
                   child: Column(
