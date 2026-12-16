@@ -83,7 +83,7 @@ class _AdvancedProtectionScreenState extends State<AdvancedProtectionScreen>
                 .textTheme
                 .titleLarge
                 ?.copyWith(fontWeight: FontWeight.w800)),
-        backgroundColor: dark ? const Color(0xFF071222) : null,
+        backgroundColor: dark ? const Color(0xFF061638) : null,
       ),
       body: DecoratedBox(
         decoration: BoxDecoration(
@@ -91,14 +91,29 @@ class _AdvancedProtectionScreenState extends State<AdvancedProtectionScreen>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-              : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+              ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+              : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
         )),
         child: SafeArea(
           child: ListView(
             key: const Key('advanced_protection_list'),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
             children: <Widget>[
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: DsSpacing.sm),
+                  // Corrected Stage-2 advanced-protection artwork.
+                  child: ExcludeSemantics(
+                    child: Image.asset(
+                      'assets/premium_3d/art_advanced.png',
+                      height: 92,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      gaplessPlayback: true,
+                    ),
+                  ),
+                ),
+              ),
               Semantics(
                   header: true,
                   child: Text('Intruder protection',
@@ -198,12 +213,12 @@ class _AdvancedCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         clipBehavior: Clip.antiAlias,
-        color: dark ? const Color(0xFF10283A) : Colors.white,
+        color: dark ? const Color(0xFF0A1D43) : Colors.white,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
             side: BorderSide(
                 color:
-                    dark ? const Color(0xFF284557) : const Color(0xFFD6E2E7))),
+                    dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC))),
         child: InkWell(
           onTap: onTap,
           child: Padding(
@@ -212,7 +227,8 @@ class _AdvancedCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   if (!large) ...<Widget>[
-                    PremiumIconTile(icon: icon, size: 44),
+                    PremiumIconTile(
+                        icon: icon, size: 44, accent: palette.primary),
                     const SizedBox(width: 12),
                   ],
                   Expanded(

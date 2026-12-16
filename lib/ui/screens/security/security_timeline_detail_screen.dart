@@ -272,7 +272,7 @@ class _SecurityTimelineDetailScreenState
       appBar: AppBar(
           title: const Text(SecurityTimelineDetailText.title),
           backgroundColor: Theme.of(context).brightness == Brightness.dark
-              ? const Color(0xFF071222)
+              ? const Color(0xFF061638)
               : null),
       body: SecondaryScreenBackground(child: body),
     );

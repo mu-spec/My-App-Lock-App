@@ -522,8 +522,6 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
             onOpenDetails: (health?.available ?? false) ? _openDetails : null,
           ),
           const SizedBox(height: DsSpacing.md),
-          widget.overviewNavigation!,
-          const SizedBox(height: DsSpacing.xl),
         ],
         Column(
           key: const Key('security_center'),
@@ -561,7 +559,14 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
                     (health?.available ?? false) ? _openDetails : null,
               ),
             ],
-            const SizedBox(height: DsSpacing.lg),
+            // Stage 5: grouped navigation (Protection / Access and
+            // defense) sits between the assessment detail and the
+            // recommendations, matching the approved organization.
+            if (widget.overviewNavigation != null) ...<Widget>[
+              const SizedBox(height: DsSpacing.xl),
+              widget.overviewNavigation!,
+              const SizedBox(height: DsSpacing.xl),
+            ],
             SecurityRecommendationsCard(
               assessment: _recommendations(health),
               onAction: _onRecommendation,
@@ -621,8 +626,8 @@ class _SecurityOverviewHero extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: dark
-                ? const <Color>[Color(0xFF0C3C43), Color(0xFF102838)]
-                : const <Color>[Color(0xFFE0F5EF), Color(0xFFF8FCFC)]),
+                ? const <Color>[Color(0xFF0A1D43), Color(0xFF061638)]
+                : const <Color>[Color(0xFFFFFFFF), Color(0xFFF2F6FC)]),
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: colors.primary.withValues(alpha: .36)),
       ),
@@ -642,21 +647,57 @@ class _SecurityOverviewHero extends StatelessWidget {
               label:
                   'Overview. ${SecurityScoreCard.semanticsSummary(assessment)}',
               excludeSemantics: true,
-              child: hasScore
-                  ? Column(children: <Widget>[
-                      Text('${assessment.points}',
-                          key: const Key('security_hero_score'),
-                          style: Theme.of(context)
-                              .textTheme
-                              .displaySmall
-                              ?.copyWith(
-                                  color: colors.textPrimary,
-                                  fontWeight: FontWeight.w900)),
-                      Text('out of 100 points',
-                          style: Theme.of(context).textTheme.labelLarge),
-                    ])
-                  : Icon(Icons.shield_outlined,
-                      size: 42, color: colors.textSecondary),
+              child: Column(children: <Widget>[
+                SizedBox(
+                  width: 136,
+                  height: 136,
+                  child: Stack(alignment: Alignment.center, children: <Widget>[
+                    // Premium score ring: drawn ONLY when the assessment
+                    // provides a valid score (never a fabricated value).
+                    if (hasScore)
+                      Positioned.fill(
+                        child: TweenAnimationBuilder<double>(
+                          tween: Tween<double>(
+                              begin: 0, end: assessment.points / 100),
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeOut,
+                          builder: (BuildContext context, double value,
+                                  Widget? child) =>
+                              CustomPaint(
+                            painter: _ScoreRingPainter(
+                              progress: MediaQuery.disableAnimationsOf(context)
+                                  ? assessment.points / 100
+                                  : value,
+                              track: colors.border,
+                              from: colors.primary,
+                              to: const Color(0xFF20D5F5),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ExcludeSemantics(
+                      child: Image.asset(
+                        'assets/premium_3d/art_security_shield.png',
+                        width: 92,
+                        height: 92,
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        gaplessPlayback: true,
+                      ),
+                    ),
+                  ]),
+                ),
+                if (hasScore) ...<Widget>[
+                  const SizedBox(height: 10),
+                  Text('${assessment.points}',
+                      key: const Key('security_hero_score'),
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w900)),
+                  Text('out of 100 points',
+                      style: Theme.of(context).textTheme.labelLarge),
+                ],
+              ]),
             ),
             const SizedBox(height: 12),
             Text(state,
@@ -682,11 +723,11 @@ class _SecurityOverviewHero extends StatelessWidget {
                       .textTheme
                       .bodySmall
                       ?.copyWith(color: colors.textSecondary)),
-              if (onOpenDetails != null)
-                TextButton(
-                    onPressed: onOpenDetails,
-                    child: const Text('View protection details')),
             ],
+            if (onOpenDetails != null)
+              TextButton(
+                  onPressed: onOpenDetails,
+                  child: const Text('View protection details')),
             const SizedBox(height: 5),
             Text('An assessment, not a guarantee against bypasses.',
                 textAlign: TextAlign.center,
@@ -1149,4 +1190,54 @@ class _StatusTag extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Stage 5: premium score ring for the Security assessment hero. The sweep
+/// is the genuine assessment points out of 100 — never a fabricated value.
+class _ScoreRingPainter extends CustomPainter {
+  const _ScoreRingPainter({
+    required this.progress,
+    required this.track,
+    required this.from,
+    required this.to,
+  });
+
+  /// 0..1 fraction of the circle to fill.
+  final double progress;
+  final Color track;
+  final Color from;
+  final Color to;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset center = Offset(size.width / 2, size.height / 2);
+    final double radius = (size.shortestSide - 10) / 2;
+    final Rect arc = Rect.fromCircle(center: center, radius: radius);
+    final Paint trackPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..color = track;
+    canvas.drawArc(arc, 0, 6.283185307179586, false, trackPaint);
+    final double clamped = progress.clamp(0.0, 1.0);
+    if (clamped <= 0) return;
+    final Paint fill = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round
+      ..shader = LinearGradient(
+        colors: <Color>[from, to],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ).createShader(arc);
+    canvas.drawArc(
+        arc, -1.5707963267948966, 6.283185307179586 * clamped, false, fill);
+  }
+
+  @override
+  bool shouldRepaint(_ScoreRingPainter oldDelegate) =>
+      oldDelegate.progress != progress ||
+      oldDelegate.track != track ||
+      oldDelegate.from != from ||
+      oldDelegate.to != to;
 }

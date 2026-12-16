@@ -700,7 +700,7 @@ class _SecurityTimelineScreenState extends State<SecurityTimelineScreen>
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF071222)
+            ? const Color(0xFF061638)
             : null,
         title: const Text(SecurityTimelineText.title),
         actions: <Widget>[
@@ -937,7 +937,8 @@ class _GroupHeader extends StatelessWidget {
     ];
     return ListTile(
       key: Key('security_timeline_group_failedAttempts_${g.lastSeq}'),
-      leading: const PremiumIconTile(icon: Icons.lock_outline, size: 42),
+      leading: PremiumIconTile(
+          icon: Icons.lock_outline, size: 42, accent: context.dsColors.primary),
       title: Text('${SecurityTimelineText.attempts(g.count)} · $apps · $span',
           style: Theme.of(context)
               .textTheme
@@ -996,7 +997,8 @@ class _EntryTile extends StatelessWidget {
         : text;
     return ListTile(
       key: Key('security_timeline_entry_${e.source.name}_${e.sourceSeq}'),
-      leading: PremiumIconTile(icon: icon, size: 42),
+      leading: PremiumIconTile(
+          icon: icon, size: 42, accent: context.dsColors.primary),
       title: Text(title,
           style: Theme.of(context)
               .textTheme
@@ -1018,7 +1020,8 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: PremiumIconTile(icon: icon, size: 40),
+        leading: PremiumIconTile(
+            icon: icon, size: 40, accent: context.dsColors.primary),
         title: Text(text, style: Theme.of(context).textTheme.bodyMedium),
       );
 }

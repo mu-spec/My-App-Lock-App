@@ -84,6 +84,7 @@ flutter:
     - assets/premium_3d/art_notification_privacy.png
     - assets/premium_3d/art_permissions.png
     - assets/premium_3d/art_profiles.png
+    - assets/premium_3d/art_security_shield.png
     - assets/premium_3d/art_settings.png
     - assets/premium_3d/art_smart_rules.png
     - assets/premium_3d/art_success.png

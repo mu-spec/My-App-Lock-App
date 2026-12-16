@@ -731,6 +731,15 @@ class _SecurityScreenState extends State<SecurityScreen>
     await Scrollable.ensureVisible(section);
   }
 
+  /// Stage 5: the Protection Health row opens the existing details route
+  /// (navigation only; the same route the health card uses).
+  Future<void> _openHealthDetails() async {
+    final int? tab =
+        await Navigator.of(context).pushNamed<int>(RouteNames.protectionHealth);
+    if (!mounted || tab == null) return;
+    widget.onNavigate?.call(tab);
+  }
+
   /// Opens a separate presentation of the same owner-verified controls.
   Future<void> _openAdvancedProtection() async {
     await Navigator.of(context).push<void>(MaterialPageRoute<void>(
@@ -923,8 +932,8 @@ class _SecurityScreenState extends State<SecurityScreen>
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? const <Color>[Color(0xFF0B2234), Color(0xFF071222)]
-              : const <Color>[Color(0xFFF2F8FA), Color(0xFFF3F5FB)],
+              ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
+              : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
         ),
       ),
       child: SafeArea(
@@ -949,7 +958,8 @@ class _SecurityScreenState extends State<SecurityScreen>
             ],
             SecurityCenterSection(
               showIntroduction: false,
-              overviewNavigation: _SecurityShortcuts(
+              overviewNavigation: _SecurityOverviewNav(
+                onHealth: () => unawaited(_openHealthDetails()),
                 onUnlock: () => unawaited(_showSection(_authenticationKey)),
                 onPermissions: () => unawaited(_showSection(_permissionsKey)),
                 onRelock: () => unawaited(_showSection(_relockKey)),
@@ -969,7 +979,7 @@ class _SecurityScreenState extends State<SecurityScreen>
               child: Column(
                 children: <Widget>[
                   SecurityStatusItem(
-                    icon: Icons.lock_outline,
+                    icon: Icons.lock_rounded,
                     title: _hasPin
                         ? SecurityScreen.changePinTitle
                         : SecurityScreen.setPinTitle,
@@ -1040,6 +1050,21 @@ class _SecurityScreenState extends State<SecurityScreen>
               ],
             ),
             const SizedBox(height: DsSpacing.md),
+            // Approved realistic artwork for the permission presentation.
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: DsSpacing.md),
+                child: ExcludeSemantics(
+                  child: Image.asset(
+                    'assets/premium_3d/art_permissions.png',
+                    height: 76,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    gaplessPlayback: true,
+                  ),
+                ),
+              ),
+            ),
             DsCard(
               padding: const EdgeInsets.symmetric(vertical: DsSpacing.xs),
               child: Column(
@@ -1104,17 +1129,23 @@ class _SecurityScreenState extends State<SecurityScreen>
                     ),
                   ),
                   const SizedBox(height: DsSpacing.md),
-                  DsSegmented<Duration>(
+                  // Stage 5: premium responsive choices. Every option stays
+                  // fully readable (wraps to a 2x2 grid at 320 dp or 2x
+                  // text) with a 48 dp minimum target; timing semantics,
+                  // security-level exceptions and immediate re-lock on
+                  // screen-off are unchanged.
+                  Wrap(
                     key: const Key('grace_selector'),
-                    segments: <DsSegment<Duration>>[
+                    spacing: DsSpacing.sm,
+                    runSpacing: DsSpacing.sm,
+                    children: <Widget>[
                       for (final (String, Duration) option in graceOptions)
-                        DsSegment<Duration>(
-                          value: option.$2,
+                        _GraceOption(
                           label: option.$1,
+                          selected: graceOptions[_graceIndex].$2 == option.$2,
+                          onTap: () => _setGrace(option.$2),
                         ),
                     ],
-                    selected: graceOptions[_graceIndex].$2,
-                    onSelected: _setGrace,
                   ),
                 ],
               ),
@@ -1126,13 +1157,77 @@ class _SecurityScreenState extends State<SecurityScreen>
   }
 }
 
-/// Shortcuts only scroll to the existing controls; they never change settings.
-class _SecurityShortcuts extends StatelessWidget {
-  const _SecurityShortcuts(
-      {required this.onUnlock,
-      required this.onPermissions,
-      required this.onRelock,
-      required this.onAdvanced});
+/// One re-lock grace choice: a premium card with a genuine selected state.
+class _GraceOption extends StatelessWidget {
+  const _GraceOption({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final DsPalette palette = context.dsColors;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    return Semantics(
+      container: true,
+      selected: selected,
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: Material(
+        color: selected
+            ? palette.primary
+            : (dark ? const Color(0xFF0A1D43) : Colors.white),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(DsRadii.md),
+          side: BorderSide(
+            color: selected
+                ? palette.primary
+                : (dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC)),
+          ),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(DsRadii.md),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 88),
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: DsSpacing.md, vertical: DsSpacing.sm),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? palette.onPrimary : palette.textPrimary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Stage 5: grouped navigation for the Security Center — Protection and
+/// Access and defense sections. Rows only scroll to or open existing
+/// controls; they never change a setting.
+class _SecurityOverviewNav extends StatelessWidget {
+  const _SecurityOverviewNav({
+    required this.onHealth,
+    required this.onUnlock,
+    required this.onPermissions,
+    required this.onRelock,
+    required this.onAdvanced,
+  });
+  final VoidCallback onHealth;
   final VoidCallback onUnlock;
   final VoidCallback onPermissions;
   final VoidCallback onRelock;
@@ -1141,37 +1236,54 @@ class _SecurityShortcuts extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
         key: const Key('security_shortcuts'),
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          _SecurityShortcut(
-              key: const Key('security_shortcut_unlock'),
-              icon: Icons.enhanced_encryption_outlined,
-              label: 'Unlock',
-              detail: 'PIN, pattern, biometric',
-              onTap: onUnlock),
-          _SecurityShortcut(
-              key: const Key('security_shortcut_permissions'),
-              icon: Icons.verified_user_outlined,
-              label: 'Permissions',
-              detail: 'App lock access',
-              onTap: onPermissions),
-          _SecurityShortcut(
-              key: const Key('security_shortcut_advanced'),
-              icon: Icons.admin_panel_settings_outlined,
-              label: 'Advanced protection',
-              detail: 'Intruder, alarm, timeline',
-              onTap: onAdvanced),
-          _SecurityShortcut(
-              key: const Key('security_shortcut_relock'),
-              icon: Icons.lock_clock_outlined,
-              label: 'Lock timing',
-              detail: 'Re-lock after leaving',
-              onTap: onRelock),
+          const DsSectionTitle('Protection'),
+          const SizedBox(height: DsSpacing.sm),
+          _SecurityNavRow(
+            key: const Key('security_shortcut_health'),
+            icon: Icons.health_and_safety_outlined,
+            label: 'Protection Health',
+            detail: 'Status, issues and repair actions',
+            onTap: onHealth,
+          ),
+          _SecurityNavRow(
+            key: const Key('security_shortcut_permissions'),
+            icon: Icons.verified_user_outlined,
+            label: 'Permissions',
+            detail: 'Usage access, accessibility, shield',
+            onTap: onPermissions,
+          ),
+          _SecurityNavRow(
+            key: const Key('security_shortcut_relock'),
+            icon: Icons.lock_clock_outlined,
+            label: 'Lock timing',
+            detail: 'Re-lock after leaving an app',
+            onTap: onRelock,
+          ),
+          const SizedBox(height: DsSpacing.lg),
+          const DsSectionTitle('Access and defense'),
+          const SizedBox(height: DsSpacing.sm),
+          _SecurityNavRow(
+            key: const Key('security_shortcut_unlock'),
+            icon: Icons.lock_rounded,
+            label: 'Unlock',
+            detail: 'Authentication: PIN, pattern, biometric',
+            onTap: onUnlock,
+          ),
+          _SecurityNavRow(
+            key: const Key('security_shortcut_advanced'),
+            icon: Icons.admin_panel_settings_outlined,
+            label: 'Advanced protection',
+            detail: 'Intruder, alarm, timeline',
+            onTap: onAdvanced,
+          ),
         ],
       );
 }
 
-class _SecurityShortcut extends StatelessWidget {
-  const _SecurityShortcut(
+class _SecurityNavRow extends StatelessWidget {
+  const _SecurityNavRow(
       {super.key,
       required this.icon,
       required this.label,
@@ -1190,12 +1302,12 @@ class _SecurityShortcut extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: dark ? const Color(0xFF102C40) : Colors.white,
+        color: dark ? const Color(0xFF0A1D43) : Colors.white,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(15),
             side: BorderSide(
                 color:
-                    dark ? const Color(0xFF315263) : const Color(0xFFD3E2E8))),
+                    dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC))),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(15),
@@ -1203,7 +1315,7 @@ class _SecurityShortcut extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(children: <Widget>[
               if (!large) ...<Widget>[
-                PremiumIconTile(icon: icon, size: 44),
+                PremiumIconTile(icon: icon, size: 44, accent: palette.primary),
                 const SizedBox(width: 12),
               ],
               Expanded(

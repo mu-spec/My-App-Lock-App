@@ -272,7 +272,7 @@ class _ProtectionHealthScreenState extends State<ProtectionHealthScreen> {
       appBar: AppBar(
           title: const Text(ProtectionHealthScreen.title),
           backgroundColor: theme.brightness == Brightness.dark
-              ? const Color(0xFF071222)
+              ? const Color(0xFF061638)
               : null),
       body: SecondaryScreenBackground(
           child: SafeArea(
@@ -390,11 +390,11 @@ class _IssueCard extends StatelessWidget {
           'health_issue_${issue.code.id}_${issue.component.id}',
         ),
         color: theme.brightness == Brightness.dark
-            ? const Color(0xFF102C40)
+            ? const Color(0xFF0A1D43)
             : Colors.white,
         borderColor: theme.brightness == Brightness.dark
-            ? const Color(0xFF315263)
-            : const Color(0xFFD3E2E8),
+            ? const Color(0xFF183A70)
+            : const Color(0xFFC5D6EC),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
