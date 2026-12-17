@@ -194,14 +194,13 @@ class _SecurityScreenState extends State<SecurityScreen>
 
   /// Rebuilds pushed detail destinations when this screen's state
   /// (credentials, permissions, grace) changes underneath them.
-  final ChangeNotifier _detailRevision = ChangeNotifier();
+  /// [SecurityDetailRevision.refresh] owns the disposal guard internally.
+  final SecurityDetailRevision _detailRevision = SecurityDetailRevision();
 
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    if (!_detailRevision.isDisposed) {
-      _detailRevision.notifyListeners();
-    }
+    _detailRevision.refresh();
   }
 
   /// The grace options offered by the Re-lock section.

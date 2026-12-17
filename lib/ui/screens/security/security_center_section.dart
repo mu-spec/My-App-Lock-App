@@ -398,14 +398,13 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
 
   /// Notifies the pushed assessment-detail destination when this
   /// section's state (score, summary, health) changes underneath it.
-  final ChangeNotifier _detailRevision = ChangeNotifier();
+  /// [SecurityDetailRevision.refresh] owns the disposal guard internally.
+  final SecurityDetailRevision _detailRevision = SecurityDetailRevision();
 
   @override
   void setState(VoidCallback fn) {
     super.setState(fn);
-    if (!_detailRevision.isDisposed) {
-      _detailRevision.notifyListeners();
-    }
+    _detailRevision.refresh();
   }
 
   void _onHealthChanged() {

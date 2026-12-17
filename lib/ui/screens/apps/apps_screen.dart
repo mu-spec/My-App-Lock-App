@@ -1204,10 +1204,20 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
             );
             final Widget title = motion
                 ? AnimatedSwitcher(
-                    // Left-aligned page heading: the switcher stacks its
-                    // children centered by default, which centered the
-                    // short "Apps" title — anchor every child to the start.
-                    alignment: Alignment.centerLeft,
+                    // Left-aligned page heading: this SDK's
+                    // AnimatedSwitcher exposes no alignment parameter — it
+                    // stacks transition children centered by default. A
+                    // layout stack anchored to the start keeps the short
+                    // "Apps" heading (and its crossfade) left-aligned.
+                    layoutBuilder:
+                        (Widget? currentChild, List<Widget> previousChildren) =>
+                            Stack(
+                      alignment: Alignment.centerLeft,
+                      children: <Widget>[
+                        ...previousChildren,
+                        if (currentChild != null) currentChild,
+                      ],
+                    ),
                     duration: const Duration(milliseconds: 150),
                     switchInCurve: Curves.easeOut,
                     switchOutCurve: Curves.easeIn,
