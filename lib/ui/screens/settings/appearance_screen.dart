@@ -209,7 +209,7 @@ class _ThemeOption extends StatelessWidget {
                   Icon(
                     selected
                         ? Icons.radio_button_checked
-                        : Icons.radio_button_unselected,
+                        : Icons.radio_button_unchecked,
                     size: 24,
                     color: selected
                         ? PremiumTokens.primaryLight
