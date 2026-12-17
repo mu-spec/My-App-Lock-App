@@ -148,7 +148,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: DsSpacing.xs),
             Text(
                 'Allowed, not allowed, or no permission needed on this '
@@ -185,7 +185,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: DsSpacing.xs),
             Text(
                 'Android must allow notification access before Smart App '
@@ -220,7 +220,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w600)),
             const SizedBox(height: DsSpacing.sm),
             DsCard(
               key: const Key('notif_settings_privacy'),
@@ -242,7 +242,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800)),
+                              ?.copyWith(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 3),
                       Text('Hide notification content of protected apps.',
                           style: Theme.of(context)
@@ -299,7 +299,7 @@ class _NotificationPermissionCard extends StatelessWidget {
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w800)),
+                            ?.copyWith(fontWeight: FontWeight.w600)),
                     const SizedBox(height: 6),
                     status,
                     const SizedBox(height: 8),

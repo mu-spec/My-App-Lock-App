@@ -113,7 +113,7 @@ class AboutScreen extends StatelessWidget {
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800)),
+                        ?.copyWith(fontWeight: FontWeight.w600)),
                 const SizedBox(height: 8),
                 DsCard(
                     color: surface,
@@ -139,7 +139,7 @@ class AboutScreen extends StatelessWidget {
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800)),
+                  ?.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           DsCard(
               key: const Key('about_licenses'),
@@ -165,7 +165,7 @@ class AboutScreen extends StatelessWidget {
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800)),
+                              ?.copyWith(fontWeight: FontWeight.w600)),
                       const SizedBox(height: 3),
                       Text('Licenses of the libraries this app uses.',
                           style: Theme.of(context)

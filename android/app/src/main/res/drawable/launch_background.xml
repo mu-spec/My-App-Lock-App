@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen background: brand navy shown while the Flutter engine boots.
-     Replace with a full splash logo once branding assets exist (later phase). -->
+<!-- Branded launch window: approved deep navy with the app's own lock
+     emblem centered, so the native launch phase shows branding instead of
+     a blank navy field, then hands off seamlessly to the identical emblem
+     in the Flutter splash. The icon is the production launcher asset
+     (mipmap) — no new artwork. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />
+    <item
+        android:width="104dp"
+        android:height="104dp"
+        android:gravity="center">
+        <bitmap android:src="@mipmap/ic_launcher" />
+    </item>
 </layer-list>

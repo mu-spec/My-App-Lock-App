@@ -22,45 +22,48 @@ class PremiumSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.dsColors;
+    // Wrap (not Row): the heading keeps its own line at ordinary widths —
+    // a wide trailing control (count pill + action) flows beneath instead
+    // of squeezing the title into a wrap.
     return Padding(
       padding: padding,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  title,
-                  style: TextStyle(
-                    // Section-heading role: 17-18sp, weight 600.
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    height: 1.25,
-                    color: colors.textPrimary,
-                  ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  // Section-heading role: 17-18sp, weight 600.
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                  height: 1.25,
+                  color: colors.textPrimary,
                 ),
-                if (subtitle != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      subtitle!,
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        height: 1.35,
-                        color: colors.textSecondary,
-                      ),
+              ),
+              if (subtitle != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 3),
+                  child: Text(
+                    subtitle!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.35,
+                      color: colors.textSecondary,
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          if (trailing != null) ...<Widget>[
-            const SizedBox(width: 12),
-            trailing!,
-          ],
+          if (trailing != null) trailing!,
         ],
       ),
     );

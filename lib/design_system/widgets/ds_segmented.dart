@@ -67,15 +67,18 @@ class DsSegmented<T> extends StatelessWidget {
       // (Stage 3: the Apps filter bar overrides the concept colors).
       style: ButtonStyle(
         visualDensity: VisualDensity.compact,
+        // Approved concept: the selected segment is solid electric blue
+        // with readable WHITE text (never deep blue on blue); unselected
+        // segments use icy ink on the surface track.
         backgroundColor: WidgetStateProperty.resolveWith<Color?>(
           (Set<WidgetState> states) => states.contains(WidgetState.selected)
-              ? palette.primary.withValues(alpha: 0.16)
+              ? palette.primary
               : palette.surface,
         ),
         foregroundColor: WidgetStateProperty.resolveWith<Color?>(
           (Set<WidgetState> states) => states.contains(WidgetState.selected)
-              ? palette.primary
-              : palette.textSecondary,
+              ? palette.onPrimary
+              : palette.textPrimary,
         ),
         side: WidgetStatePropertyAll<BorderSide>(
           BorderSide(color: palette.border.withValues(alpha: 0.6)),

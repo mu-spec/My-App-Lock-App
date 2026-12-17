@@ -24,16 +24,21 @@ void main() {
       ),
     ));
 
-    FilledButton button(String key) => tester.widget<FilledButton>(
-          find.descendant(
-            of: find.byKey(Key(key)),
-            matching: find.byType(FilledButton),
-          ),
-        );
-    final ButtonStyle normal = button('outside').style!;
-    expect(normal.minimumSize!.resolve(<WidgetState>{})!.height, 44);
-    expect(normal.textStyle!.resolve(<WidgetState>{})!.fontWeight,
-        FontWeight.w600);
+    // The primary button is the approved electric-blue gradient in BOTH
+    // scopes now (the Welcome benchmark is the app-wide primary). Outside
+    // onboarding it still carries the semibold label role.
+    final Ink outsideInk = tester.widget<Ink>(
+      find.descendant(
+          of: find.byKey(const Key('outside')), matching: find.byType(Ink)),
+    );
+    expect(outsideInk.decoration, isA<BoxDecoration>());
+    expect((outsideInk.decoration! as BoxDecoration).gradient, isNotNull);
+    final DefaultTextStyle outsideLabel = tester.widget<DefaultTextStyle>(
+      find.descendant(
+          of: find.byKey(const Key('outside')),
+          matching: find.byType(DefaultTextStyle)),
+    );
+    expect(outsideLabel.style.fontWeight, FontWeight.w600);
     // Scoped setup primary is the gradient CTA (Phase 2.3A): same 52dp
     // height, semibold label, rounded gradient container — never the
     // plain FilledButton used outside onboarding.

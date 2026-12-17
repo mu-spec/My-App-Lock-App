@@ -130,7 +130,7 @@ class _SettingsTile extends StatelessWidget {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800)),
+                      ?.copyWith(fontWeight: FontWeight.w600)),
               const SizedBox(height: 2),
               Text(subtitle,
                   style: Theme.of(context)
@@ -215,7 +215,10 @@ class _ThemeCard extends StatelessWidget {
                   // selected-state indicator; behaviour and persistence are
                   // unchanged (AppThemePreference). No standalone artwork —
                   // the approved composition is heading -> options only.
+                  // Stretch: all three cards share one height (the board
+                  // shows equal cards regardless of subtitle lines).
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       for (final AppThemePreference p
                           in AppThemePreference.values) ...<Widget>[
@@ -227,8 +230,9 @@ class _ThemeCard extends StatelessWidget {
                             preference: p,
                             label: SettingsScreen.themeLabels[p]!,
                             subtitle: switch (p) {
-                              AppThemePreference.system =>
-                                'Follows device settings',
+                              // Board wording, sized to wrap cleanly in the
+                              // compact card — never ellipsized at 360dp.
+                              AppThemePreference.system => 'Follow device',
                               AppThemePreference.light => 'Clean and bright',
                               AppThemePreference.dark => 'Premium dark',
                             },

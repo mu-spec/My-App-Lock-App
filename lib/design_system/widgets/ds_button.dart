@@ -68,9 +68,10 @@ class DsButton extends StatelessWidget {
         false;
     final Widget child = _buildChild(foreground);
     final Widget button = switch (variant) {
-      // Onboarding scope only: the approved Welcome button benchmark —
-      // electric-blue gradient, rounded, semibold, restrained highlights.
-      DsButtonVariant.primary when scoped => _GradientButton(
+      // The approved electric-blue gradient primary button, reused from
+      // the Welcome benchmark across the whole app — rounded, semibold,
+      // restrained highlights (no extra glow).
+      DsButtonVariant.primary => _GradientButton(
           background: background,
           foreground: foreground,
           fontSize: switch (size) {

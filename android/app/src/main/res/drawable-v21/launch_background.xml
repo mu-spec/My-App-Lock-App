@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Launch screen background for API 21+ (kept for parity with the Flutter
-     template; identical brand navy). -->
+<!-- Branded launch window for API 21+ (the active variant: minSdk 24).
+     Approved deep navy with the production launcher emblem centered so the
+     native launch phase is branded, handing off seamlessly to the Flutter
+     splash that shows the same emblem. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />
+    <item
+        android:width="104dp"
+        android:height="104dp"
+        android:gravity="center">
+        <bitmap android:src="@mipmap/ic_launcher" />
+    </item>
 </layer-list>

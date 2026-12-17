@@ -1167,6 +1167,10 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
     // Keep them in their own vertical scroll area while retaining a lazy,
     // independently scrollable app list and never shrinking system text.
     final bool largeText = MediaQuery.textScalerOf(context).scale(14) >= 20;
+    // Approved filters: the segmented control fits comfortably from 372dp
+    // up; below that (360dp phones, 320dp) the three filters — counts
+    // included — wrap onto their own rows so nothing is clipped.
+    final bool useChips = largeText || MediaQuery.sizeOf(context).width < 372;
     final List<Widget> controls = <Widget>[
       Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -1195,10 +1199,15 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       fontSize: 26,
                       color: context.dsColors.textPrimary,
                     ),
+                textAlign: TextAlign.start,
               ),
             );
             final Widget title = motion
                 ? AnimatedSwitcher(
+                    // Left-aligned page heading: the switcher stacks its
+                    // children centered by default, which centered the
+                    // short "Apps" title — anchor every child to the start.
+                    alignment: Alignment.centerLeft,
                     duration: const Duration(milliseconds: 150),
                     switchInCurve: Curves.easeOut,
                     switchOutCurve: Curves.easeIn,
@@ -1315,7 +1324,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
               DsSpacing.lg,
               DsSpacing.sm,
             ),
-            child: largeText
+            child: useChips
                 ? Wrap(
                     spacing: DsSpacing.xs,
                     runSpacing: DsSpacing.xs,
@@ -1323,12 +1332,39 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       for (final AppsFilter filter in AppsFilter.values)
                         ChoiceChip(
                           key: Key('apps_status_${filter.name}'),
+                          showCheckmark: false,
+                          // Readable selected foreground: solid electric
+                          // blue fill with white label (never blue-on-blue).
+                          selectedColor: const Color(0xFF0B48E8),
+                          backgroundColor:
+                              dark ? const Color(0xFF0A1D43) : Colors.white,
+                          side: BorderSide(
+                              color: context.dsColors.border
+                                  .withValues(alpha: .7)),
                           label: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: <Widget>[
-                              Text(filter.label),
+                              Text(
+                                filter.label,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: _filter == filter
+                                      ? Colors.white
+                                      : context.dsColors.textPrimary,
+                                ),
+                              ),
                               const SizedBox(width: 3),
-                              Text('(${_countFor(filter)})'),
+                              Text(
+                                '(${_countFor(filter)})',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: _filter == filter
+                                      ? Colors.white
+                                      : context.dsColors.textPrimary,
+                                ),
+                              ),
                             ],
                           ),
                           selected: _filter == filter,

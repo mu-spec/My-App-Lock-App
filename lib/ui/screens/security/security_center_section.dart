@@ -18,6 +18,7 @@ import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
 import 'security_center_recommendations.dart';
 import 'security_center_summary.dart';
+import 'security_detail_destination.dart';
 import 'security_recommendations_card.dart';
 import 'security_score.dart';
 import 'security_score_card.dart';
@@ -395,8 +396,79 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
         healthFailed: health?.failed ?? false,
       );
 
+  /// Notifies the pushed assessment-detail destination when this
+  /// section's state (score, summary, health) changes underneath it.
+  final ChangeNotifier _detailRevision = ChangeNotifier();
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    if (!_detailRevision.isDisposed) {
+      _detailRevision.notifyListeners();
+    }
+  }
+
   void _onHealthChanged() {
     if (mounted) setState(() {});
+  }
+
+  /// The hero's "View protection details": the full assessment (health
+  /// card, score breakdown, protected-app summary, Critical status) on
+  /// its dedicated destination — no longer stacked on the overview.
+  void _openAssessmentDetails() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (BuildContext ctx) => SecurityDetailDestination(
+          title: 'Protection details',
+          subtitle: 'Full assessment, protected apps and Critical status.',
+          listenable: _detailRevision,
+          section: _buildAssessmentDetail,
+        ),
+      ),
+    );
+  }
+
+  /// Assessment detail content — the same cards, state and callbacks
+  /// the overview used to stack (unchanged controls).
+  Widget _buildAssessmentDetail(BuildContext context) {
+    final ProtectionHealthController? health = _health;
+    final ProtectionHealthReport? report = health?.report;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _HealthCard(
+          controller: health,
+          report: report,
+          onOpenDetails: _openDetails,
+        ),
+        const SizedBox(height: DsSpacing.lg),
+        SecurityScoreCard(
+          assessment: _assessment(health),
+          onOpenDetails: (health?.available ?? false) ? _openDetails : null,
+          onCheckAgain: (health?.available ?? false)
+              ? () => unawaited(health!.refresh(afterChange: true))
+              : null,
+          onRetry: () => unawaited(_loadSummary()),
+          onManageApps: widget.onNavigate == null ? null : _openApps,
+        ),
+        const SizedBox(height: DsSpacing.lg),
+        _AppsCard(
+          load: _appsLoad,
+          summary: _summary,
+          onManageApps: widget.onNavigate == null ? null : _openApps,
+          onRetry: () => unawaited(_loadSummary()),
+        ),
+        if (_appsLoad == _AppsLoad.loaded && _summary != null) ...<Widget>[
+          const SizedBox(height: DsSpacing.lg),
+          _CriticalCard(
+            summary: _summary!,
+            status: CriticalProtectionStatus.of(_summary!.critical, report),
+            onManageApps: widget.onNavigate == null ? null : _openApps,
+            onOpenDetails: (health?.available ?? false) ? _openDetails : null,
+          ),
+        ],
+      ],
+    );
   }
 
   Future<void> _openDetails() async {
@@ -478,6 +550,7 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
   @override
   void dispose() {
     _disposed = true;
+    _detailRevision.dispose();
     _summaryGeneration++;
     _resume.detach();
     unawaited(_revocations?.cancel());
@@ -519,7 +592,10 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
           _SecurityOverviewHero(
             assessment: _assessment(health),
             health: health,
-            onOpenDetails: (health?.available ?? false) ? _openDetails : null,
+            // Approved organization: the hero's action opens the full
+            // assessment detail destination (moved off the overview).
+            onOpenDetails:
+                (health?.available ?? false) ? _openAssessmentDetails : null,
           ),
           const SizedBox(height: DsSpacing.md),
         ],
@@ -527,40 +603,48 @@ class _SecurityCenterSectionState extends State<SecurityCenterSection>
           key: const Key('security_center'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            _HealthCard(
-              controller: health,
-              report: report,
-              onOpenDetails: _openDetails,
-            ),
-            const SizedBox(height: DsSpacing.lg),
-            SecurityScoreCard(
-              assessment: _assessment(health),
-              onOpenDetails: (health?.available ?? false) ? _openDetails : null,
-              onCheckAgain: (health?.available ?? false)
-                  ? () => unawaited(health!.refresh(afterChange: true))
-                  : null,
-              onRetry: () => unawaited(_loadSummary()),
-              onManageApps: widget.onNavigate == null ? null : _openApps,
-            ),
-            const SizedBox(height: DsSpacing.lg),
-            _AppsCard(
-              load: _appsLoad,
-              summary: _summary,
-              onManageApps: widget.onNavigate == null ? null : _openApps,
-              onRetry: () => unawaited(_loadSummary()),
-            ),
-            if (_appsLoad == _AppsLoad.loaded && _summary != null) ...<Widget>[
+            // Compact overview: the full assessment, protected-app
+            // summary and Critical stack live on their dedicated detail
+            // destination (and only render for non-overview usages).
+            if (widget.overviewNavigation == null) ...<Widget>[
+              _HealthCard(
+                controller: health,
+                report: report,
+                onOpenDetails: _openDetails,
+              ),
               const SizedBox(height: DsSpacing.lg),
-              _CriticalCard(
-                summary: _summary!,
-                status: CriticalProtectionStatus.of(_summary!.critical, report),
-                onManageApps: widget.onNavigate == null ? null : _openApps,
+              SecurityScoreCard(
+                assessment: _assessment(health),
                 onOpenDetails:
                     (health?.available ?? false) ? _openDetails : null,
+                onCheckAgain: (health?.available ?? false)
+                    ? () => unawaited(health!.refresh(afterChange: true))
+                    : null,
+                onRetry: () => unawaited(_loadSummary()),
+                onManageApps: widget.onNavigate == null ? null : _openApps,
               ),
+              const SizedBox(height: DsSpacing.lg),
+              _AppsCard(
+                load: _appsLoad,
+                summary: _summary,
+                onManageApps: widget.onNavigate == null ? null : _openApps,
+                onRetry: () => unawaited(_loadSummary()),
+              ),
+              if (_appsLoad == _AppsLoad.loaded &&
+                  _summary != null) ...<Widget>[
+                const SizedBox(height: DsSpacing.lg),
+                _CriticalCard(
+                  summary: _summary!,
+                  status:
+                      CriticalProtectionStatus.of(_summary!.critical, report),
+                  onManageApps: widget.onNavigate == null ? null : _openApps,
+                  onOpenDetails:
+                      (health?.available ?? false) ? _openDetails : null,
+                ),
+              ],
             ],
             // Stage 5: grouped navigation (Protection / Access and
-            // defense) sits between the assessment detail and the
+            // defense) sits between the assessment hero and the
             // recommendations, matching the approved organization.
             if (widget.overviewNavigation != null) ...<Widget>[
               const SizedBox(height: DsSpacing.xl),

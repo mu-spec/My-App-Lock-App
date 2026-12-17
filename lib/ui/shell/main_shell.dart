@@ -173,10 +173,29 @@ class _CompactNavIndicator extends ShapeBorder {
   @override
   ShapeBorder scale(double t) => _CompactNavIndicator(radius: radius * t);
 
-  /// Borderless paint: the surrounding `Ink`/`ShapeDecoration` supplies the
-  /// electric-blue fill through [getOuterPath] (same as the SDK's own
-  /// indicator shapes with `BorderSide.none`), and [dimensions] is zero —
-  /// this shape draws no outline, so there is nothing to paint here.
+  /// Paints the approved gradient finish for the selected tile: the
+  /// surrounding `Ink`/`ShapeDecoration` supplies the solid electric-blue
+  /// base fill through [getOuterPath], and this adds the board's subtle
+  /// #0B48E8 → #078BFF gradient clipped to the same rounded square.
+  /// No outline is drawn — [dimensions] stays zero.
   @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    final double side = math.min(rect.width, rect.height);
+    final Rect square = Rect.fromCenter(
+      center: rect.center,
+      width: side,
+      height: side,
+    );
+    final Paint paint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: <Color>[Color(0xFF0B48E8), Color(0xFF078BFF)],
+      ).createShader(square);
+    canvas.drawPath(
+      Path()
+        ..addRRect(RRect.fromRectAndRadius(square, Radius.circular(radius))),
+      paint,
+    );
+  }
 }

@@ -86,15 +86,27 @@ void main() {
   group('Approved reorganizations are present in source', () {
     String read(String path) => File(path).readAsStringSync();
 
-    test('Security Center: organized expandable details panel', () {
+    test('Security Center: compact overview + dedicated destinations', () {
       final String screen =
           read('lib/ui/screens/security/security_screen.dart');
-      expect(screen, contains('class _SecurityDetailsToggle'));
-      expect(screen, contains('if (_detailsExpanded) ...<Widget>['));
-      // Default expanded keeps every existing control built.
-      expect(screen, contains('bool _detailsExpanded = true;'));
-      // Jumps reveal the panel first so navigation never lands off-screen.
-      expect(screen, contains('setState(() => _detailsExpanded = true);'));
+      // No expandable-panel remnant: detail controls live on routes.
+      expect(screen, isNot(contains('_SecurityDetailsToggle')));
+      expect(screen, isNot(contains('_detailsExpanded')));
+      // Three dedicated destinations reuse the screen's own builders.
+      expect(screen, contains('_buildAuthenticationSection'));
+      expect(screen, contains('_buildPermissionsSection'));
+      expect(screen, contains('_buildRelockSection'));
+      expect(screen, contains('SecurityDetailDestination('));
+      // Overview rows navigate (board labels).
+      expect(screen, contains("label: 'App Lock Permissions',"));
+      expect(screen, contains("label: 'Lock Timing',"));
+      expect(screen, contains("label: 'Authentication',"));
+      // The full assessment stack moved off the overview.
+      final String section =
+          read('lib/ui/screens/security/security_center_section.dart');
+      expect(section, contains('_openAssessmentDetails'));
+      expect(section, contains('_buildAssessmentDetail'));
+      expect(section, contains('if (widget.overviewNavigation == null)'));
     });
 
     test('Smart: calendar artwork positioned alongside the heading', () {

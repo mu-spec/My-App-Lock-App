@@ -1308,17 +1308,42 @@ class _ProtectedAppsCard extends StatelessWidget {
       for (int i = 0; i < shown; i++)
         Padding(
           padding: const EdgeInsets.only(right: 8, bottom: 8),
-          child: Semantics(
-            label: apps[i].label.trim().isEmpty
-                ? apps[i].packageName
-                : apps[i].label,
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: AppIcon(
-                packageName: apps[i].packageName,
-                repository: repository,
-                size: 44,
+          child: SizedBox(
+            width: 56,
+            child: Semantics(
+              label: apps[i].label.trim().isEmpty
+                  ? apps[i].packageName
+                  : apps[i].label,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: AppIcon(
+                      packageName: apps[i].packageName,
+                      repository: repository,
+                      size: 44,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  // Approved concept: the genuine selected-app name sits
+                  // directly beneath its installed-app icon.
+                  Text(
+                    apps[i].label.trim().isEmpty
+                        ? apps[i].packageName
+                        : apps[i].label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                      height: 1.2,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

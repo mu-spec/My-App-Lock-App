@@ -5,11 +5,12 @@ import 'package:smart_app_lock/app/theme/app_theme.dart';
 import 'package:smart_app_lock/design_system/design_system.dart';
 
 void main() {
-  Widget wrap(Widget child) =>
-      MaterialApp(theme: AppTheme.dark, home: Scaffold(body: Center(child: child)));
+  Widget wrap(Widget child) => MaterialApp(
+      theme: AppTheme.dark, home: Scaffold(body: Center(child: child)));
 
   group('DsButton', () {
-    testWidgets('renders its label and fires onPressed', (WidgetTester tester) async {
+    testWidgets('renders its label and fires onPressed',
+        (WidgetTester tester) async {
       bool pressed = false;
       await tester.pumpWidget(
         wrap(DsButton(label: 'Unlock', onPressed: () => pressed = true)),
@@ -23,7 +24,8 @@ void main() {
         (WidgetTester tester) async {
       bool pressed = false;
       await tester.pumpWidget(
-        wrap(DsButton(label: 'Save', loading: true, onPressed: () => pressed = true)),
+        wrap(DsButton(
+            label: 'Save', loading: true, onPressed: () => pressed = true)),
       );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
       await tester.tap(find.text('Save'));
@@ -38,23 +40,38 @@ void main() {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               DsButton(label: 'Primary', onPressed: () {}),
-              DsButton(label: 'Secondary', variant: DsButtonVariant.secondary, onPressed: () {}),
-              DsButton(label: 'Outline', variant: DsButtonVariant.outline, onPressed: () {}),
-              DsButton(label: 'Ghost', variant: DsButtonVariant.ghost, onPressed: () {}),
-              DsButton(label: 'Danger', variant: DsButtonVariant.danger, onPressed: () {}),
+              DsButton(
+                  label: 'Secondary',
+                  variant: DsButtonVariant.secondary,
+                  onPressed: () {}),
+              DsButton(
+                  label: 'Outline',
+                  variant: DsButtonVariant.outline,
+                  onPressed: () {}),
+              DsButton(
+                  label: 'Ghost',
+                  variant: DsButtonVariant.ghost,
+                  onPressed: () {}),
+              DsButton(
+                  label: 'Danger',
+                  variant: DsButtonVariant.danger,
+                  onPressed: () {}),
             ],
           ),
         ),
       );
-      // primary + secondary (tonal) + danger are FilledButtons.
-      expect(find.byType(FilledButton), findsNWidgets(3));
+      // The primary button is the approved electric-blue gradient
+      // container (not a FilledButton); secondary (tonal) + danger remain
+      // FilledButtons.
+      expect(find.byType(FilledButton), findsNWidgets(2));
       expect(find.byType(OutlinedButton), findsOneWidget);
       expect(find.byType(TextButton), findsOneWidget);
     });
 
     testWidgets('renders a leading icon', (WidgetTester tester) async {
       await tester.pumpWidget(
-        wrap(DsButton(label: 'Lock', icon: Icons.lock_outline, onPressed: () {})),
+        wrap(DsButton(
+            label: 'Lock', icon: Icons.lock_outline, onPressed: () {})),
       );
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
     });
