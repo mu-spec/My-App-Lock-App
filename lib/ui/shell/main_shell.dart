@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../screens/apps/apps_screen.dart';
+import '../screens/home/home_palette.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/security/security_screen.dart';
 import '../screens/settings/settings_screen.dart';
@@ -47,15 +48,14 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final bool brandedDark = Theme.of(context).brightness == Brightness.dark;
-    // Phase 3B: Home renders its own branded header, so the shell carries
-    // no AppBar; the other four screens keep their own titles untouched.
-    // Exactly ONE active indicator — the concept-spec rounded-square tile.
-    // behind the selected glyph, white selected icon/label on dark,
-    // muted `#A9BCE0`/`#5B6688` inactive states.
-    final Color inactive =
-        brandedDark ? const Color(0xFFA9BCE0) : const Color(0xFF5B6688);
-    final Color activeLabel =
-        brandedDark ? Colors.white : const Color(0xFF0B48E8);
+    // Phase 1 (Obsidian & Sapphire): Home renders its own branded
+    // header, so the shell carries no AppBar; the other four screens
+    // keep their own titles untouched. Exactly ONE active indicator —
+    // the rounded-square sapphire tile behind the selected glyph, white
+    // selected icon/label, soft-gray `#A7B1C0` inactive states, on the
+    // approved obsidian bar with a subtle `#303844` top hairline.
+    final Color inactive = HomePalette.textSecondary;
+    final Color activeLabel = HomePalette.textPrimary;
     // Stage 2 — Android system-bar integration: the status bar follows
     // the shell's theme (white icons on the midnight-navy dark theme,
     // dark icons on the icy-white light theme). Splash/onboarding keep
@@ -68,71 +68,75 @@ class _MainShellState extends State<MainShell> {
         // NavigationBar has no iconTheme/navigationBarTheme parameters; icon
         // styling is scoped through the NavigationBarTheme wrapper widget
         // (closest NavigationBarThemeData wins over ThemeData's).
-        bottomNavigationBar: NavigationBarTheme(
-          data: NavigationBarThemeData(
-            backgroundColor:
-                brandedDark ? const Color(0xFF061638) : Colors.white,
-            indicatorColor: const Color(0xFF0B48E8),
-            // Approved compact rounded-square tile behind the selected
-            // glyph — not the default 64x32 horizontal pill.
-            indicatorShape: const _CompactNavIndicator(),
-            iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
-              (Set<WidgetState> states) => IconThemeData(
-                size: 24,
-                color: states.contains(WidgetState.selected)
-                    ? Colors.white
-                    : inactive,
-              ),
-            ),
+        bottomNavigationBar: Container(
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: HomePalette.border)),
           ),
-          child: NavigationBar(
-            elevation: 0,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
-              (Set<WidgetState> states) => TextStyle(
-                // Typography role: navigation labels are 11-12sp / w500;
-                // selection is conveyed by the tile and foreground color.
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: states.contains(WidgetState.selected)
-                    ? activeLabel
-                    : inactive,
+          child: NavigationBarTheme(
+            data: NavigationBarThemeData(
+              backgroundColor: HomePalette.background,
+              indicatorColor: HomePalette.primary,
+              // Approved compact rounded-square tile behind the selected
+              // glyph — not the default 64x32 horizontal pill.
+              indicatorShape: const _CompactNavIndicator(),
+              iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
+                (Set<WidgetState> states) => IconThemeData(
+                  size: 24,
+                  color: states.contains(WidgetState.selected)
+                      ? Colors.white
+                      : inactive,
+                ),
               ),
             ),
-            selectedIndex: _selectedIndex,
-            onDestinationSelected: _selectTab,
-            destinations: const <NavigationDestination>[
-              NavigationDestination(
-                key: Key('nav_home'),
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home),
-                label: 'Home',
+            child: NavigationBar(
+              elevation: 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
+                (Set<WidgetState> states) => TextStyle(
+                  // Typography role: navigation labels are 11-12sp / w500;
+                  // selection is conveyed by the tile and foreground color.
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: states.contains(WidgetState.selected)
+                      ? activeLabel
+                      : inactive,
+                ),
               ),
-              NavigationDestination(
-                key: Key('nav_apps'),
-                icon: Icon(Icons.apps_outlined),
-                selectedIcon: Icon(Icons.apps),
-                label: 'Apps',
-              ),
-              NavigationDestination(
-                key: Key('nav_smart'),
-                icon: Icon(Icons.schedule_outlined),
-                selectedIcon: Icon(Icons.schedule),
-                label: 'Smart',
-              ),
-              NavigationDestination(
-                key: Key('nav_security'),
-                icon: Icon(Icons.shield_outlined),
-                selectedIcon: Icon(Icons.shield),
-                label: 'Security',
-              ),
-              NavigationDestination(
-                key: Key('nav_settings'),
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
-                label: 'Settings',
-              ),
-            ],
+              selectedIndex: _selectedIndex,
+              onDestinationSelected: _selectTab,
+              destinations: const <NavigationDestination>[
+                NavigationDestination(
+                  key: Key('nav_home'),
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  key: Key('nav_apps'),
+                  icon: Icon(Icons.apps_outlined),
+                  selectedIcon: Icon(Icons.apps),
+                  label: 'Apps',
+                ),
+                NavigationDestination(
+                  key: Key('nav_smart'),
+                  icon: Icon(Icons.schedule_outlined),
+                  selectedIcon: Icon(Icons.schedule),
+                  label: 'Smart',
+                ),
+                NavigationDestination(
+                  key: Key('nav_security'),
+                  icon: Icon(Icons.shield_outlined),
+                  selectedIcon: Icon(Icons.shield),
+                  label: 'Security',
+                ),
+                NavigationDestination(
+                  key: Key('nav_settings'),
+                  icon: Icon(Icons.settings_outlined),
+                  selectedIcon: Icon(Icons.settings),
+                  label: 'Settings',
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -173,11 +177,11 @@ class _CompactNavIndicator extends ShapeBorder {
   @override
   ShapeBorder scale(double t) => _CompactNavIndicator(radius: radius * t);
 
-  /// Paints the approved gradient finish for the selected tile: the
-  /// surrounding `Ink`/`ShapeDecoration` supplies the solid electric-blue
-  /// base fill through [getOuterPath], and this adds the board's subtle
-  /// #0B48E8 → #078BFF gradient clipped to the same rounded square.
-  /// No outline is drawn — [dimensions] stays zero.
+  /// Paints the approved Sapphire finish for the selected tile: the
+  /// surrounding `Ink`/`ShapeDecoration` supplies the solid `#3978F5`
+  /// base fill through [getOuterPath], and this adds the reference's
+  /// subtle #3978F5 → #2F66D8 gradient clipped to the same rounded
+  /// square. No outline is drawn — [dimensions] stays zero.
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     final double side = math.min(rect.width, rect.height);
@@ -190,7 +194,7 @@ class _CompactNavIndicator extends ShapeBorder {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: <Color>[Color(0xFF0B48E8), Color(0xFF078BFF)],
+        colors: <Color>[HomePalette.primary, HomePalette.primaryDeep],
       ).createShader(square);
     canvas.drawPath(
       Path()

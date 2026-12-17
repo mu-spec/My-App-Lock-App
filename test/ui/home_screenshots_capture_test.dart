@@ -251,8 +251,9 @@ void main() {
     final _Fx fx = await _Fx.create();
     await pumpShell(tester, fx.container);
 
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
-    expect(heroAsset('assets/home_status/hero_secure.png'), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
+    expect(heroAsset('assets/illustrations/shield_padlock_hero.png'),
+        findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     final NavigationBar nav =
         tester.widget<NavigationBar>(find.byType(NavigationBar));
@@ -270,7 +271,7 @@ void main() {
       (WidgetTester tester) async {
     final _Fx fx = await _Fx.create();
     await pumpShell(tester, fx.container, brightness: Brightness.dark);
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
     await capture(tester, 'home_secure_dark');
   });
 
@@ -278,7 +279,7 @@ void main() {
       (WidgetTester tester) async {
     final _Fx fx = await _Fx.create();
     await pumpShell(tester, fx.container, brightness: Brightness.light);
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
     await capture(tester, 'home_secure_light');
   });
 
@@ -289,8 +290,7 @@ void main() {
     // protection keeps running (engine: HealthIssueCode.backgroundRestricted).
     fx.watcher.backgroundRestricted = true;
     await pumpShell(tester, fx.container, brightness: Brightness.dark);
-    expect(
-        inStatus(find.text(HealthPresentation.attentionTitle)), findsOneWidget);
+    expect(inStatus(find.text('Attention required')), findsOneWidget);
     await capture(tester, 'home_attention_dark');
   });
 
@@ -299,8 +299,7 @@ void main() {
     final _Fx fx = await _Fx.create();
     fx.overlay.overlayGranted = false;
     await pumpShell(tester, fx.container, brightness: Brightness.light);
-    expect(
-        inStatus(find.text(HealthPresentation.offlineTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection Off')), findsOneWidget);
     await capture(tester, 'home_offline_light');
   });
 
@@ -308,8 +307,8 @@ void main() {
       (WidgetTester tester) async {
     final _Fx fx = await _Fx.create(app: false);
     await pumpShell(tester, fx.container, brightness: Brightness.dark);
-    expect(find.byKey(const Key('home_apps_empty')), findsOneWidget);
-    expect(find.text('Choose apps'), findsOneWidget);
+    expect(inStatus(find.text('Protection Off')), findsOneWidget);
+    expect(inStatus(find.text('Choose apps')), findsOneWidget);
     await capture(tester, 'home_empty_dark');
   });
 
@@ -349,7 +348,7 @@ void main() {
     final _Fx fx = await _Fx.create();
     // Boot normally first so a genuine SECURE report exists…
     await pumpShell(tester, fx.container, brightness: Brightness.dark);
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
 
     // …then hold the health bridge open (test seam on the static service)
     // and trigger an explicit re-check: the controller hides the previous
@@ -378,7 +377,7 @@ void main() {
     fx.watcher.getHealthGate!.complete();
     fx.watcher.getHealthGate = null;
     await tester.pumpAndSettle();
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
   });
 
   // -- Additional responsive viewports ------------------------------------
@@ -393,7 +392,7 @@ void main() {
       logical: const Size(390, 844),
       dpr: 3.0,
     );
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await capture(tester, 'home_secure_dark_390');
   });
@@ -408,7 +407,7 @@ void main() {
       logical: const Size(320, 568),
       dpr: 2.0,
     );
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await capture(tester, 'home_compact_dark_320');
   });
@@ -424,7 +423,7 @@ void main() {
       dpr: 2.0,
       scaler: const TextScaler.linear(2),
     );
-    expect(inStatus(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+    expect(inStatus(find.text('Protection On')), findsOneWidget);
     expect(tester.takeException(), isNull);
     await capture(tester, 'home_compact_dark_320_2x_text');
   });

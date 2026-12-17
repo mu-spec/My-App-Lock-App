@@ -40,23 +40,26 @@ void main() {
   }
 
   group('Stage 2 approved section organization', () {
-    testWidgets(
-        'approved order: hero, stats, selected apps, levels, '
-        'quick actions, recommendation', (WidgetTester tester) async {
+    testWidgets('approved order: hero, statistics, quick actions',
+        (WidgetTester tester) async {
       await pumpHome(tester);
 
-      // Every approved section header is present exactly once.
-      expect(find.text('Selected apps'), findsOneWidget);
+      // Every approved section is present exactly once.
       expect(find.text(HomeScreen.phaseLabel), findsOneWidget);
-      expect(find.byKey(const Key('home_protected_apps')), findsOneWidget);
       expect(find.byKey(const Key('home_protection_status')), findsOneWidget);
+      expect(find.byKey(const Key('home_selected_apps_count')), findsOneWidget);
 
-      // Vertical order follows the approved board: selected apps above the
-      // quick actions, quick actions above nothing else that conflicts.
-      final double appsY = tester.getTopLeft(find.text('Selected apps')).dy;
+      // Vertical order follows the approved reference: hero above the
+      // statistics card, statistics above the Quick Actions heading.
+      final double heroY =
+          tester.getTopLeft(find.byKey(const Key('home_protection_status'))).dy;
+      final double statsY = tester
+          .getTopLeft(find.byKey(const Key('home_selected_apps_count')))
+          .dy;
       final double quickY =
           tester.getTopLeft(find.text(HomeScreen.phaseLabel)).dy;
-      expect(appsY, lessThan(quickY));
+      expect(heroY, lessThan(statsY));
+      expect(statsY, lessThan(quickY));
 
       // No legacy concept copy anywhere on Home.
       expect(find.textContaining('PRO ACTIVE'), findsNothing);
@@ -99,16 +102,16 @@ void main() {
           matching: find.text('Status unavailable'),
         ),
       );
-      // Hero-heading typography role: 22-26sp, weight 600-700.
-      expect(title.style?.fontSize, 26);
+      // Protection-status typography role: 24sp, weight 700.
+      expect(title.style?.fontSize, 24);
       expect(title.style?.fontWeight, FontWeight.w700);
-      // Dark theme: the state title reads in icy-white, not a legacy tint.
-      expect(title.style?.color, const Color(0xFFF5F8FF));
+      // Obsidian surface: the state title reads in approved primary text.
+      expect(title.style?.color, const Color(0xFFF4F6FA));
     });
   });
 
-  group('Stage 2 protection levels', () {
-    testWidgets('three genuine level chips render from saved counts',
+  group('Stage 2 statistics (genuine counts)', () {
+    testWidgets('selected-app count surfaces in the statistics card',
         (WidgetTester tester) async {
       final AppContainer container = AppContainer.inMemory();
       // One genuinely selected app exists BEFORE Home first reads it, so
@@ -137,8 +140,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Protection levels'), findsOneWidget);
-      expect(find.byType(StatusChip), findsNWidgets(3));
+      // The approved redesign removed the level-chip card from Home; the
+      // genuine selected count still surfaces in the statistics card.
+      expect(find.byType(StatusChip), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home_selected_apps_count')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
     });
   });
 

@@ -4,40 +4,37 @@ import 'package:flutter/material.dart';
 
 import '../../../app/app_scope.dart';
 import '../../../app/app_container.dart';
-import '../../../data/models/app_security_level.dart';
 import '../../../data/models/protected_app.dart';
-import '../../../data/repositories/installed_apps_repository.dart';
 import '../../../rules/smart_rule.dart';
 import '../../../utilities/result.dart';
 import '../../../app/developer_tools_gate.dart';
 import '../../../app/router.dart';
 import '../../../design_system/design_system.dart';
-import '../../../design_system/security/app_level_colors.dart';
 import '../../../protection/health/protection_health_engine.dart';
-import '../../widgets/app_icon.dart';
-import '../../widgets/premium_icon_tile.dart';
 import '../health/health_presentation.dart';
 import '../health/health_resume_trigger.dart';
 import '../health/protection_health_controller.dart';
 import '../security/security_center_recommendations.dart';
 import '../security/security_center_summary.dart';
 import '../security/security_score.dart';
+import 'home_palette.dart';
 
-/// Home tab — premium dashboard: branded header, protection-status hero,
-/// unified statistics, protected-app summary, quick actions and (genuine)
-/// recommendations, above the shell's five-tab bottom navigation.
+/// Home tab — Phase 1 "Obsidian & Sapphire" dashboard: branded header,
+/// compact protection-status hero, single statistics card, an exact 2×2
+/// Quick Actions grid and one compact bottom recommendation/status row,
+/// above the shell's five-tab bottom navigation.
 ///
-/// Phase 3B (presentation-only): implements the approved Phase 3A.1
-/// design. Every displayed value comes from the existing legitimate state
-/// (health monitor, protected-apps repository, smart-rule repository, the
-/// Security Center's own recommendation assessment). Nothing is
-/// illustrative, nothing is hardcoded, and unknown values stay unknown.
+/// Presentation-only redesign: every displayed value still comes from the
+/// existing legitimate state (health monitor, protected-apps repository,
+/// smart-rule repository, the Security Center's own recommendation
+/// assessment). Nothing is illustrative, nothing is hardcoded, and
+/// unknown values stay unknown ("—"). The approved palette is scoped to
+/// this screen and the shared navigation; other screens remain untouched.
 ///
-/// Phase 7 / M2: the status hero is driven by the shared Protection Health
-/// monitor. Health is refreshed (one coalesced probe) when Home first
-/// appears, when the Home tab becomes visible again, when the details
-/// screen closes, and on "Check again". Phase 7 / M3: also when the app
-/// returns to the foreground while Home is visible. There is no polling.
+/// Phase 7 / M2–M3 refresh behaviour is unchanged: one coalesced probe
+/// when Home first appears, when the tab becomes visible again, when the
+/// details screen closes, on "Check again" and on foreground-resume while
+/// Home is visible. There is no polling.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onNavigate, this.isActive = true});
 
@@ -108,10 +105,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// Reads every Home input concurrently: the saved protected apps (also
-  /// the level summary and icon strip), the smart-rule count, the re-lock
-  /// grace and the dismissed-suggestion set (all read-only). Failures
-  /// remain unknown — never zero — and a generation guard prevents an
-  /// older read replacing a newer one.
+  /// the level summary), the smart-rule count, the re-lock grace and the
+  /// dismissed-suggestion set (all read-only). Failures remain unknown —
+  /// never zero — and a generation guard prevents an older read
+  /// replacing a newer one.
   Future<void> _refreshSummary() async {
     final int generation = ++_summaryGeneration;
     _ruleCount = null;
@@ -260,24 +257,14 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ValueChanged<int>? onNavigate = widget.onNavigate;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final DsPalette palette = context.dsColors;
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          // Approved Stage-2 identity: midnight-navy surfaces (dark) and
-          // the cool icy-white counterpart (light) — no legacy teal.
-          colors: dark
-              ? const <Color>[Color(0xFF061638), Color(0xFF030D27)]
-              : const <Color>[Color(0xFFF2F6FC), Color(0xFFECEFF8)],
-        ),
-      ),
+      // Approved Obsidian background — exact base color, restrained depth
+      // comes from the card surfaces, not from glow effects.
+      decoration: const BoxDecoration(color: HomePalette.background),
       child: SafeArea(
         child: ListView(
           key: const Key('home_dashboard_scroll'),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           children: <Widget>[
             Center(
               child: ConstrainedBox(
@@ -285,38 +272,43 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    _header(dark, palette),
-                    const SizedBox(height: 16),
-                    // 1-2. Compact side-by-side protection-status hero with
-                    // its genuine primary/secondary actions, then the
-                    // unified three-column statistics panel (sibling).
+                    _header(),
+                    const SizedBox(height: 12),
+                    // Compact horizontal protection-status hero with its
+                    // genuine actions (same composition for every state).
                     _ProtectionStatusCard(
                       controller: _health,
                       onOpenDetails: _openDetails,
+                      onNavigate: onNavigate,
+                      appSummary: _levelSummary,
+                      appsLoad: _appsLoad,
+                      onRefreshSummary: _refreshSummary,
+                    ),
+                    const SizedBox(height: 12),
+                    // Single three-column statistics card (genuine values;
+                    // unknown stays "—").
+                    _StatsPanel(
+                      controller: _health,
                       appSummary: _levelSummary,
                       appsLoad: _appsLoad,
                       ruleCount: _ruleCount,
-                      onRefreshSummary: _refreshSummary,
                     ),
-                    const SizedBox(height: 16),
-                    // 5. Selected-app summary with real installed icons.
-                    _protectedAppsSection(onNavigate),
-                    // 6. Protection-level breakdown (genuine saved levels).
-                    ..._levelsSection(),
-                    // 7. Compact Quick Actions (Lock / Rules / Security /
-                    // Settings) with the preserved navigation callbacks.
+                    const SizedBox(height: 20),
                     Text(HomeScreen.phaseLabel,
-                        style: TextStyle(
-                            // Section-heading role: 17-18sp, weight 600.
-                            fontSize: 17,
+                        style: const TextStyle(
+                            // Section-heading role: 18sp, weight 600.
+                            fontSize: 18,
                             fontWeight: FontWeight.w600,
                             height: 1.25,
-                            color: palette.textPrimary)),
+                            color: HomePalette.textPrimary)),
                     const SizedBox(height: 12),
                     _quickActions(onNavigate),
-                    // 8. Genuine recommendation from Security Center only.
-                    ..._recommendationSection(onNavigate),
-                    // 9. Developer diagnostics — gated exactly as before
+                    const SizedBox(height: 12),
+                    // One compact bottom row: Get Started (genuinely no
+                    // apps), Protection is active (verified only) or the
+                    // Security Center's genuine recommendation.
+                    ..._bottomRow(onNavigate),
+                    // Developer diagnostics — gated exactly as before
                     // (the gate check must precede the card in source).
                     if (developerDiagnosticsEnabled) ...<Widget>[
                       const SizedBox(height: DsSpacing.xl),
@@ -359,10 +351,10 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Compact branded header — established launcher mark + product name.
-  /// No status pill, no concept-preview copy (the shell's Home AppBar is
-  /// gone; this row is the Home title).
-  Widget _header(bool dark, DsPalette palette) => Semantics(
+  /// Compact branded header — sapphire rounded-square launcher mark with
+  /// the product name. Balanced alignment, compact vertical spacing; no
+  /// decorative bell or fictional notification indicator.
+  Widget _header() => Semantics(
         container: true,
         header: true,
         label: 'Smart App Lock home',
@@ -370,43 +362,35 @@ class _HomeScreenState extends State<HomeScreen> {
           children: <Widget>[
             ExcludeSemantics(
               child: Container(
-                width: 36,
-                height: 36,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
+                  gradient: const LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: dark
-                        ? const <Color>[
-                            PremiumTokens.primaryLight,
-                            PremiumTokens.primary,
-                          ]
-                        : const <Color>[
-                            PremiumTokens.primary,
-                            Color(0xFF0A2FA8),
-                          ],
+                    colors: <Color>[Color(0xFF4A85F7), HomePalette.primaryDeep],
                   ),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   boxShadow: <BoxShadow>[
                     BoxShadow(
-                      color: PremiumTokens.primary.withValues(alpha: .30),
+                      color: HomePalette.primary.withValues(alpha: .25),
                       blurRadius: 10,
                       offset: const Offset(0, 3),
                     ),
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(12),
                   child: OverflowBox(
-                    maxWidth: 76,
-                    maxHeight: 76,
+                    maxWidth: 80,
+                    maxHeight: 80,
                     child: Transform.translate(
                       // The glyph sits ~2px above the canvas centre.
                       offset: const Offset(0, 2),
                       child: Image.asset(
                         'assets/branding/launcher_foreground.png',
-                        width: 76,
-                        height: 76,
+                        width: 80,
+                        height: 80,
                         fit: BoxFit.contain,
                         filterQuality: FilterQuality.medium,
                       ),
@@ -421,337 +405,130 @@ class _HomeScreenState extends State<HomeScreen> {
                 'Smart App Lock',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w700,
-                      color: palette.textPrimary,
-                    ),
+                style: const TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                  color: HomePalette.textPrimary,
+                ),
               ),
             ),
           ],
         ),
       );
 
-  /// Approved concept: four compact quick actions in one row on normal
-  /// widths, two columns on narrow or enlarged-text layouts (each tile
-  /// keeps its destination, key and ≥48dp target); the Smart Rules tile
-  /// uses the preserved scheduling symbol. One uniform premium icon
-  /// family — no legacy multicolour accents.
+  /// Exact 2×2 Quick Actions grid: identical widths and heights at normal
+  /// text sizes, horizontal icon-and-text composition, one column when
+  /// accessibility text scaling needs the room. Every tile keeps its
+  /// destination, key and ≥48dp target.
   Widget _quickActions(ValueChanged<int>? onNavigate) {
     return LayoutBuilder(builder: (context, constraints) {
       final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
       final double available = constraints.maxWidth;
-      final int columns = largeText
-          ? (available >= 240 ? 2 : 1)
-          : available >= 280
-              ? 4
-              : available >= 180
-                  ? 2
-                  : 1;
-      const double gap = 10;
-      final double width = (available - gap * (columns - 1)) / columns;
-      return Wrap(
-        spacing: gap,
-        runSpacing: gap,
+      const double gap = 12;
+      final int columns = largeText ? 1 : 2;
+      final double width =
+          columns == 1 ? available : (available - gap) / columns;
+
+      const List<(Key, IconData, String, int)> actions =
+          <(Key, IconData, String, int)>[
+        (Key('quick_access_apps'), Icons.lock_rounded, 'Lock Apps', 1),
+        (Key('quick_access_smart'), Icons.schedule_rounded, 'Smart Rules', 2),
+        (
+          Key('quick_access_security'),
+          Icons.shield_rounded,
+          'Security Center',
+          3
+        ),
+        (Key('quick_access_settings'), Icons.settings_rounded, 'Settings', 4),
+      ];
+
+      Widget tile((Key, IconData, String, int) action) => SizedBox(
+            key: action.$1,
+            width: columns == 1 ? null : width,
+            height: largeText ? null : 80,
+            child: _QuickTile(
+              icon: action.$2,
+              label: action.$3,
+              onTap: () => onNavigate?.call(action.$4),
+            ),
+          );
+
+      if (columns == 1) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < actions.length; i++) ...<Widget>[
+              if (i > 0) const SizedBox(height: gap),
+              tile(actions[i]),
+            ],
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
-            width: width,
-            child: _QuickTile(
-              key: const Key('quick_access_apps'),
-              icon: Icons.lock_rounded,
-              label: 'Lock Apps',
-              onTap: () => onNavigate?.call(1),
-            ),
+          Row(
+            children: <Widget>[
+              tile(actions[0]),
+              const SizedBox(width: gap),
+              tile(actions[1]),
+            ],
           ),
-          SizedBox(
-            width: width,
-            child: _QuickTile(
-              key: const Key('quick_access_smart'),
-              icon: Icons.schedule_rounded,
-              label: 'Smart Rules',
-              onTap: () => onNavigate?.call(2),
-            ),
-          ),
-          SizedBox(
-            width: width,
-            child: _QuickTile(
-              key: const Key('quick_access_security'),
-              icon: Icons.shield_rounded,
-              label: 'Security Center',
-              onTap: () => onNavigate?.call(3),
-            ),
-          ),
-          SizedBox(
-            width: width,
-            child: _QuickTile(
-              key: const Key('quick_access_settings'),
-              icon: Icons.settings_rounded,
-              label: 'Settings',
-              onTap: () => onNavigate?.call(4),
-            ),
+          const SizedBox(height: gap),
+          Row(
+            children: <Widget>[
+              tile(actions[2]),
+              const SizedBox(width: gap),
+              tile(actions[3]),
+            ],
           ),
         ],
       );
     });
   }
 
-  /// Protected-apps section: header (genuine selected count) plus the
-  /// right state — loading skeleton, failure, empty or the real summary.
-  Widget _protectedAppsSection(ValueChanged<int>? onNavigate) {
-    final AppContainer? container = _container;
-    final DsPalette palette = context.dsColors;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final bool summaryReady =
-        _appsLoad == ScoreSourceState.loaded && _levelSummary != null;
-    // Approved concept header: "Selected apps" + genuine count pill +
-    // "Manage apps ›" action (same navigation callback as before).
-    final Widget header = PremiumSectionHeader(
-      title: 'Selected apps',
-      padding: const EdgeInsets.only(bottom: 8),
-      trailing: summaryReady
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Container(
-                  key: const Key('home_apps_selected_label'),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: (dark
-                            ? PremiumTokens.primaryLight
-                            : PremiumTokens.primary)
-                        .withValues(alpha: .14),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${_levelSummary!.total} selected',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: dark
-                              ? PremiumTokens.primaryLight
-                              : PremiumTokens.primary,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 13,
-                        ),
-                  ),
-                ),
-                if (!(_levelSummary!.isEmpty)) ...<Widget>[
-                  const SizedBox(width: 4),
-                  TextButton(
-                    key: const Key('home_manage_apps'),
-                    onPressed: () => onNavigate?.call(1),
-                    style: TextButton.styleFrom(
-                      minimumSize: const Size(0, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      foregroundColor: dark
-                          ? PremiumTokens.primaryLight
-                          : PremiumTokens.primary,
-                      textStyle: const TextStyle(
-                          fontSize: 14, fontWeight: FontWeight.w700),
-                    ),
-                    child: const Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Text('Manage apps'),
-                        Icon(Icons.chevron_right, size: 18),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            )
-          : null,
-    );
-
-    final Widget body = switch (_appsLoad) {
-      ScoreSourceState.loading => _appsSkeleton(dark, palette),
-      ScoreSourceState.failed => _appsNotice(
-          dark,
-          palette,
-          text: container == null
-              ? 'Protected apps are unavailable right now.'
-              : 'Protected apps could not be loaded right now.',
+  /// The single compact bottom row: Get Started only when genuinely no
+  /// app is selected, "Protection is active" only when the health monitor
+  /// has verified protection, otherwise the Security Center's genuine
+  /// first recommendation — or nothing at all.
+  List<Widget> _bottomRow(ValueChanged<int>? onNavigate) {
+    final bool appsReady = _appsLoad == ScoreSourceState.loaded;
+    if (appsReady && (_levelSummary?.isEmpty ?? false)) {
+      return <Widget>[
+        _StatusRow(
+          key: const Key('home_get_started'),
+          icon: Icons.lightbulb_rounded,
+          accent: HomePalette.warning,
+          title: 'Get Started',
+          message: 'Choose apps to lock and keep them private.',
+          onTap: () => onNavigate?.call(1),
         ),
-      ScoreSourceState.loaded => _levelSummary == null || _levelSummary!.isEmpty
-          ? _appsEmpty(dark, palette, onNavigate)
-          : _ProtectedAppsCard(
-              summary: _levelSummary!,
-              apps: _stripApps(),
-              repository: container!.installedApps,
-            ),
-    };
-
-    return Column(
-      key: const Key('home_protected_apps'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[header, body],
-    );
-  }
-
-  Widget _appsSkeleton(bool dark, DsPalette palette) => Container(
-        key: const Key('home_apps_loading'),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: dark ? PremiumTokens.card : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: dark ? PremiumTokens.border : palette.border,
-          ),
-        ),
-        child: Row(
-          children: <Widget>[
-            for (int i = 0; i < 3; i++) ...<Widget>[
-              if (i > 0) const SizedBox(width: 8),
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: (dark ? PremiumTokens.border : palette.surfaceElevated)
-                      .withValues(alpha: .5),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ],
-            const SizedBox(width: 16),
-            Expanded(
-              child: Container(
-                height: 12,
-                decoration: BoxDecoration(
-                  color: (dark ? PremiumTokens.border : palette.surfaceElevated)
-                      .withValues(alpha: .5),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _appsNotice(bool dark, DsPalette palette, {required String text}) =>
-      Container(
-        key: const Key('home_apps_failed'),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: dark ? PremiumTokens.card : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: dark ? PremiumTokens.border : palette.border,
-          ),
-        ),
-        child: Text(
-          text,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: palette.textSecondary,
-              ),
-        ),
-      );
-
-  Widget _appsEmpty(
-    bool dark,
-    DsPalette palette,
-    ValueChanged<int>? onNavigate,
-  ) =>
-      Container(
-        key: const Key('home_apps_empty'),
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: dark ? PremiumTokens.card : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: dark ? PremiumTokens.border : palette.border,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'No apps are protected yet.',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: palette.textSecondary,
-                  ),
-            ),
-            const SizedBox(height: 8),
-            DsButton(
-              key: const Key('home_choose_apps'),
-              size: DsButtonSize.large,
-              label: 'Choose apps',
-              variant: DsButtonVariant.outline,
-              onPressed: () => onNavigate?.call(1),
-            ),
-          ],
-        ),
-      );
-
-  /// The icon strip mirrors [ProtectedAppsSummary]'s counting rules: one
-  /// app per package, first record wins, blank package names ignored — so
-  /// the strip, the selected count and the level counts always agree.
-  List<ProtectedApp> _stripApps() {
-    final Set<String> seen = <String>{};
-    final List<ProtectedApp> strip = <ProtectedApp>[];
-    for (final ProtectedApp app in _protectedApps) {
-      final String pkg = app.packageName.trim();
-      if (pkg.isEmpty || !seen.add(pkg)) continue;
-      strip.add(app);
+      ];
     }
-    return strip;
-  }
-
-  /// Approved concept section 6: the protection-level breakdown as
-  /// concept chips (Standard / Sensitive / Critical) using the genuine
-  /// saved-level counts and the Stage-1 [AppLevelColors] mapping. Hidden
-  /// while loading or when no app is selected (the empty state already
-  /// speaks for itself — no redundant cards).
-  List<Widget> _levelsSection() {
-    final ProtectedAppsSummary? summary = _levelSummary;
-    if (_appsLoad != ScoreSourceState.loaded ||
-        summary == null ||
-        summary.isEmpty) {
-      return const <Widget>[];
-    }
-    final Brightness brightness = Theme.of(context).brightness;
-    int countOf(AppSecurityLevel level) => level == AppSecurityLevel.standard
-        ? summary.standard
-        : level == AppSecurityLevel.sensitive
-            ? summary.sensitive
-            : summary.critical;
-    return <Widget>[
-      const SizedBox(height: 16),
-      const PremiumSectionHeader(title: 'Protection levels'),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: <Widget>[
-          for (final AppSecurityLevel level in AppSecurityLevel.values)
-            StatusChip(
-              label: '${level.label} ${countOf(level)}',
-              color: AppLevelColors.ink(level, brightness),
-            ),
-        ],
-      ),
-      if (summary.heldStricter > 0) ...<Widget>[
-        const SizedBox(height: 8),
-        Text(
-          '${summary.heldStricter} held to stricter native levels',
-          key: const Key('home_held_stricter'),
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.dsColors.textSecondary,
-                fontSize: 13,
-              ),
+    final HealthStatusView status = HealthPresentation.status(
+      _health?.report,
+      checking: _health?.checking ?? false,
+      failed: _health?.failed ?? false,
+    );
+    final bool verifiedActive = status.level == SecurityLevel.secured &&
+        appsReady &&
+        (_levelSummary?.total ?? 0) > 0;
+    if (verifiedActive) {
+      return <Widget>[
+        _StatusRow(
+          key: const Key('home_status_active_row'),
+          icon: Icons.check_circle_rounded,
+          accent: HomePalette.success,
+          title: 'Protection is active',
+          message: 'Your important apps are locked.',
+          onTap: _openDetails,
         ),
-      ],
-    ];
-  }
-
-  /// Genuine recommendations only — first item of the Security Center's
-  /// assessment, or nothing at all.
-  List<Widget> _recommendationSection(ValueChanged<int>? onNavigate) {
+      ];
+    }
     final SecurityCenterRecommendation? rec = _topRecommendation(_health);
     if (rec == null) return const <Widget>[];
-    return <Widget>[
-      const SizedBox(height: 16),
-      const PremiumSectionHeader(title: 'Recommendation'),
-      _RecommendationCard(rec: rec, onNavigate: onNavigate),
-      const SizedBox(height: 16),
-    ];
+    return <Widget>[_RecommendationCard(rec: rec, onNavigate: onNavigate)];
   }
 }
 
@@ -760,24 +537,39 @@ class _ProtectionStatusCard extends StatelessWidget {
   const _ProtectionStatusCard({
     required this.controller,
     required this.onOpenDetails,
+    required this.onNavigate,
     required this.appSummary,
     required this.appsLoad,
-    required this.ruleCount,
     required this.onRefreshSummary,
   });
 
   final Future<void> Function() onRefreshSummary;
   final ProtectedAppsSummary? appSummary;
   final ScoreSourceState appsLoad;
-  final int? ruleCount;
   final ProtectionHealthController? controller;
   final VoidCallback onOpenDetails;
+  final ValueChanged<int>? onNavigate;
+
+  /// Sentence-case display copy for the approved reference. The genuine
+  /// health wording is preserved for every message; only the heading is
+  /// presented in the reference's calm, non-uppercase style. "Protection
+  /// On" is derived exclusively from a verified secure health report —
+  /// never from selected apps or saved settings alone.
+  static String displayTitle(HealthStatusView status) {
+    if (status.title == HealthPresentation.secureTitle) {
+      return 'Protection On';
+    }
+    if (status.title == HealthPresentation.attentionTitle) {
+      return 'Attention required';
+    }
+    if (status.title == HealthPresentation.offlineTitle) {
+      return 'Protection Off';
+    }
+    return status.title;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
-    final bool dark = theme.brightness == Brightness.dark;
     final ProtectionHealthController? health = controller;
     final ProtectionHealthReport? report = health?.report;
     final bool checking = health?.checking ?? false;
@@ -790,18 +582,29 @@ class _ProtectionStatusCard extends StatelessWidget {
         .where((HealthIssue i) => i.severity != HealthIssueSeverity.advisory)
         .toList();
     final bool available = health?.available ?? false;
-    final String? actionLabel = !available
-        ? null
-        : report == null
-            ? 'View details'
-            : report.state == ProtectionHealthState.secure
-                ? 'View details'
-                : 'Fix protection';
-    // Genuine tone: the secured state reads in the brand cyan; every other
-    // state uses the semantic tone of its SecurityLevel.
-    final Color color = status.level == SecurityLevel.secured
-        ? (dark ? PremiumTokens.cyanAccent : PremiumTokens.primary)
-        : status.level.tone.colorOf(palette);
+    final bool secured = status.title == HealthPresentation.secureTitle;
+    final bool noApps =
+        appsLoad == ScoreSourceState.loaded && (appSummary?.isEmpty ?? false);
+    // Genuine primary action: choose apps while nothing is selected,
+    // manage apps once protection is verified, otherwise the existing
+    // fix/details action required by the actual state.
+    final String primaryLabel = !available
+        ? ''
+        : noApps
+            ? 'Choose apps'
+            : secured
+                ? 'Manage apps'
+                : report == null
+                    ? 'View details'
+                    : 'Fix protection';
+    final bool primaryOpensApps = noApps || secured;
+    final Color tone = secured
+        ? HomePalette.success
+        : switch (status.level) {
+            SecurityLevel.atRisk => HomePalette.warning,
+            SecurityLevel.vulnerable => HomePalette.danger,
+            _ => HomePalette.textSecondary,
+          };
     final bool motion = !MediaQuery.disableAnimationsOf(context);
 
     final Widget heroBody = Column(
@@ -809,70 +612,83 @@ class _ProtectionStatusCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         if (checking) ...<Widget>[
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           const Center(
             child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: HomePalette.textSecondary,
+              ),
             ),
           ),
+          const SizedBox(height: 8),
         ],
-        const SizedBox(height: 8),
         Semantics(
           container: true,
-          label: 'Protection status: ${status.title}',
+          label: 'Protection status: ${displayTitle(status)}',
           child: LayoutBuilder(builder: (context, constraints) {
-            // Compact side-by-side organization wherever the artwork and
-            // copy genuinely fit (measured AFTER the card's own padding —
-            // a normal 360dp phone qualifies); stack only when text scale
-            // or a narrow viewport truly requires it.
+            // Side-by-side wherever the artwork and copy genuinely fit
+            // (measured AFTER the card's own padding — a normal 360dp
+            // phone qualifies); stack only when text scale or a narrow
+            // viewport truly requires it.
             final bool largeText =
                 MediaQuery.textScalerOf(context).scale(14) > 18;
             final bool wide = constraints.maxWidth >= 270 && !largeText;
             final Widget textCol = _StatusCopy(
               status: status,
-              color: color,
+              displayTitle: displayTitle(status),
+              color: tone,
               problems: problems,
               motion: motion,
+              secured: secured,
             );
             final Widget art = _StatusArt(asset: _artPath(status));
             if (wide) {
               return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: <Widget>[
                   Expanded(child: textCol),
                   const SizedBox(width: 12),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: art,
-                  ),
+                  art,
                 ],
               );
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Center(child: art),
-                const SizedBox(height: 8),
                 textCol,
+                const SizedBox(height: 12),
+                Center(child: art),
               ],
             );
           }),
         ),
-        if (available)
+        if (available && primaryLabel.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.only(top: 14),
             child: Wrap(
               alignment: WrapAlignment.start,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 10,
               runSpacing: 8,
               children: <Widget>[
-                if (actionLabel != null)
-                  DsButton(
-                    size: DsButtonSize.large,
-                    label: actionLabel,
+                _HomePrimaryButton(
+                  label: primaryLabel,
+                  chevron: primaryOpensApps,
+                  onPressed: primaryOpensApps
+                      ? () => onNavigate?.call(1)
+                      : onOpenDetails,
+                ),
+                if (secured)
+                  _HomeOutlinedButton(
+                    label: 'View details',
+                    onPressed: onOpenDetails,
+                  )
+                else if (noApps && report != null)
+                  _HomeOutlinedButton(
+                    label: 'Fix protection',
                     onPressed: onOpenDetails,
                   ),
                 TextButton(
@@ -885,19 +701,15 @@ class _ProtectionStatusCard extends StatelessWidget {
                         },
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    // Approved concept: the secondary action reads as a
-                    // neutral outlined pill (icy ink on navy, navy ink on
-                    // white) — the primary stays the filled blue DsButton.
-                    foregroundColor: palette.textPrimary,
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    foregroundColor: HomePalette.textPrimary,
                     side: BorderSide(
-                      color: palette.textPrimary.withValues(alpha: .45),
-                      width: 1.5,
+                      color: HomePalette.textSecondary.withValues(alpha: .40),
+                      width: 1.25,
                     ),
-                    // Premium rounded-rectangle secondary button (r10) —
-                    // not a full stadium pill.
+                    // Premium rounded-rectangle secondary button (r12).
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     textStyle: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.w600),
@@ -910,63 +722,51 @@ class _ProtectionStatusCard extends StatelessWidget {
       ],
     );
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        // Premium hero surface: approved identity gradient (card ->
-        // surface depth) with restrained shadow; light stays icy-flat.
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: dark
-                  ? const <Color>[PremiumTokens.card, PremiumTokens.surface]
-                  : const <Color>[Colors.white, Color(0xFFF2F6FC)],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: dark ? PremiumTokens.border : palette.border,
-            ),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: Colors.black.withValues(alpha: dark ? .22 : .05),
-                blurRadius: dark ? 18 : 10,
-                offset: Offset(0, dark ? 6 : 2),
-              ),
-            ],
+    return Container(
+      decoration: BoxDecoration(
+        // Restrained charcoal depth: approved card surface falling into
+        // the approved background — no saturated navy, no cyan glow.
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[HomePalette.card, HomePalette.background],
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: HomePalette.border),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: Colors.black.withValues(alpha: .25),
+            blurRadius: 16,
+            offset: const Offset(0, 4),
           ),
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-          child: motion
-              ? TweenAnimationBuilder<double>(
-                  tween: Tween<double>(begin: 0, end: 1),
-                  duration: const Duration(milliseconds: 320),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, t, child) => Opacity(
-                    opacity: t,
-                    child: Transform.translate(
-                      offset: Offset(0, 10 * (1 - t)),
-                      child: child,
-                    ),
-                  ),
-                  child: heroBody,
-                )
-              : heroBody,
-        ),
-        const SizedBox(height: 16),
-        _StatsPanel(
-          report: report,
-          appSummary: appSummary,
-          appsLoad: appsLoad,
-          ruleCount: ruleCount,
-        ),
-      ],
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      child: motion
+          ? TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0, end: 1),
+              duration: const Duration(milliseconds: 320),
+              curve: Curves.easeOutCubic,
+              builder: (context, t, child) => Opacity(
+                opacity: t,
+                child: Transform.translate(
+                  offset: Offset(0, 10 * (1 - t)),
+                  child: child,
+                ),
+              ),
+              child: heroBody,
+            )
+          : heroBody,
     );
   }
 
+  /// Genuine artwork per state. The verified state shows the approved
+  /// check-mark shield; the reference's padlock shield with its subtle
+  /// dimensional glow represents the off state; every other state keeps
+  /// its own genuine illustration.
   static String _artPath(HealthStatusView status) {
-    if (status.level == SecurityLevel.secured) {
-      return 'assets/home_status/hero_secure.png';
+    if (status.title == HealthPresentation.secureTitle) {
+      return 'assets/illustrations/shield_padlock_hero.png';
     }
     return switch (status.title) {
       HealthPresentation.checkingTitle =>
@@ -976,7 +776,7 @@ class _ProtectionStatusCard extends StatelessWidget {
       HealthPresentation.offlineTitle =>
         status.level == SecurityLevel.vulnerable
             ? 'assets/home_status/status_offline.png'
-            : 'assets/home_status/status_pending.png',
+            : 'assets/home_status/hero_secure.png',
       // "Status unavailable": a failed check reads as unable-to-verify,
       // while "has not been checked yet" is genuinely pending.
       HealthPresentation.unavailableTitle =>
@@ -993,53 +793,71 @@ class _ProtectionStatusCard extends StatelessWidget {
 class _StatusCopy extends StatelessWidget {
   const _StatusCopy({
     required this.status,
+    required this.displayTitle,
     required this.color,
     required this.problems,
     required this.motion,
+    required this.secured,
   });
 
   final HealthStatusView status;
+  final String displayTitle;
   final Color color;
   final List<HealthIssue> problems;
   final bool motion;
+  final bool secured;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
+    final Widget heading = Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: <Widget>[
+        if (secured) ...<Widget>[
+          const Icon(
+            Icons.check_circle_rounded,
+            size: 24,
+            color: HomePalette.success,
+          ),
+          const SizedBox(width: 8),
+        ],
+        Flexible(
+          child: Text(
+            displayTitle,
+            style: const TextStyle(
+              // Protection-status role: 24sp, weight 700.
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              height: 1.15,
+              color: HomePalette.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
     final Widget column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          status.title,
-          style: theme.textTheme.headlineSmall?.copyWith(
-            // Hero-heading role: 22-26sp, weight 600-700.
-            fontSize: 26,
-            fontWeight: FontWeight.w700,
-            height: 1.15,
-            letterSpacing: -.3,
-            // Approved concept: the state title is always icy-white; the
-            // semantic tone is carried by the artwork and the issue chip.
-            color: palette.textPrimary,
-          ),
-        ),
+        heading,
         const SizedBox(height: 8),
         Text(
           status.message,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: palette.textSecondary,
+          style: const TextStyle(
+            // Supporting text: 14sp, weight 400.
+            fontSize: 14,
+            fontWeight: FontWeight.w400,
             height: 1.4,
-            fontSize: 15,
+            color: HomePalette.textSecondary,
           ),
         ),
         if (problems.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: .10),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: color.withValues(alpha: .26)),
+              color: color.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: color.withValues(alpha: .35)),
             ),
             child: Text(
               problems.length == 1
@@ -1047,8 +865,13 @@ class _StatusCopy extends StatelessWidget {
                   : '${HealthPresentation.issue(problems.first).title} '
                       '(+${problems.length - 1} more)',
               key: const Key('home_top_issue'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w700,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                height: 1.3,
+                color: color == HomePalette.textSecondary
+                    ? HomePalette.textPrimary
+                    : color,
               ),
             ),
           ),
@@ -1080,7 +903,7 @@ class _StatusArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double dpr = MediaQuery.devicePixelRatioOf(context);
-    final double size = 112;
+    final double size = 120;
     return ExcludeSemantics(
       child: Image.asset(
         asset,
@@ -1098,82 +921,97 @@ class _StatusArt extends StatelessWidget {
 /// One horizontal three-column statistics panel (unknown stays "—").
 class _StatsPanel extends StatelessWidget {
   const _StatsPanel({
-    required this.report,
+    required this.controller,
     required this.appSummary,
     required this.appsLoad,
     required this.ruleCount,
   });
 
-  final ProtectionHealthReport? report;
+  final ProtectionHealthController? controller;
   final ProtectedAppsSummary? appSummary;
   final ScoreSourceState appsLoad;
   final int? ruleCount;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
-    final bool dark = theme.brightness == Brightness.dark;
+    final ProtectionHealthReport? report = controller?.report;
     final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
 
-    final String appsValue = appsLoad == ScoreSourceState.loaded
-        ? (appSummary?.total.toString() ?? '—')
-        : '—';
+    final bool appsKnown =
+        appsLoad == ScoreSourceState.loaded && appSummary != null;
+    final String appsValue = appsKnown ? (appSummary!.total.toString()) : '—';
     final String rulesValue = ruleCount?.toString() ?? '—';
-    final String healthValue =
-        report == null ? '—' : report!.issues.length.toString();
+
+    // Genuine issue findings: a verified zero reads as an applicable
+    // status, unknown stays "—" — never a fabricated zero.
+    final String issuesValue;
+    final String issuesLabel;
+    final Color issuesColor;
+    if (report == null) {
+      issuesValue = '—';
+      issuesLabel = 'Health findings';
+      issuesColor = HomePalette.textSecondary;
+    } else if (report.issues.isEmpty) {
+      issuesValue = 'All Good';
+      issuesLabel = 'No issues';
+      issuesColor = HomePalette.success;
+    } else {
+      issuesValue = report.issues.length.toString();
+      issuesLabel = report.issues.length == 1 ? 'Issue' : 'Issues';
+      issuesColor = HomePalette.warning;
+    }
+
+    final List<Widget> cells = <Widget>[
+      _StatCell(
+        key: const Key('home_selected_apps_count'),
+        icon: Icons.grid_view_rounded,
+        iconColor: HomePalette.primary,
+        value: appsValue,
+        label: 'Apps selected',
+        valueColor:
+            appsKnown ? HomePalette.textPrimary : HomePalette.textSecondary,
+      ),
+      _StatCell(
+        key: const Key('home_rules_count'),
+        icon: Icons.layers_rounded,
+        iconColor: HomePalette.primary,
+        value: rulesValue,
+        label: 'Saved rules',
+        valueColor: ruleCount != null
+            ? HomePalette.textPrimary
+            : HomePalette.textSecondary,
+      ),
+      _StatCell(
+        key: const Key('home_health_issue_count'),
+        icon: Icons.shield_rounded,
+        iconColor: report == null ? HomePalette.textSecondary : issuesColor,
+        value: issuesValue,
+        label: issuesLabel,
+        valueColor: report == null ? HomePalette.textSecondary : issuesColor,
+        statusValue: report != null && report.issues.isEmpty,
+      ),
+    ];
 
     return LayoutBuilder(builder: (context, constraints) {
       final bool rowLayout = constraints.maxWidth >= 300 && !largeText;
-      // Concept: genuine values read in icy-white; unknown ("—") stays
-      // muted so it never masquerades as a real zero.
-      final bool appsKnown =
-          appsLoad == ScoreSourceState.loaded && appSummary != null;
-      final List<Widget> cells = <Widget>[
-        _StatCell(
-          key: const Key('home_selected_apps_count'),
-          value: appsValue,
-          label: 'Apps selected',
-          valueColor: appsKnown ? palette.textPrimary : palette.textSecondary,
-        ),
-        _StatCell(
-          key: const Key('home_rules_count'),
-          value: rulesValue,
-          label: 'Saved rules',
-          valueColor:
-              ruleCount != null ? palette.textPrimary : palette.textSecondary,
-        ),
-        _StatCell(
-          key: const Key('home_health_issue_count'),
-          value: healthValue,
-          label: 'Health findings',
-          valueColor:
-              report == null ? palette.textSecondary : palette.textPrimary,
-        ),
-      ];
-      final Widget panel = Container(
+      return Container(
         padding: EdgeInsets.symmetric(
           horizontal: rowLayout ? 6 : 14,
           vertical: 12,
         ),
         decoration: BoxDecoration(
-          // Same approved identity gradient as the hero surface.
-          gradient: LinearGradient(
+          gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: dark
-                ? const <Color>[PremiumTokens.card, PremiumTokens.surface]
-                : const <Color>[Colors.white, Color(0xFFF2F6FC)],
+            colors: <Color>[HomePalette.card, HomePalette.background],
           ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: dark ? PremiumTokens.border : palette.border,
-          ),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: HomePalette.border),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? .16 : .04),
-              blurRadius: dark ? 14 : 8,
-              offset: Offset(0, dark ? 4 : 2),
+              color: Colors.black.withValues(alpha: .20),
+              blurRadius: 12,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
@@ -1182,9 +1020,9 @@ class _StatsPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Expanded(child: cells[0]),
-                  _separator(dark, palette),
+                  _separator(),
                   Expanded(child: cells[1]),
-                  _separator(dark, palette),
+                  _separator(),
                   Expanded(child: cells[2]),
                 ],
               )
@@ -1192,33 +1030,30 @@ class _StatsPanel extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   cells[0],
-                  _hSeparator(dark, palette),
+                  _hSeparator(),
                   cells[1],
-                  _hSeparator(dark, palette),
+                  _hSeparator(),
                   cells[2],
                 ],
               ),
       );
-      return panel;
     });
   }
 
-  static Widget _separator(bool dark, DsPalette palette) => Padding(
+  static Widget _separator() => Padding(
         padding: const EdgeInsets.only(top: 8, bottom: 8),
         child: Container(
           width: 1,
           height: 44,
-          color: (dark ? PremiumTokens.border : palette.border)
-              .withValues(alpha: .8),
+          color: HomePalette.border,
         ),
       );
 
-  static Widget _hSeparator(bool dark, DsPalette palette) => Padding(
+  static Widget _hSeparator() => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Container(
           height: 1,
-          color: (dark ? PremiumTokens.border : palette.border)
-              .withValues(alpha: .8),
+          color: HomePalette.border,
         ),
       );
 }
@@ -1226,31 +1061,42 @@ class _StatsPanel extends StatelessWidget {
 class _StatCell extends StatelessWidget {
   const _StatCell({
     super.key,
+    required this.icon,
+    required this.iconColor,
     required this.value,
     required this.label,
     required this.valueColor,
+    this.statusValue = false,
   });
 
+  final IconData icon;
+  final Color iconColor;
   final String value;
   final String label;
   final Color valueColor;
 
+  /// True when [value] is an applicable non-numeric status ("All Good").
+  final bool statusValue;
+
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          Icon(icon, size: 20, color: iconColor),
+          const SizedBox(height: 6),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.fade,
             textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
+            style: TextStyle(
+              // Statistics number: 24sp, weight 700 (status text steps
+              // down so it never clips in one column).
+              fontSize: statusValue ? 16 : 24,
               fontWeight: FontWeight.w700,
-              fontSize: 26,
               color: valueColor,
               height: 1.1,
             ),
@@ -1262,11 +1108,12 @@ class _StatCell extends StatelessWidget {
             // Complete labels: wrap to a second line instead of ellipsis.
             maxLines: 2,
             softWrap: true,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.textTheme.bodyMedium?.color?.withValues(alpha: .8),
-              fontWeight: FontWeight.w500,
+            style: const TextStyle(
+              // Statistics label: 13sp, weight 500.
               fontSize: 13,
+              fontWeight: FontWeight.w500,
               height: 1.25,
+              color: HomePalette.textSecondary,
             ),
           ),
         ],
@@ -1275,208 +1122,78 @@ class _StatCell extends StatelessWidget {
   }
 }
 
-/// Compact protected-app summary: real installed-app icons, accurate
-/// overflow, an accessible Manage apps action and the security-level
-/// breakdown (presentation colours only — see [AppLevelColors]).
-class _ProtectedAppsCard extends StatelessWidget {
-  const _ProtectedAppsCard({
-    required this.summary,
-    required this.apps,
-    required this.repository,
+/// Compact bottom row — icon tile, short title, concise supporting
+/// message and a trailing chevron; the whole row is one ≥48dp target.
+class _StatusRow extends StatelessWidget {
+  const _StatusRow({
+    super.key,
+    required this.icon,
+    required this.accent,
+    required this.title,
+    required this.message,
+    required this.onTap,
   });
 
-  final ProtectedAppsSummary summary;
-  final List<ProtectedApp> apps;
-  final InstalledAppsRepository repository;
+  final IconData icon;
+  final Color accent;
+  final String title;
+  final String message;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
-    final bool dark = theme.brightness == Brightness.dark;
-    final int total = summary.total;
-    final int shown = total > 4 ? 4 : total;
-    final int overflow = total - shown;
-
-    final List<Widget> icons = <Widget>[
-      for (int i = 0; i < shown; i++)
-        Padding(
-          padding: const EdgeInsets.only(right: 8, bottom: 8),
-          child: SizedBox(
-            width: 56,
-            child: Semantics(
-              label: apps[i].label.trim().isEmpty
-                  ? apps[i].packageName
-                  : apps[i].label,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: AppIcon(
-                      packageName: apps[i].packageName,
-                      repository: repository,
-                      size: 44,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  // Approved concept: the genuine selected-app name sits
-                  // directly beneath its installed-app icon.
-                  Text(
-                    apps[i].label.trim().isEmpty
-                        ? apps[i].packageName
-                        : apps[i].label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      height: 1.2,
-                      color: palette.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      if (overflow > 0)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Container(
-            key: const Key('home_apps_overflow'),
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: dark ? PremiumTokens.surface : palette.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: dark ? PremiumTokens.border : palette.border,
-              ),
-            ),
-            child: Text(
-              '+$overflow',
-              style: theme.textTheme.labelLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: palette.textSecondary,
-              ),
-            ),
-          ),
-        ),
-    ];
-
-    final Widget strip = Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: icons,
-    );
-
-    // Approved concept: this card is purely the genuine icon strip with
-    // its overflow tile; the count pill, the Manage action and the level
-    // breakdown live in their own sections above/below.
     return Container(
       decoration: BoxDecoration(
-        color: dark ? PremiumTokens.card : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: dark ? PremiumTokens.border : palette.border,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .16 : .04),
-            blurRadius: dark ? 14 : 8,
-            offset: Offset(0, dark ? 4 : 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: strip,
-    );
-  }
-}
-
-/// Genuine recommendation card — the Security Center's first item, same
-/// wording; the action opens the Security tab where it is handled.
-class _RecommendationCard extends StatelessWidget {
-  const _RecommendationCard({required this.rec, required this.onNavigate});
-
-  final SecurityCenterRecommendation rec;
-  final ValueChanged<int>? onNavigate;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final DsPalette palette = context.dsColors;
-    final bool dark = theme.brightness == Brightness.dark;
-    final Color accent =
-        dark ? PremiumTokens.primaryLight : PremiumTokens.primary;
-    // Approved concept: one genuine recommendation row — blue icon tile,
-    // title + reason, trailing chevron; the whole row opens the Security
-    // tab where the recommendation is handled (same callback as before).
-    return Container(
-      key: const Key('home_recommendation'),
-      decoration: BoxDecoration(
-        color: dark ? PremiumTokens.card : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: dark ? PremiumTokens.border : palette.border,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: dark ? .16 : .04),
-            blurRadius: dark ? 14 : 8,
-            offset: Offset(0, dark ? 4 : 2),
-          ),
-        ],
+        color: HomePalette.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: HomePalette.border),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => onNavigate?.call(3),
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                PremiumIconTile(
-                  icon: Icons.lightbulb_outline_rounded,
-                  size: 46,
-                  accent: accent,
-                ),
+                _HomeIconTile(icon: icon, accent: accent, size: 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        rec.title,
-                        style: theme.textTheme.titleMedium?.copyWith(
+                        title,
+                        style: const TextStyle(
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
-                          fontSize: 16,
-                          color: palette.textPrimary,
+                          height: 1.25,
+                          color: HomePalette.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
-                        rec.reason,
+                        message,
                         maxLines: 2,
+                        softWrap: true,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: palette.textSecondary,
-                          height: 1.35,
-                          fontSize: 14,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          height: 1.3,
+                          color: HomePalette.textSecondary,
                         ),
                       ),
                     ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                Icon(
+                const Icon(
                   Icons.chevron_right,
-                  color: palette.textSecondary,
+                  size: 22,
+                  color: HomePalette.textSecondary,
                 ),
               ],
             ),
@@ -1487,9 +1204,29 @@ class _RecommendationCard extends StatelessWidget {
   }
 }
 
+/// Genuine recommendation row — the Security Center's first item, same
+/// wording; the action opens the Security tab where it is handled.
+class _RecommendationCard extends StatelessWidget {
+  const _RecommendationCard({required this.rec, required this.onNavigate});
+
+  final SecurityCenterRecommendation rec;
+  final ValueChanged<int>? onNavigate;
+
+  @override
+  Widget build(BuildContext context) {
+    return _StatusRow(
+      key: const Key('home_recommendation'),
+      icon: Icons.lightbulb_rounded,
+      accent: HomePalette.primary,
+      title: rec.title,
+      message: rec.reason,
+      onTap: () => onNavigate?.call(3),
+    );
+  }
+}
+
 class _QuickTile extends StatelessWidget {
   const _QuickTile({
-    super.key,
     required this.icon,
     required this.label,
     required this.onTap,
@@ -1500,13 +1237,6 @@ class _QuickTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final bool dark = theme.brightness == Brightness.dark;
-    final DsPalette palette = context.dsColors;
-    // One uniform premium icon family: the electric-blue tile in both
-    // themes (legacy multicolour accents removed for Stage 2).
-    final Color accent =
-        dark ? PremiumTokens.primaryLight : PremiumTokens.primary;
     return Semantics(
       button: true,
       label: label,
@@ -1516,37 +1246,199 @@ class _QuickTile extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 76),
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            constraints: const BoxConstraints(minHeight: 80),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             decoration: BoxDecoration(
-              color: dark ? PremiumTokens.card : Colors.white,
+              color: HomePalette.card,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: dark ? PremiumTokens.border : palette.border,
-              ),
+              border: Border.all(color: HomePalette.border),
             ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                PremiumIconTile(icon: icon, size: 40, accent: accent),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13,
-                    height: 1.2,
-                    color: palette.textPrimary,
+                _HomeIconTile(
+                  icon: icon,
+                  accent: HomePalette.primary,
+                  size: 44,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 2,
+                    softWrap: true,
+                    style: const TextStyle(
+                      // Quick Action title: 15sp, weight 600.
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
+                      color: HomePalette.textPrimary,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Filled Sapphire primary button (Home only): ≥48dp, r14, 15sp w600
+/// white label with an optional trailing chevron. The deeper sapphire
+/// fill keeps white text at AA contrast.
+class _HomePrimaryButton extends StatelessWidget {
+  const _HomePrimaryButton({
+    required this.label,
+    required this.onPressed,
+    this.chevron = false,
+  });
+
+  final String label;
+  final VoidCallback onPressed;
+  final bool chevron;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[HomePalette.primary, HomePalette.primaryDeep],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: HomePalette.primary.withValues(alpha: .28),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Text(
+                  label,
+                  style: const TextStyle(
+                    // Primary button text: 15sp, weight 600.
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    color: Colors.white,
+                  ),
+                ),
+                if (chevron) ...<Widget>[
+                  const SizedBox(width: 4),
+                  const Icon(Icons.chevron_right,
+                      size: 18, color: Colors.white),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Outlined secondary action (Home only): ≥48dp, r12, neutral ink on a
+/// subtle sapphire-gray hairline.
+class _HomeOutlinedButton extends StatelessWidget {
+  const _HomeOutlinedButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onPressed,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: HomePalette.textSecondary.withValues(alpha: .40),
+                width: 1.25,
+              ),
+            ),
+            child: Text(
+              label,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                height: 1.2,
+                color: HomePalette.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dimensional Sapphire icon container (Home only): rounded square with
+/// a restrained sapphire tint, hairline and a subtle blue shadow — the
+/// reference's icon treatment without legacy cyan glow.
+class _HomeIconTile extends StatelessWidget {
+  const _HomeIconTile({
+    required this.icon,
+    required this.accent,
+    required this.size,
+  });
+
+  final IconData icon;
+  final Color accent;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: <Color>[
+              accent.withValues(alpha: .20),
+              accent.withValues(alpha: .08),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(size * .30),
+          border: Border.all(color: accent.withValues(alpha: .30)),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: accent.withValues(alpha: .18),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Icon(icon, size: size * .64, color: accent),
       ),
     );
   }

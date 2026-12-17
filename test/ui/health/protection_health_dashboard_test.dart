@@ -200,8 +200,7 @@ void main() {
       final _Fx fx = await _Fx.create();
       await _pumpShell(tester, fx.container);
 
-      expect(
-          _inHome(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+      expect(_inHome(find.text('Protection On')), findsOneWidget);
       expect(
         _inHome(find.text('All protection checks passed on the last check.')),
         findsOneWidget,
@@ -221,7 +220,7 @@ void main() {
       await _pumpShell(tester, fx.container);
 
       expect(
-        _inHome(find.text(HealthPresentation.attentionTitle)),
+        _inHome(find.text('Attention required')),
         findsOneWidget,
       );
       expect(_inHome(find.text('Fix protection')), findsOneWidget);
@@ -229,7 +228,7 @@ void main() {
         tester.widget<Text>(find.byKey(const Key('home_top_issue'))).data,
         'Accessibility service is not turned on',
       );
-      expect(_inHome(find.text(HealthPresentation.secureTitle)), findsNothing);
+      expect(_inHome(find.text('Protection On')), findsNothing);
     });
 
     testWidgets('PROTECTION OFFLINE when configured protection is unavailable',
@@ -239,8 +238,7 @@ void main() {
       fx.overlay.overlayGranted = false;
       await _pumpShell(tester, fx.container);
 
-      expect(
-          _inHome(find.text(HealthPresentation.offlineTitle)), findsOneWidget);
+      expect(_inHome(find.text('Protection Off')), findsOneWidget);
       expect(
         _inHome(find.text(HealthPresentation.offlineMessage)),
         findsOneWidget,
@@ -256,8 +254,7 @@ void main() {
       final _Fx fx = await _Fx.create(pin: false, app: false);
       await _pumpShell(tester, fx.container);
 
-      expect(
-          _inHome(find.text(HealthPresentation.offlineTitle)), findsOneWidget);
+      expect(_inHome(find.text('Protection Off')), findsOneWidget);
       expect(_inHome(find.textContaining('Setup is not finished')),
           findsOneWidget);
       expect(find.textContaining('may not work'), findsNothing);
@@ -304,10 +301,10 @@ void main() {
       await _pumpShell(tester, fx.container);
 
       expect(
-        _inHome(find.text(HealthPresentation.attentionTitle)),
+        _inHome(find.text('Attention required')),
         findsOneWidget,
       );
-      expect(_inHome(find.text(HealthPresentation.secureTitle)), findsNothing);
+      expect(_inHome(find.text('Protection On')), findsNothing);
       expect(
         tester.widget<Text>(find.byKey(const Key('home_top_issue'))).data,
         'Could not confirm the protection engine',
@@ -325,7 +322,7 @@ void main() {
 
       expect(
           _inHome(find.text(HealthPresentation.checkingTitle)), findsOneWidget);
-      expect(_inHome(find.text(HealthPresentation.secureTitle)), findsNothing);
+      expect(_inHome(find.text('Protection On')), findsNothing);
       final TextButton check =
           tester.widget<TextButton>(find.byKey(const Key('home_check_again')));
       expect(check.onPressed, isNull, reason: 'disabled while checking');
@@ -334,8 +331,7 @@ void main() {
       fx.watcher.getHealthGate!.complete();
       fx.watcher.getHealthGate = null;
       await tester.pumpAndSettle();
-      expect(
-          _inHome(find.text(HealthPresentation.secureTitle)), findsOneWidget);
+      expect(_inHome(find.text('Protection On')), findsOneWidget);
       expect(fx.watcher.getHealthCalls, calls, reason: 'one shared probe');
     });
 
@@ -418,7 +414,7 @@ void main() {
       await _pumpShell(tester, null);
       expect(_inHome(find.text(HealthPresentation.unavailableTitle)),
           findsOneWidget);
-      expect(_inHome(find.text(HealthPresentation.secureTitle)), findsNothing);
+      expect(_inHome(find.text('Protection On')), findsNothing);
       expect(find.byKey(const Key('home_check_again')), findsNothing);
     });
   });
@@ -651,7 +647,7 @@ void main() {
       fx.bio.enrolled = false;
       await _pumpShell(tester, fx.container);
 
-      expect(_inHome(find.text(HealthPresentation.secureTitle)), findsOneWidget,
+      expect(_inHome(find.text('Protection On')), findsOneWidget,
           reason: 'advisory never changes the state');
       await _openDetails(tester);
       expect(

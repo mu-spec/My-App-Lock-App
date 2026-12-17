@@ -93,7 +93,7 @@ void main() {
         findsOneWidget,
       );
       // Not SECURE when nothing can be verified.
-      expect(find.text(HealthPresentation.secureTitle), findsNothing);
+      expect(find.text('Protection On'), findsNothing);
       // Art: never-checked state is genuinely pending (genuine asset).
       expect(
         find.descendant(

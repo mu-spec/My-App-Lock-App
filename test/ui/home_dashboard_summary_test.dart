@@ -20,7 +20,7 @@ void main() {
     expect(valueIn('home_rules_count', '—'), findsOneWidget);
     expect(valueIn('home_health_issue_count', '—'), findsOneWidget);
     expect(find.text(HealthPresentation.unavailableTitle), findsOneWidget);
-    expect(find.text(HealthPresentation.secureTitle), findsNothing);
+    expect(find.text('Protection On'), findsNothing);
   });
 
   testWidgets('summary reads configuration and refreshes on tab return',
@@ -35,7 +35,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(valueIn('home_selected_apps_count', '0'), findsOneWidget);
     expect(valueIn('home_rules_count', '0'), findsOneWidget);
-    expect(find.text(HealthPresentation.secureTitle), findsNothing);
+    expect(find.text('Protection On'), findsNothing);
 
     await mount(false);
     expect(
@@ -62,7 +62,7 @@ void main() {
     expect(valueIn('home_selected_apps_count', '1'), findsOneWidget);
     // The label says saved rules, so disabled rules are included.
     expect(valueIn('home_rules_count', '1'), findsOneWidget);
-    expect(find.text(HealthPresentation.secureTitle), findsNothing);
+    expect(find.text('Protection On'), findsNothing);
 
     expect(
         (await container.protectedApps.remove('com.example.private')).isSuccess,

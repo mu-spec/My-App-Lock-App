@@ -189,9 +189,9 @@ Finder _inHome(Finder f) => find.descendant(
 
 String? _homeTitle(WidgetTester tester) {
   for (final String t in <String>[
-    HealthPresentation.secureTitle,
-    HealthPresentation.attentionTitle,
-    HealthPresentation.offlineTitle,
+    'Protection On',
+    'Attention required',
+    'Protection Off',
     HealthPresentation.checkingTitle,
     HealthPresentation.unavailableTitle,
   ]) {
@@ -481,20 +481,20 @@ void main() {
       final _Fx fx = await _Fx.create();
       final _Life life = _Life();
       await _pumpHome(tester, fx.container);
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
       final int start = fx.watcher.getHealthCalls;
 
       await life.leave(tester);
       fx.overlay.overlayGranted = false;
       await life.back(tester);
-      expect(_homeTitle(tester), HealthPresentation.offlineTitle);
+      expect(_homeTitle(tester), 'Protection Off');
       expect(fx.latest.issues.first.code, HealthIssueCode.overlayUnavailable);
       expect(fx.watcher.getHealthCalls, start + 1);
 
       await life.leave(tester);
       fx.overlay.overlayGranted = true;
       await life.back(tester);
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
       expect(fx.watcher.getHealthCalls, start + 2);
     });
 
@@ -510,7 +510,7 @@ void main() {
       expect(_homeTitle(tester), HealthPresentation.checkingTitle);
       fx.watcher.getHealthGate!.complete();
       await tester.pumpAndSettle();
-      expect(_homeTitle(tester), HealthPresentation.offlineTitle);
+      expect(_homeTitle(tester), 'Protection Off');
     });
 
     testWidgets(
@@ -534,7 +534,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(fx.watcher.getHealthCalls, start + 2,
           reason: 'running probe + one queued after-change probe');
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
 
       // No loop afterwards.
       await tester.pump(const Duration(minutes: 5));
@@ -563,7 +563,7 @@ void main() {
       active.value = true;
       await tester.pumpAndSettle();
       expect(fx.watcher.getHealthCalls, hidden + 1);
-      expect(_homeTitle(tester), HealthPresentation.attentionTitle);
+      expect(_homeTitle(tester), 'Attention required');
     });
 
     testWidgets(
@@ -703,7 +703,7 @@ void main() {
       await life.back(tester, settle: false);
       await tester.pump(const Duration(seconds: 4)); // past probeTimeout
       await tester.pumpAndSettle();
-      expect(_homeTitle(tester), HealthPresentation.attentionTitle);
+      expect(_homeTitle(tester), 'Attention required');
       expect(fx.latest.issues.map((HealthIssue i) => i.code),
           contains(HealthIssueCode.signalUnknown));
     });
@@ -741,17 +741,17 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(SmartAppLockApp(container: fx.container));
       await tester.pumpAndSettle();
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
 
       await life.leave(tester);
       fx.overlay.overlayGranted = false;
       await life.back(tester);
-      expect(_homeTitle(tester), HealthPresentation.offlineTitle);
+      expect(_homeTitle(tester), 'Protection Off');
 
       await life.leave(tester);
       fx.overlay.overlayGranted = true;
       await life.back(tester);
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
       expect(fx.access.sessionFor(_pkg), isNull);
     });
   });
@@ -762,7 +762,7 @@ void main() {
         final _Fx fx = await _Fx.create();
         final _Life life = _Life();
         await _pumpHome(tester, fx.container);
-        expect(_homeTitle(tester), HealthPresentation.secureTitle);
+        expect(_homeTitle(tester), 'Protection On');
 
         await life.leave(tester);
         await s.revoke(fx);
@@ -774,8 +774,8 @@ void main() {
         expect(
           _homeTitle(tester),
           s.state == ProtectionHealthState.protectionOffline
-              ? HealthPresentation.offlineTitle
-              : HealthPresentation.attentionTitle,
+              ? 'Protection Off'
+              : 'Attention required',
         );
 
         await life.leave(tester);
@@ -783,7 +783,7 @@ void main() {
         await life.back(tester);
         expect(fx.latest.state, ProtectionHealthState.secure,
             reason: 'recovery confirmed by a fresh check');
-        expect(_homeTitle(tester), HealthPresentation.secureTitle);
+        expect(_homeTitle(tester), 'Protection On');
         expect(fx.watcher.startCalls, 0, reason: 'health never restarts');
         expect(fx.watcher.configureCalls, 0, reason: 'health never configures');
       });
@@ -797,7 +797,7 @@ void main() {
       await life.leave(tester);
       fx.watcher.powerSaveMode = true;
       await life.back(tester);
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
       expect(fx.latest.issues.single.code, HealthIssueCode.batterySaverOn);
       expect(fx.latest.issues.single.severity, HealthIssueSeverity.advisory);
       expect(find.byKey(const Key('home_top_issue')), findsNothing);
@@ -816,11 +816,11 @@ void main() {
         isTrue,
       );
       await _pumpHome(tester, fx.container);
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
       await life.leave(tester);
       fx.bio.enrolled = false;
       await life.back(tester);
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
       expect(
           fx.latest.issues.single.code, HealthIssueCode.biometricUnavailable);
       expect(fx.bio.authenticateCalls, 0);
@@ -834,12 +834,12 @@ void main() {
       fx.watcher.running = false;
       await tester.tap(find.byKey(const Key('home_check_again')));
       await tester.pumpAndSettle();
-      expect(_homeTitle(tester), HealthPresentation.attentionTitle);
+      expect(_homeTitle(tester), 'Attention required');
       expect(fx.watcher.startCalls, 0);
       fx.watcher.running = true; // restarted elsewhere (user / Android)
       await tester.tap(find.byKey(const Key('home_check_again')));
       await tester.pumpAndSettle();
-      expect(_homeTitle(tester), HealthPresentation.secureTitle);
+      expect(_homeTitle(tester), 'Protection On');
     });
   });
 

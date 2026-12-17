@@ -23,7 +23,7 @@ void main() {
       ));
       await tester.pumpAndSettle();
       expect(find.text(HealthPresentation.unavailableTitle), findsOneWidget);
-      expect(find.text(HealthPresentation.secureTitle), findsNothing);
+      expect(find.text('Protection On'), findsNothing);
       expect(find.byIcon(Icons.verified_user_rounded), findsNothing);
       expect(find.byKey(const Key('home_check_again')), findsNothing);
       expect(find.text('Coming in the next phases'), findsNothing);
