@@ -67,8 +67,12 @@ void main() {
     }
     final String settings =
         File('lib/ui/screens/settings/settings_screen.dart').readAsStringSync();
-    expect(settings, contains("DsSectionTitle('Appearance')"));
-    expect(settings, contains('theme_option_'));
+    expect(settings, contains("Key('settings_theme_toggle')"));
+    final String appearance =
+        File('lib/ui/screens/settings/appearance_screen.dart')
+            .readAsStringSync();
+    expect(appearance, contains('theme_option_'));
+    expect(appearance, contains("DsSectionTitle('Theme')"));
     // Physical-device correction: the Settings composition is heading ->
     // groups only — no standalone illustration space in the tab or the
     // theme selector (the approved artwork files remain registered).
@@ -99,10 +103,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(SettingsScreen.description), findsOneWidget);
-    expect(find.text(SettingsScreen.supportingDescription), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
     expect(find.byKey(const Key('settings_notifications')), findsOneWidget);
-    expect(find.text('About & support'), findsOneWidget);
+    expect(find.text('About'), findsOneWidget);
     expect(find.byKey(const Key('settings_about')), findsOneWidget);
 
     final Finder toggle = find.byKey(const Key('settings_theme_toggle'));

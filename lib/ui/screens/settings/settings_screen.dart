@@ -5,29 +5,20 @@ import '../../../app/theme/theme_preference.dart';
 import '../../../design_system/design_system.dart';
 import '../../widgets/premium_icon_tile.dart';
 import 'about_screen.dart';
+import 'appearance_screen.dart';
 import 'notification_settings_screen.dart';
 
-/// Settings tab: Appearance & theme, Notifications, About & support.
-///
-/// Every control performs a real action. Language selection and Backup &
-/// restore are intentionally absent (postponed / pending a separate
-/// security approval). Building this tab reads nothing from Android; the
-/// notification statuses are read only when the Notifications screen is
-/// opened.
+/// Settings tab: three concise destinations (Appearance, Notifications,
+/// About) — the approved compact organization. No introductory
+/// paragraphs; every control performs a real action. Language selection
+/// and Backup & restore remain intentionally absent (postponed /
+/// pending a separate security approval). Building this tab reads
+/// nothing from Android; notification statuses are read only when the
+/// Notifications screen is opened.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String description = 'App settings';
-
-  static const String supportingDescription =
-      'Customize Smart App Lock for you.';
-
-  static const Map<AppThemePreference, String> themeLabels =
-      <AppThemePreference, String>{
-    AppThemePreference.system: 'System default',
-    AppThemePreference.light: 'Light',
-    AppThemePreference.dark: 'Dark',
-  };
+  static const String description = 'Settings';
 
   @override
   Widget build(BuildContext context) {
@@ -56,26 +47,27 @@ class SettingsScreen extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
             ),
-            const SizedBox(height: DsSpacing.xs),
-            Text(
-              supportingDescription,
-              style: Theme.of(context)
-                  .textTheme
-                  .bodyMedium
-                  ?.copyWith(color: context.dsColors.textSecondary),
+            const SizedBox(height: DsSpacing.lg),
+            _SettingsTile(
+              key: const Key('settings_theme_toggle'),
+              icon: Icons.palette_outlined,
+              title: 'Appearance',
+              // Genuine current choice at a glance (board row value).
+              value: theme == null
+                  ? null
+                  : AppearanceScreen.themeLabels[theme.value],
+              onTap: theme == null
+                  ? null
+                  : () => Navigator.of(context)
+                      .push<void>(AppearanceScreen.route()),
             ),
-            const SizedBox(height: DsSpacing.md),
-            const DsSectionTitle('Appearance'),
-            const SizedBox(height: DsSpacing.sm),
-            if (theme != null) _ThemeCard(controller: theme),
             const SizedBox(height: DsSpacing.lg),
             _SettingsTile(
               key: const Key('settings_notifications'),
               icon: Icons.notifications_active_rounded,
               title: 'Notifications',
-              subtitle: hasContainer
-                  ? 'Manage notification settings'
-                  : 'Not available',
+              // Meaningful only when the destination is unavailable.
+              subtitle: hasContainer ? null : 'Not available',
               onTap: hasContainer
                   ? () => Navigator.of(context).push<void>(
                         NotificationSettingsScreen.route(),
@@ -83,13 +75,10 @@ class SettingsScreen extends StatelessWidget {
                   : null,
             ),
             const SizedBox(height: DsSpacing.lg),
-            const DsSectionTitle('About & support'),
-            const SizedBox(height: DsSpacing.sm),
             _SettingsTile(
               key: const Key('settings_about'),
               icon: Icons.info_rounded,
-              title: 'About Smart App Lock',
-              subtitle: 'Version and app information',
+              title: 'About',
               onTap: () =>
                   Navigator.of(context).push<void>(AboutScreen.route()),
             ),
@@ -105,11 +94,17 @@ class _SettingsTile extends StatelessWidget {
       {super.key,
       required this.icon,
       required this.title,
-      required this.subtitle,
+      this.subtitle,
+      this.value,
       required this.onTap});
   final IconData icon;
   final String title;
-  final String subtitle;
+
+  /// Secondary line (only when it carries real meaning).
+  final String? subtitle;
+
+  /// Trailing current-value label (Appearance row).
+  final String? value;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
@@ -131,13 +126,23 @@ class _SettingsTile extends StatelessWidget {
                       .textTheme
                       .titleMedium
                       ?.copyWith(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 2),
-              Text(subtitle,
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodySmall
-                      ?.copyWith(color: context.dsColors.textSecondary)),
+              if (subtitle != null) ...<Widget>[
+                const SizedBox(height: 2),
+                Text(subtitle!,
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: context.dsColors.textSecondary)),
+              ],
             ])),
+        if (value != null) ...<Widget>[
+          const SizedBox(width: 8),
+          Text(value!,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium
+                  ?.copyWith(color: context.dsColors.textSecondary)),
+        ],
         Icon(Icons.chevron_right_rounded,
             color: context.dsColors.textSecondary),
       ]),
@@ -151,213 +156,4 @@ class _SettingsIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       PremiumIconTile(icon: icon, size: 44, accent: context.dsColors.primary);
-}
-
-class _ThemeCard extends StatelessWidget {
-  const _ThemeCard({required this.controller});
-
-  final ThemePreferenceController controller;
-
-  Future<void> _select(BuildContext context, AppThemePreference p) async {
-    final ScaffoldMessengerState? messenger =
-        ScaffoldMessenger.maybeOf(context);
-    final bool saved = await controller.select(p);
-    if (!saved && controller.store != null) {
-      messenger?.showSnackBar(const SnackBar(
-        content: Text('Theme applied, but it could not be saved.'),
-      ));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<AppThemePreference>(
-      valueListenable: controller,
-      builder: (context, selected, _) => DsCard(
-        key: const Key('settings_theme_card'),
-        padding: EdgeInsets.zero,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF0A1D43)
-            : Colors.white,
-        borderColor: Theme.of(context).brightness == Brightness.dark
-            ? const Color(0xFF183A70)
-            : const Color(0xFFC5D6EC),
-        child: ExpansionTile(
-          key: const Key('settings_theme_toggle'),
-          tilePadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-          shape: const Border(),
-          collapsedShape: const Border(),
-          leading: const _SettingsIcon(Icons.palette_outlined),
-          title: Text('Theme',
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w600)),
-          subtitle: Text(
-              switch (selected) {
-                AppThemePreference.system => 'Follows system appearance',
-                AppThemePreference.light => 'Light appearance',
-                AppThemePreference.dark => 'Dark appearance',
-              },
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: context.dsColors.textSecondary)),
-          children: <Widget>[
-            SizedBox(
-              key: const Key('settings_theme_selector'),
-              width: double.infinity,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  // Three visually distinct premium options with a genuine
-                  // selected-state indicator; behaviour and persistence are
-                  // unchanged (AppThemePreference). No standalone artwork —
-                  // the approved composition is heading -> options only.
-                  // Stretch: all three cards share one height (the board
-                  // shows equal cards regardless of subtitle lines).
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (final AppThemePreference p
-                          in AppThemePreference.values) ...<Widget>[
-                        if (p != AppThemePreference.system)
-                          const SizedBox(width: DsSpacing.sm),
-                        Expanded(
-                          child: _ThemeOption(
-                            key: Key('theme_option_${p.id}'),
-                            preference: p,
-                            label: SettingsScreen.themeLabels[p]!,
-                            subtitle: switch (p) {
-                              // Board wording, sized to wrap cleanly in the
-                              // compact card — never ellipsized at 360dp.
-                              AppThemePreference.system => 'Follow device',
-                              AppThemePreference.light => 'Clean and bright',
-                              AppThemePreference.dark => 'Premium dark',
-                            },
-                            selected: selected == p,
-                            onTap: () => _select(context, p),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// One appearance choice: a premium card with icon, label and a genuine
-/// selected-state indicator.
-class _ThemeOption extends StatelessWidget {
-  const _ThemeOption({
-    super.key,
-    required this.preference,
-    required this.label,
-    required this.subtitle,
-    required this.selected,
-    required this.onTap,
-  });
-  final AppThemePreference preference;
-  final String label;
-  final String subtitle;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final DsPalette palette = context.dsColors;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final bool large = MediaQuery.textScalerOf(context).scale(14) >= 20;
-    final Color surface = dark ? const Color(0xFF0A1D43) : Colors.white;
-    final Color border =
-        dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC);
-    return Semantics(
-      container: true,
-      selected: selected,
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: selected ? palette.primary.withValues(alpha: .14) : surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(DsRadii.md),
-          side: BorderSide(
-            color: selected ? palette.primary : border,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(DsRadii.md),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                  horizontal: DsSpacing.sm, vertical: DsSpacing.sm),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Icon(
-                        switch (preference) {
-                          AppThemePreference.system => Icons.smartphone,
-                          AppThemePreference.light => Icons.wb_sunny_outlined,
-                          AppThemePreference.dark => Icons.nightlight_round,
-                        },
-                        size: 24,
-                        // Readable foregrounds: the selected card uses the
-                        // bright approved blue (#078BFF) instead of the
-                        // low-contrast deep primary on navy.
-                        color: selected
-                            ? PremiumTokens.primaryLight
-                            : palette.textSecondary,
-                      ),
-                      if (selected)
-                        Icon(Icons.check_rounded,
-                            size: 18, color: PremiumTokens.primaryLight),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      // Card-title role, adapted to the compact option
-                      // card: 14sp / w600, always in readable icy ink.
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      color: palette.textPrimary,
-                    ),
-                  ),
-                  if (!large) ...<Widget>[
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      // Supporting role: 13-14sp / w400 (never 11sp).
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: palette.textSecondary),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

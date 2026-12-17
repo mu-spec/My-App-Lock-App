@@ -209,20 +209,15 @@ void main() {
     }
 
     Future<void> tapBiometricRow(WidgetTester tester) async {
+      // The authentication controls live on the dedicated Authentication
+      // destination behind the compact overview's Unlock row (Pass 2).
+      final Finder unlock = find.byKey(const Key('security_shortcut_unlock'));
+      await tester.ensureVisible(unlock);
+      await tester.pumpAndSettle();
+      await tester.tap(unlock);
+      await tester.pumpAndSettle();
       final Finder row =
           find.widgetWithText(SecurityStatusItem, 'Biometric unlock');
-      // The Authentication card sits below the built region of the lazy
-      // security_screen_list at this viewport; materialize the row through
-      // the production scrollable before touching it.
-      await tester.scrollUntilVisible(
-        row,
-        200,
-        scrollable: find.descendant(
-          of: find.byKey(const Key('security_screen_list')),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await tester.pumpAndSettle();
       await tester.ensureVisible(row);
       await tester.pumpAndSettle();
       await tester.tap(row);
@@ -272,9 +267,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Biometric unlock enabled ✓'), findsOneWidget);
-      final BiometricOptions stored =
-          (await c.securitySettings.getSettings()).valueOrNull!
-              .biometricOptions!;
+      final BiometricOptions stored = (await c.securitySettings.getSettings())
+          .valueOrNull!
+          .biometricOptions!;
       expect(stored.allowDeviceCredential, isFalse);
       expect(stored.allowStrongBiometrics, isTrue);
     });
@@ -585,8 +580,7 @@ void main() {
       expect(find.byType(PinUnlockScreen), findsNothing);
       expect(sessionFor(c), isNotNull);
       expect(
-        (c.installedAppsService as StaticInstalledAppsService)
-            .launchedPackages,
+        (c.installedAppsService as StaticInstalledAppsService).launchedPackages,
         <String>['com.whatsapp'],
       );
       expect(os.prompts.single.biometricOnly, isTrue);

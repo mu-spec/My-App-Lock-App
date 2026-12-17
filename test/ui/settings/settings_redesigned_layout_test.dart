@@ -41,11 +41,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings_theme_toggle')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Dark'));
+      await tester.ensureVisible(find.byKey(const Key('theme_option_dark')));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Dark'));
+      await tester.tap(find.byKey(const Key('theme_option_dark')));
       await tester.pumpAndSettle();
       expect(controller.value, AppThemePreference.dark);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('settings_about')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('settings_about')));

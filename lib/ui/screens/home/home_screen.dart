@@ -808,12 +808,6 @@ class _ProtectionStatusCard extends StatelessWidget {
       key: const Key('home_protection_status'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('PROTECTION STATUS',
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: palette.textSecondary,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.1,
-            )),
         if (checking) ...<Widget>[
           const SizedBox(height: 8),
           const Center(

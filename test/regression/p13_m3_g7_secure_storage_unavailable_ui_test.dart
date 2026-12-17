@@ -66,7 +66,8 @@ Future<(InMemoryLocalDatabase, _Toggle, AppContainer)> _setup(
 void main() {
   for (final bool pattern in <bool>[false, true]) {
     final String kind = pattern ? 'pattern' : 'PIN';
-    testWidgets('G7-1 $kind unlock: unreadable credential state shows the '
+    testWidgets(
+        'G7-1 $kind unlock: unreadable credential state shows the '
         'neutral message, no setup offer, Back returns false; retry recovers',
         (WidgetTester tester) async {
       final (InMemoryLocalDatabase db, _Toggle secrets, AppContainer c) =
@@ -101,14 +102,14 @@ void main() {
       expect(find.text(PatternUnlockScreen.setUpPatternLabel), findsNothing);
 
       // Retry while still unavailable: same neutral view.
-      await tester.tap(find.byKey(const ValueKey<String>('secure_storage_retry')));
+      await tester
+          .tap(find.byKey(const ValueKey<String>('secure_storage_retry')));
       await tester.pumpAndSettle();
       expect(find.text(SecureStorageUnavailableText.message), findsOneWidget);
 
       // Back: the route resolves false (never a grant).
-      await tester.tap(find.text(pattern
-          ? PatternUnlockScreen.backLabel
-          : PinUnlockScreen.backLabel));
+      await tester.tap(find.text(
+          pattern ? PatternUnlockScreen.backLabel : PinUnlockScreen.backLabel));
       await tester.pumpAndSettle();
       expect(result, isFalse);
       expect(await db.getSetting(_settingsKey), rowBefore);
@@ -127,7 +128,8 @@ void main() {
     });
   }
 
-  testWidgets('G7-2 Security tab: unreadable credential state shows the '
+  testWidgets(
+      'G7-2 Security tab: unreadable credential state shows the '
       'neutral banner (never "no PIN"); no key write',
       (WidgetTester tester) async {
     final (InMemoryLocalDatabase db, _Toggle secrets, AppContainer c) =
@@ -141,7 +143,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('nav_security')));
     await tester.pumpAndSettle();
-    expect(find.byKey(SecureStorageUnavailableBanner.bannerKey), findsOneWidget);
+    expect(
+        find.byKey(SecureStorageUnavailableBanner.bannerKey), findsOneWidget);
     expect(find.text(SecureStorageUnavailableText.message), findsOneWidget);
     expect(await db.getSetting(_settingsKey), rowBefore);
     expect(secrets.writes, 0, reason: 'no key write while unavailable');
@@ -149,7 +152,8 @@ void main() {
     await tester.pump(const Duration(minutes: 2, seconds: 1)); // drain timers
   });
 
-  testWidgets('G7-3 Security tab: enabling biometrics while the credential '
+  testWidgets(
+      'G7-3 Security tab: enabling biometrics while the credential '
       'state is unreadable shows the neutral snackbar (never "Set up a PIN '
       'or pattern first."); nothing written', (WidgetTester tester) async {
     final (InMemoryLocalDatabase db, _Toggle secrets, AppContainer c) =
@@ -162,6 +166,9 @@ void main() {
     await tester.pumpWidget(SmartAppLockApp(container: c));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('nav_security')));
+    await tester.pumpAndSettle();
+    // Authentication controls live on the dedicated destination (Pass 2).
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
     await tester.pumpAndSettle();
     final Finder tile = find.text('Biometric unlock');
     await tester.ensureVisible(tile);

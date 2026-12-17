@@ -99,8 +99,8 @@ void main() {
       // "Appearance" (was "Preferences"); assertion strength unchanged.
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('Notifications'), findsOneWidget);
-      expect(find.text('About & support'), findsOneWidget);
-      expect(find.text('Follows system appearance'), findsOneWidget);
+      expect(find.text('About'), findsOneWidget);
+      expect(find.text('System'), findsOneWidget);
       expect(find.byKey(const Key('settings_theme_selector')), findsNothing,
           reason: 'theme choices are available on demand');
       // Old placeholder feature list and postponed features are gone.
@@ -146,23 +146,26 @@ void main() {
       expect(_shownBrightness(tester), Brightness.light);
       await _openTheme(tester);
 
-      await tester.tap(find.text('Dark'));
+      await tester.tap(find.byKey(const Key('theme_option_dark')));
       await tester.pumpAndSettle();
       expect(_app(tester).themeMode, ThemeMode.dark);
       expect(_shownBrightness(tester), Brightness.dark);
       // App-wide: another tab is rendered dark too.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('nav_home')));
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.byType(NavigationBar))).brightness,
           Brightness.dark);
       await _openSettings(tester);
+      await _openTheme(tester);
 
-      await tester.tap(find.text('Light'));
+      await tester.tap(find.byKey(const Key('theme_option_light')));
       await tester.pumpAndSettle();
       expect(_app(tester).themeMode, ThemeMode.light);
       expect(_shownBrightness(tester), Brightness.light);
 
-      await tester.tap(find.text('System default'));
+      await tester.tap(find.byKey(const Key('theme_option_system')));
       await tester.pumpAndSettle();
       expect(_app(tester).themeMode, ThemeMode.system);
       // System default follows Android's appearance setting.
@@ -180,7 +183,7 @@ void main() {
       await _pumpApp(tester, fx.c);
       await _openSettings(tester);
       await _openTheme(tester);
-      await tester.tap(find.text('Dark'));
+      await tester.tap(find.byKey(const Key('theme_option_dark')));
       await tester.pumpAndSettle();
       expect(await fx.c.preferences.getThemeMode(), 'dark');
 
@@ -251,7 +254,7 @@ void main() {
       await _openSettings(tester);
       fx.kv.failWrites = true;
       await _openTheme(tester);
-      await tester.tap(find.text('Dark'));
+      await tester.tap(find.byKey(const Key('theme_option_dark')));
       await tester.pumpAndSettle();
       expect(_app(tester).themeMode, ThemeMode.dark);
       expect(find.text('Theme applied, but it could not be saved.'),

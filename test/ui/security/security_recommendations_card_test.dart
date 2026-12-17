@@ -416,6 +416,23 @@ void _expectCalmWording(WidgetTester tester) {
 }
 
 void main() {
+  /// The score card lives on the Protection details destination behind
+  /// the hero action (Pass 2 compact overview).
+  Future<void> _openDetails(WidgetTester tester) async {
+    await tester.tap(find.text('View protection details'));
+    await tester.pumpAndSettle();
+    final Finder score = find.byKey(const Key('sc_score_value'));
+    if (score.evaluate().isNotEmpty) {
+      await tester.ensureVisible(score);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> _closeDetails(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+  }
+
   group('placement and states (SIMULATED)', () {
     testWidgets(
         '1. calm state: everything passed and nothing optional applies -> '
@@ -443,8 +460,9 @@ void main() {
       expect(_inRec(find.byType(TextButton)), findsNothing);
       _expectCalmWording(tester);
 
-      // Inside the Security Center, below the health card and the score;
-      // every existing Security tab control is still present.
+      // Inside the compact Security Center (Pass 2): below the assessment
+      // hero; every existing Security tab control is still present on its
+      // dedicated destination.
       expect(
         find.descendant(
           of: find.byKey(const Key('security_center')),
@@ -452,15 +470,19 @@ void main() {
         ),
         findsOneWidget,
       );
-      final double health =
-          tester.getTopLeft(find.byKey(const Key('security_center_health'))).dy;
-      final double score =
-          tester.getTopLeft(find.byKey(const Key('security_center_score'))).dy;
+      final double hero =
+          tester.getTopLeft(find.byKey(const Key('security_overview_hero'))).dy;
       final double rec = tester
           .getTopLeft(find.byKey(const Key('security_center_recommendations')))
           .dy;
-      expect(health < score && score < rec, isTrue);
+      expect(hero < rec, isTrue);
+      await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const Key('grace_selector')), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+      await tester.pumpAndSettle();
       expect(find.text(SecurityScreen.changePinTitle), findsWidgets);
     });
 
@@ -566,6 +588,9 @@ void main() {
       final double top = tester.getTopLeft(authTitle.first).dy;
       expect(top >= 0 && top < 800, isTrue, reason: 'Authentication shown');
 
+      // Back to the overview for the next recommendation action.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       await _scrollTo(
           tester, find.byKey(Key('sc_rec_action_${_R.setupAppsId}')));
       await tester.pumpAndSettle();
@@ -914,8 +939,10 @@ void main() {
       );
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       final int? before = _points(tester);
       expect(before, 70);
+      await _closeDetails(tester);
       expect(_itemIds(tester), <String>[_R.levelsId, _R.relockId]);
       await _go(tester, 'nav_apps');
       expect(find.byKey(const Key('app_suggestion_$_wa')), findsOneWidget,
@@ -925,7 +952,9 @@ void main() {
       await tester.tap(find.byKey(Key('sc_rec_dismiss_${_R.levelsId}')));
       await tester.pumpAndSettle();
       expect(_itemIds(tester), <String>[_R.relockId]);
+      await _openDetails(tester);
       expect(_points(tester), before, reason: 'dismissal is not a score input');
+      await _closeDetails(tester);
       expect(await fx.dismissed(), <String>{
         SecurityRecommendations.forApp(_wa, _L.standard)!.dismissalKey
       });
@@ -936,6 +965,7 @@ void main() {
       expect(find.byKey(const Key('app_suggestion_$_wa')), findsNothing);
       await _openSecurity(tester);
       expect(_itemIds(tester), <String>[_R.relockId]);
+      await _openDetails(tester);
       expect(_points(tester), before);
     });
 
@@ -983,9 +1013,12 @@ void main() {
       await tester.tap(_inKey('grace_selector', find.text('1 minute')));
       await tester.pumpAndSettle();
       expect(fx.watcher.gracePeriod, const Duration(minutes: 1));
-      await _scrollTo(tester, find.byKey(const Key('sc_score_value')));
-      await tester.pumpAndSettle();
+      // Score lives on the details destination; the proposal text on the
+      // overview recommendation card.
+      await _closeDetails(tester);
+      await _openDetails(tester);
       expect(_points(tester), 80);
+      await _closeDetails(tester);
       await _scrollTo(tester, find.byKey(const Key('sc_rec_relock_values')),
           by: 300);
       await tester.pumpAndSettle();
@@ -1011,15 +1044,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(_itemIds(tester), isEmpty);
       expect(find.byKey(const Key('sc_rec_all_clear')), findsOneWidget);
+      await _openDetails(tester);
       expect(_points(tester), 70);
+      await _closeDetails(tester);
       expect(await fx.dismissed(),
           <String>{_R.relockDismissalKey(const Duration(minutes: 5))});
       expect(fx.watcher.gracePeriod, const Duration(minutes: 5));
       expect(fx.db.settingWrites, 0);
 
+      await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+      await tester.pumpAndSettle();
       await tester.tap(_inKey('grace_selector', find.text('1 minute')));
       await tester.pumpAndSettle();
+      await _closeDetails(tester);
+      await _openDetails(tester);
       expect(_points(tester), 80);
+      await _closeDetails(tester);
       expect(_itemIds(tester), <String>[_R.relockId]);
       expect(
         tester.widget<Text>(find.byKey(const Key('sc_rec_relock_values'))).data,
@@ -1039,7 +1079,9 @@ void main() {
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
       expect(_itemIds(tester), <String>[_R.levelsId]);
+      await _openDetails(tester);
       final int? before = _points(tester);
+      await _closeDetails(tester);
 
       await _go(tester, 'nav_apps');
       await tester.tap(find.byKey(const Key('app_tile_$_wa')));
@@ -1052,6 +1094,7 @@ void main() {
       await _openSecurity(tester);
       expect(_itemIds(tester), isEmpty);
       expect(find.byKey(const Key('sc_rec_all_clear')), findsOneWidget);
+      await _openDetails(tester);
       expect(_points(tester), before);
       expect(await fx.levels(), <String, AppSecurityLevel>{_wa: _L.standard});
     });
@@ -1252,12 +1295,16 @@ void main() {
       expect(await fx.dismissed(), <String>{
         SecurityRecommendations.forApp(_wa, _L.standard)!.dismissalKey
       });
+      await _openDetails(tester);
       expect(_points(tester), 70);
+      await _closeDetails(tester);
 
       final _Fx after = await _restart(tester, fx);
       await _openSecurity(tester);
       expect(_itemIds(tester), <String>[_R.relockId]);
+      await _openDetails(tester);
       expect(_points(tester), 70);
+      await _closeDetails(tester);
       await _go(tester, 'nav_apps');
       expect(find.byKey(const Key('app_suggestion_$_wa')), findsNothing);
       expect(
@@ -1278,7 +1325,9 @@ void main() {
       final int graceCalls = fx.watcher.setGracePeriodCalls;
       fx.db.writes = 0;
       fx.db.settingWrites = 0;
+      await _openDetails(tester);
       expect(_points(tester), 70);
+      await _closeDetails(tester);
 
       fx.kv.failDismissals = true;
       await tester.tap(find.byKey(Key('sc_rec_dismiss_${_R.relockId}')));
@@ -1294,7 +1343,9 @@ void main() {
       expect(find.text(_Card.dismissedMessage), findsNothing);
       expect(await fx.dismissed(), isEmpty,
           reason: 'no unsaved dismissal is left in memory');
+      await _openDetails(tester);
       expect(_points(tester), 70);
+      await _closeDetails(tester);
       expect(fx.db.writes, 0);
       expect(fx.db.settingWrites, 0);
       expect(fx.watcher.configureCalls, configures);
@@ -1316,7 +1367,9 @@ void main() {
       final _Fx after = await _restart(tester, fx);
       await _openSecurity(tester);
       expect(_itemIds(tester), <String>[_R.levelsId, _R.relockId]);
+      await _openDetails(tester);
       expect(_points(tester), 70);
+      await _closeDetails(tester);
       await _go(tester, 'nav_apps');
       expect(find.byKey(const Key('app_suggestion_$_wa')), findsOneWidget);
       expect(

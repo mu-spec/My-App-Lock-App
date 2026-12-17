@@ -200,7 +200,6 @@ void main() {
       final _Fx fx = await _Fx.create();
       await _pumpShell(tester, fx.container);
 
-      expect(_inHome(find.text('PROTECTION STATUS')), findsOneWidget);
       expect(
           _inHome(find.text(HealthPresentation.secureTitle)), findsOneWidget);
       expect(

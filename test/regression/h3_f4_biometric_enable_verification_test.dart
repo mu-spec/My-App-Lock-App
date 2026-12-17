@@ -70,17 +70,12 @@ void main() {
       find.widgetWithText(SecurityStatusItem, 'Biometric unlock');
 
   Future<void> tapBiometricRow(WidgetTester tester) async {
-    // The Authentication card sits below the built region of the lazy
-    // security_screen_list at this viewport; materialize the row through
-    // the production scrollable before touching it.
-    await tester.scrollUntilVisible(
-      biometricRow(),
-      200,
-      scrollable: find.descendant(
-        of: find.byKey(const Key('security_screen_list')),
-        matching: find.byType(Scrollable),
-      ),
-    );
+    // The authentication controls live on the dedicated Authentication
+    // destination behind the compact overview's Unlock row (Pass 2).
+    final Finder unlock = find.byKey(const Key('security_shortcut_unlock'));
+    await tester.ensureVisible(unlock);
+    await tester.pumpAndSettle();
+    await tester.tap(unlock);
     await tester.pumpAndSettle();
     await tester.ensureVisible(biometricRow());
     await tester.pumpAndSettle();
@@ -229,7 +224,8 @@ void main() {
       expect((await c.auth.status()).valueOrNull!.failedAttempts, 1);
     });
 
-    testWidgets('Back without entering anything: not enabled, not counted, '
+    testWidgets(
+        'Back without entering anything: not enabled, not counted, '
         'and a later attempt starts a fresh verification',
         (WidgetTester tester) async {
       final AppContainer c = newContainer();
@@ -276,7 +272,8 @@ void main() {
       expect(after.lockoutStreak, locked.lockoutStreak);
     });
 
-    testWidgets('an active lockout before tapping: the correct PIN cannot '
+    testWidgets(
+        'an active lockout before tapping: the correct PIN cannot '
         'verify, nothing is reset, not enabled', (WidgetTester tester) async {
       final AppContainer c = newContainer();
       await c.auth.enrollPin(pin);
@@ -447,7 +444,8 @@ void main() {
       expect(write.errorOrNull, isA<CredentialChangeNotAuthorized>());
     });
 
-    testWidgets('the F4 flow creates no grant: an unauthorized write after a '
+    testWidgets(
+        'the F4 flow creates no grant: an unauthorized write after a '
         'successful verification is still refused',
         (WidgetTester tester) async {
       final AppContainer c = newContainer();
@@ -477,7 +475,8 @@ void main() {
     late _SpyManager spy;
     late List<AppCredentialVerificationResult> results;
 
-    Future<void> pumpHost(WidgetTester tester, CredentialManager manager) async {
+    Future<void> pumpHost(
+        WidgetTester tester, CredentialManager manager) async {
       results = <AppCredentialVerificationResult>[];
       await tester.pumpWidget(
         MaterialApp(
@@ -545,7 +544,8 @@ void main() {
       expect(spy.calls.toSet(), <String>{'status', 'authenticatePin'});
     });
 
-    testWidgets('a success outside this verification does not count; popping '
+    testWidgets(
+        'a success outside this verification does not count; popping '
         'true without a success is denied', (WidgetTester tester) async {
       final AppContainer c = newContainer();
       await c.auth.enrollPin(pin);
@@ -564,15 +564,18 @@ void main() {
       expect(results.single.outcome, AppCredentialVerificationOutcome.denied);
     });
 
-    testWidgets('biometric is hidden and refused inside the flow, even when '
+    testWidgets(
+        'biometric is hidden and refused inside the flow, even when '
         'biometric unlock is already configured', (WidgetTester tester) async {
       final AppContainer c = newContainer();
       await c.auth.enrollPin(pin);
       await c.auth.updateBiometricOptions(BiometricOptions.defaults);
       // Sanity: the normal unlock path WOULD offer biometric here.
-      expect((await c.auth.status()).valueOrNull!.hasEnrolled(
-        AuthType.biometric,
-      ), isTrue);
+      expect(
+          (await c.auth.status()).valueOrNull!.hasEnrolled(
+                AuthType.biometric,
+              ),
+          isTrue);
       spy = _SpyManager(c.auth);
       await pumpHost(tester, spy);
 
@@ -739,7 +742,8 @@ class _SpyManager implements CredentialManager {
 
   @override
   Future<Result<void>> setRandomizedKeypadEnabled(bool enabled) => _log(
-      'setRandomizedKeypadEnabled', () => _d.setRandomizedKeypadEnabled(enabled));
+      'setRandomizedKeypadEnabled',
+      () => _d.setRandomizedKeypadEnabled(enabled));
 
   @override
   Future<Result<void>> setPatternVisibilityEnabled(bool enabled) => _log(

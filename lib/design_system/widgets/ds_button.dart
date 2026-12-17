@@ -50,15 +50,26 @@ class DsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
 
     final (Color background, Color foreground) = switch (variant) {
       DsButtonVariant.primary => (palette.primary, palette.onPrimary),
+      // Deep #0B48E8 as text on the dark navy surfaces fails contrast
+      // (the low-contrast "Choose apps" defect); the electric palette
+      // tone (#078BFF) is the board's readable equivalent. Light keeps
+      // the primary blue on white.
       DsButtonVariant.secondary => (
           palette.primary.withValues(alpha: 0.16),
-          palette.primary,
+          dark ? palette.info : palette.primary,
         ),
-      DsButtonVariant.outline => (Colors.transparent, palette.primary),
-      DsButtonVariant.ghost => (Colors.transparent, palette.primary),
+      DsButtonVariant.outline => (
+          Colors.transparent,
+          dark ? palette.info : palette.primary
+        ),
+      DsButtonVariant.ghost => (
+          Colors.transparent,
+          dark ? palette.info : palette.primary
+        ),
       DsButtonVariant.danger => (palette.danger, palette.onError),
     };
 

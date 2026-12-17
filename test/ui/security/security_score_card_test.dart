@@ -320,6 +320,23 @@ void _expectHonestWording(WidgetTester tester) {
 }
 
 void main() {
+  /// The full score card lives on the Protection details destination
+  /// behind the hero action (Pass 2 compact overview).
+  Future<void> _openDetails(WidgetTester tester) async {
+    await tester.tap(find.text('View protection details'));
+    await tester.pumpAndSettle();
+    final Finder score = find.byKey(const Key('sc_score_value'));
+    if (score.evaluate().isNotEmpty) {
+      await tester.ensureVisible(score);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  Future<void> _closeDetails(WidgetTester tester) async {
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+  }
+
   group('presentation (SIMULATED)', () {
     for (final Brightness brightness in Brightness.values) {
       testWidgets(
@@ -411,27 +428,35 @@ void main() {
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
 
-      final double health =
-          tester.getTopLeft(find.byKey(const Key('security_center_health'))).dy;
-      final double score =
-          tester.getTopLeft(find.byKey(const Key('security_center_score'))).dy;
-      final double apps =
-          tester.getTopLeft(find.byKey(const Key('security_center_apps'))).dy;
-      expect(health < score && score < apps, isTrue);
+      // Compact overview order (Pass 2): assessment hero, then the
+      // grouped rows, then the recommendation — the full assessment
+      // stack lives on its own destination, not stacked here.
+      final double hero =
+          tester.getTopLeft(find.byKey(const Key('security_overview_hero'))).dy;
+      final double rows =
+          tester.getTopLeft(find.byKey(const Key('security_shortcuts'))).dy;
+      final double rec = tester
+          .getTopLeft(find.byKey(const Key('security_center_recommendations')))
+          .dy;
+      expect(hero < rows && rows < rec, isTrue);
       expect(
         find.descendant(
           of: find.byKey(const Key('security_center')),
-          matching: find.byKey(const Key('security_center_score')),
+          matching: find.byKey(const Key('security_center_recommendations')),
         ),
         findsOneWidget,
       );
-      for (final String text in <String>[
-        'Authentication',
-        SecurityScreen.changePinTitle,
-        'Grace period',
-      ]) {
-        expect(find.text(text), findsWidgets, reason: text);
-      }
+      // Every existing Security tab control is present — each reachable
+      // through its dedicated destination.
+      expect(find.text('Authentication'), findsWidgets);
+      await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+      await tester.pumpAndSettle();
+      expect(find.text(SecurityScreen.changePinTitle), findsWidgets);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+      await tester.pumpAndSettle();
+      expect(find.text('Grace period'), findsWidgets);
       expect(find.byKey(const Key('grace_selector')), findsOneWidget);
     });
   });
@@ -450,6 +475,7 @@ void main() {
       );
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
 
       // Model, from the same inputs the UI reads.
       final SecurityScoreAssessment model = SecurityScore.assess(
@@ -499,6 +525,7 @@ void main() {
       });
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 100);
       expect(_inScore(find.text(_C.maxedMessage)), findsOneWidget);
       expect(find.byKey(const Key('sc_score_lowers')), findsNothing);
@@ -515,11 +542,14 @@ void main() {
       );
       await _pumpApp(tester, fx, sync: false);
       await _openSecurity(tester);
-
-      expect(find.byKey(const Key('sc_score_setup')), findsOneWidget);
+      // Hero facts first (overview), then the score card on its
+      // destination (Pass 2).
       expect(find.byKey(const Key('security_hero_score')), findsNothing);
       expect(_inKey('security_overview_hero', find.text(_C.setupTitle)),
           findsOneWidget);
+      await _openDetails(tester);
+
+      expect(find.byKey(const Key('sc_score_setup')), findsOneWidget);
       expect(_inScore(find.text(_C.setupTitle)), findsOneWidget);
       expect(
         _inScore(find.text('${_C.setupCredentialStep} ${_C.setupAppsStep}')),
@@ -534,6 +564,9 @@ void main() {
 
       await tester.tap(find.byKey(const Key('sc_score_choose_apps')));
       await tester.pumpAndSettle();
+      // The tab switches underneath the still-open details destination.
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
       expect(find.text(AppsScreen.description), findsOneWidget);
     });
 
@@ -542,6 +575,7 @@ void main() {
       final _Fx fx = await _Fx.create(const <String, AppSecurityLevel>{});
       await _pumpApp(tester, fx, sync: false);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_inScore(find.text(_C.setupAppsStep)), findsOneWidget);
       expect(_inScore(find.text(_C.setupCredentialStep)), findsNothing);
       expect(_shownPoints(tester), isNull);
@@ -557,8 +591,9 @@ void main() {
       fx.installed.usageAccessGranted = false;
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
-
+      await _openDetails(tester);
       expect(_shownPoints(tester), 40);
+      await _closeDetails(tester);
       expect(
           tester
               .widget<Text>(find.byKey(const Key('security_hero_score')))
@@ -569,6 +604,7 @@ void main() {
           findsOneWidget);
       expect(
           find.byKey(const Key('security_hero_health_status')), findsOneWidget);
+      await _openDetails(tester);
       expect(find.byKey(const Key('sc_score_provisional')), findsOneWidget);
       expect(_inScore(find.text(_C.provisionalMessage)), findsOneWidget);
       _expectFactor('sc_factor_health', 0, 60);
@@ -583,12 +619,14 @@ void main() {
           tester.widget<Text>(find.byKey(const Key('sc_top_issue'))).data!;
       expect(_inKey('security_center_health', find.text(issueTitle)),
           findsOneWidget);
-      expect(_inKey('security_center_recommendations', find.text(issueTitle)),
-          findsOneWidget);
-      expect(find.text(issueTitle), findsNWidgets(2));
       expect(_inScore(find.textContaining(issueTitle)), findsNothing);
       expect(_inScore(find.text(_C.lowersHealth(60))), findsOneWidget);
       _expectHonestWording(tester);
+      await _closeDetails(tester);
+      expect(_inKey('security_center_recommendations', find.text(issueTitle)),
+          findsOneWidget);
+      expect(find.text(issueTitle), findsOneWidget);
+      await _openDetails(tester);
 
       await tester.tap(find.byKey(const Key('sc_score_fix')));
       await tester.pumpAndSettle();
@@ -606,11 +644,13 @@ void main() {
       fx.overlay.overlayGranted = false;
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
-
+      await _openDetails(tester);
       expect(find.byKey(const Key('sc_score_withheld')), findsOneWidget);
+      await _closeDetails(tester);
       expect(find.byKey(const Key('security_hero_score')), findsNothing);
       expect(
           find.byKey(const Key('security_hero_health_status')), findsOneWidget);
+      await _openDetails(tester);
       expect(_shownPoints(tester), isNull);
       expect(find.byKey(const Key('sc_factor_health')), findsNothing);
       expect(find.byKey(const Key('sc_factor_relock')), findsNothing);
@@ -674,6 +714,7 @@ void main() {
       });
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 100);
 
       fx.watcher.getHealthGate = Completer<void>();
@@ -737,6 +778,7 @@ void main() {
       });
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 100);
 
       fx.db.readError = StateError('simulated read failure');
@@ -774,6 +816,7 @@ void main() {
       fx.db.graceError = StateError('simulated settings failure');
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), isNull);
       expect(
         _inScore(find.text(
@@ -799,23 +842,35 @@ void main() {
       });
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 100);
       final int healthProbes = fx.watcher.getHealthCalls;
+      await _closeDetails(tester);
 
+      // The re-lock choice lives on its dedicated destination.
+      await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+      await tester.pumpAndSettle();
       await tester.tap(_inKey('grace_selector', find.text('5 minutes')));
       await tester.pumpAndSettle();
       expect(fx.watcher.gracePeriod, const Duration(minutes: 5));
+      await _closeDetails(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 70);
       _expectFactor('sc_factor_relock', 10, 40);
       expect(fx.watcher.getHealthCalls, healthProbes,
           reason: 'a settings change re-reads settings only, no probe');
+      await _closeDetails(tester);
 
       // The next save fails: the screen rolls back and the score shows the
       // saved value, not the attempted one.
+      await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+      await tester.pumpAndSettle();
       fx.db.settingWriteError = StateError('simulated write failure');
       await tester.tap(_inKey('grace_selector', find.text('30 seconds')));
       await tester.pumpAndSettle();
       expect(fx.watcher.gracePeriod, const Duration(minutes: 5));
+      await _closeDetails(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 70);
       fx.db.settingWriteError = null;
     });
@@ -830,6 +885,7 @@ void main() {
       );
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 70);
 
       // Saved but not yet confirmed by native: no extra credit.
@@ -861,6 +917,7 @@ void main() {
       await fx.c.protectedApps.setSecurityLevel(_bank, _L.standard);
       final int configures = fx.watcher.configureCalls;
       await _openSecurity(tester);
+      await _openDetails(tester);
 
       expect(_shownPoints(tester), 70);
       expect(_inScore(find.text(_C.heldNote(1))), findsOneWidget);
@@ -916,6 +973,7 @@ void main() {
       fx.installed.usageAccessGranted = false;
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(find.byKey(const Key('sc_score_provisional')), findsOneWidget);
 
       fx.installed.usageAccessGranted = true;
@@ -944,6 +1002,7 @@ void main() {
       });
       await _pumpApp(tester, fx);
       await _openSecurity(tester);
+      await _openDetails(tester);
       expect(_shownPoints(tester), 100);
 
       fx.accessibility.emitForegroundPackage(_bank);
@@ -979,6 +1038,7 @@ void main() {
       fx.db.writes = 0;
       fx.db.settingWrites = 0;
       await _openSecurity(tester);
+      await _openDetails(tester);
 
       await tester.tap(find.byKey(const Key('sc_score_how')));
       await tester.pumpAndSettle();

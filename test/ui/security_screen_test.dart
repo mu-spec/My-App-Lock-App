@@ -99,6 +99,8 @@ void main() {
   testWidgets('PIN row reads Set up PIN when nothing is enrolled',
       (WidgetTester tester) async {
     await pumpWithScope(tester);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
     // Scoped to the row (the Phase 4 status banner that also read
     // 'Set up PIN' was replaced by the Security Center in Phase 9 / M1).
     final Finder row = find.widgetWithText(
@@ -121,6 +123,8 @@ void main() {
     // pre-enrollment state (initState would never re-run).
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
     expect(
       find.widgetWithText(SecurityStatusItem, SecurityScreen.changePinTitle),
       findsOneWidget,
@@ -136,6 +140,8 @@ void main() {
     // pre-enrollment state (initState would never re-run).
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     await tester.tap(
       find.widgetWithText(SecurityStatusItem, SecurityScreen.changePinTitle),
@@ -153,6 +159,8 @@ void main() {
   testWidgets('pattern row opens the pattern setup route when not enrolled',
       (WidgetTester tester) async {
     await pumpWithScope(tester);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     expect(
       find.widgetWithText(SecurityStatusItem, SecurityScreen.setPatternTitle),
@@ -176,6 +184,8 @@ void main() {
     // pre-enrollment state (initState would never re-run).
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     expect(
       find.widgetWithText(
@@ -200,12 +210,18 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = await pumpWithScope(tester);
 
+    // The visible-pattern and randomized-keypad switches now live on the
+    // dedicated Authentication destination.
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
     expect(find.text(SecurityScreen.patternVisibilityTitle), findsOneWidget);
     final Finder switches = find.byType(Switch);
     // The two owner-only intruder switches now live on the advanced route.
     // Still verify all four controls and both intruder defaults.
     expect(switches, findsNWidgets(2));
     expect(tester.widget<Switch>(switches.first).value, isTrue);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     final Finder advanced = find.byKey(const Key('security_shortcut_advanced'));
     await tester.ensureVisible(advanced);
     await tester.pumpAndSettle();
@@ -215,6 +231,8 @@ void main() {
     expect(tester.widget<Switch>(switches.at(0)).value, isFalse);
     expect(tester.widget<Switch>(switches.at(1)).value, isFalse);
     await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
     await tester.pumpAndSettle();
     await tester
         .ensureVisible(find.text(SecurityScreen.patternVisibilityTitle));
@@ -244,6 +262,8 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     final Switch toggle = tester.widget<Switch>(find.byType(Switch).first);
     expect(toggle.onChanged, isNull);
@@ -256,6 +276,8 @@ void main() {
   testWidgets('randomized keypad toggle persists through the manager',
       (WidgetTester tester) async {
     final AppContainer container = await pumpWithScope(tester);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     final Switch toggle = tester.widget<Switch>(find.byType(Switch).at(1));
     expect(toggle.value, isFalse);
@@ -277,6 +299,8 @@ void main() {
   testWidgets('biometric row renders not-set by default',
       (WidgetTester tester) async {
     await pumpWithScope(tester);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
     expect(find.text('Biometric unlock'), findsOneWidget);
     expect(
       find.descendant(
@@ -290,6 +314,8 @@ void main() {
   testWidgets('biometric row requires a primary credential first',
       (WidgetTester tester) async {
     await pumpWithScope(tester);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     final Finder biometricRow = find.text('Biometric unlock');
     await tester.ensureVisible(biometricRow);
@@ -309,6 +335,8 @@ void main() {
     // pre-enrollment state (initState would never re-run).
     await tester.pumpWidget(const SizedBox.shrink());
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     expect(
       find.descendant(
@@ -354,6 +382,8 @@ void main() {
     );
     await container.auth.enrollPin('1234');
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     final Finder biometricRow =
         find.widgetWithText(SecurityStatusItem, 'Biometric unlock');
@@ -380,6 +410,8 @@ void main() {
     // security write through; the biometric-options save after it fails.
     database.securityWritesBeforeFailure = 1;
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_unlock')));
+    await tester.pumpAndSettle();
 
     final Finder biometricRow = find.text('Biometric unlock');
     await tester.ensureVisible(biometricRow);
@@ -413,6 +445,8 @@ void main() {
     final AppContainer container =
         AppContainer.inMemory(usageAccessGranted: false);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Usage access'), findsOneWidget);
     expect(
@@ -436,6 +470,8 @@ void main() {
     final AppContainer container =
         AppContainer.inMemory(usageAccessGranted: true);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Usage access'), findsOneWidget);
     expect(
@@ -459,6 +495,8 @@ void main() {
     final AppContainer container =
         AppContainer.inMemory(usageAccessGranted: false);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     final Finder usageRow = find.text('Usage access');
     await tester.ensureVisible(usageRow);
@@ -478,6 +516,8 @@ void main() {
     final AppContainer container =
         AppContainer.inMemory(accessibilityEnabled: false);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Accessibility service'), findsOneWidget);
     expect(
@@ -501,6 +541,8 @@ void main() {
     final AppContainer container =
         AppContainer.inMemory(accessibilityEnabled: true);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Accessibility service'), findsOneWidget);
     expect(
@@ -524,6 +566,8 @@ void main() {
     final AppContainer container =
         AppContainer.inMemory(accessibilityEnabled: false);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     final Finder row = find.text('Accessibility service');
     await tester.ensureVisible(row);
@@ -542,6 +586,8 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = AppContainer.inMemory(overlayGranted: false);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Background lock shield'), findsOneWidget);
     expect(
@@ -557,6 +603,8 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = AppContainer.inMemory(overlayGranted: true);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     expect(find.text('Background lock shield'), findsOneWidget);
     expect(
@@ -572,6 +620,8 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = AppContainer.inMemory(overlayGranted: false);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     final Finder row = find.text('Background lock shield');
     await tester.ensureVisible(row);
@@ -590,6 +640,8 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = AppContainer.inMemory();
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_permissions')));
+    await tester.pumpAndSettle();
 
     // The setup banner also carries a 'Set up' action; scope to the
     // section title row.
@@ -616,6 +668,8 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = AppContainer.inMemory();
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+    await tester.pumpAndSettle();
 
     final Finder selector = find.byKey(const Key('grace_selector'));
     await tester.scrollUntilVisible(selector, 300,
@@ -656,6 +710,8 @@ void main() {
       (WidgetTester tester) async {
     final AppContainer container = AppContainer.inMemory();
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+    await tester.pumpAndSettle();
 
     final Finder selector = find.byKey(const Key('grace_selector'));
     await tester.scrollUntilVisible(selector, 300,
@@ -674,6 +730,8 @@ void main() {
       ..failGraceWrites = true;
     final AppContainer container = AppContainer.inMemory(database: database);
     await pumpWithScope(tester, container: container);
+    await tester.tap(find.byKey(const Key('security_shortcut_relock')));
+    await tester.pumpAndSettle();
 
     final Finder selector = find.byKey(const Key('grace_selector'));
     await tester.scrollUntilVisible(selector, 300,
