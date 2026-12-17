@@ -202,8 +202,12 @@ class _CompactNavIndicator extends ShapeBorder {
       width: side,
       height: side,
     );
+    // Not const: `HomePalette.dark.*` are instance-field reads on a const
+    // object, which constant evaluation rejects (const_eval_property_access).
+    // The indicator keeps the theme-independent reference Sapphire finish
+    // in every theme; only the const-ness changes, never the stops.
     final Paint paint = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
         colors: <Color>[

@@ -372,7 +372,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
+                  // Not const: `HomePalette.dark.primaryDeep` is an
+                  // instance-field read on a const object, which constant
+                  // evaluation rejects (const_eval_property_access). The
+                  // stops are theme-independent brand marks, so runtime
+                  // construction renders byte-identical output in Dark,
+                  // Light and System themes.
+                  gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                     colors: <Color>[
@@ -1331,7 +1337,9 @@ class _HomePrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final HomePalette p = HomePalette.of(context);
+    // No palette resolution needed here: the filled button uses the
+    // theme-independent deep sapphire stops (HomePalette.buttonFill /
+    // buttonFillDeep) so white text keeps ≥4.5:1 in every theme.
     return Semantics(
       button: true,
       label: label,
