@@ -50,13 +50,16 @@ class _Bio implements BiometricService {
 }
 
 /// A healthy simulated device; [app] controls the selected-app count.
-Future<AppContainer> _healthyContainer({bool app = true}) async {
+Future<AppContainer> _healthyContainer(
+    {bool app = true, bool pin = true}) async {
   final AppContainer c = AppContainer.inMemory(
     biometrics: _Bio(),
     accessibilityEnabled: true,
     overlayGranted: true,
   );
-  await c.auth.enrollPin('2468');
+  if (pin) {
+    await c.auth.enrollPin('2468');
+  }
   if (app) {
     await c.protectedApps.add(
       ProtectedApp(
@@ -155,7 +158,8 @@ void main() {
           (Widget w) =>
               w is DecoratedBox &&
               w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).color == HomePalette.background,
+              (w.decoration as BoxDecoration).color ==
+                  HomePalette.dark.background,
         ),
         findsOneWidget,
       );
@@ -219,7 +223,7 @@ void main() {
                 w is Image &&
                 w.image is AssetImage &&
                 (w.image as AssetImage).assetName ==
-                    'assets/illustrations/shield_padlock_hero.png',
+                    'assets/home_status/hero_secure.png',
           ),
         ),
         findsOneWidget,
@@ -394,15 +398,15 @@ void main() {
 
       final NavigationBarTheme theme =
           tester.widget<NavigationBarTheme>(find.byType(NavigationBarTheme));
-      expect(theme.data.backgroundColor, HomePalette.background);
-      expect(theme.data.indicatorColor, HomePalette.primary);
+      expect(theme.data.backgroundColor, HomePalette.dark.background);
+      expect(theme.data.indicatorColor, HomePalette.dark.primary);
 
       final TextStyle? selected = theme.data.labelTextStyle
           ?.resolve(<WidgetState>{WidgetState.selected});
       final TextStyle? unselected =
           theme.data.labelTextStyle?.resolve(<WidgetState>{});
-      expect(selected?.color, HomePalette.textPrimary);
-      expect(unselected?.color, HomePalette.textSecondary);
+      expect(selected?.color, HomePalette.dark.textPrimary);
+      expect(unselected?.color, HomePalette.dark.textSecondary);
       expect(selected?.fontSize, 12);
       expect(selected?.fontWeight, FontWeight.w500);
 
@@ -425,11 +429,56 @@ void main() {
                 w is Container &&
                 w.decoration is BoxDecoration &&
                 (w.decoration as BoxDecoration).border?.top.color ==
-                    HomePalette.border,
+                    HomePalette.dark.border,
           ),
         ),
         findsOneWidget,
       );
+    });
+  });
+
+  group('Phase 1 theme variants (Light)', () {
+    testWidgets('Home resolves the neutral white/graphite light variant',
+        (WidgetTester tester) async {
+      await pumpHome(tester, brightness: Brightness.light);
+      expect(
+        find.byWidgetPredicate(
+          (Widget w) =>
+              w is DecoratedBox &&
+              w.decoration is BoxDecoration &&
+              (w.decoration as BoxDecoration).color ==
+                  HomePalette.light.background,
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Smart App Lock'), findsOneWidget);
+      expect(find.byKey(const Key('home_selected_apps_count')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('bottom navigation follows the light variant',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: DsThemes.build(Brightness.light),
+          home: const MainShell(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final NavigationBarTheme theme =
+          tester.widget<NavigationBarTheme>(find.byType(NavigationBarTheme));
+      expect(theme.data.backgroundColor, HomePalette.light.background);
+      expect(theme.data.indicatorColor, HomePalette.light.primary);
+      final TextStyle? selected = theme.data.labelTextStyle
+          ?.resolve(<WidgetState>{WidgetState.selected});
+      final TextStyle? unselected =
+          theme.data.labelTextStyle?.resolve(<WidgetState>{});
+      expect(selected?.color, HomePalette.light.textPrimary);
+      expect(unselected?.color, HomePalette.light.textSecondary);
     });
   });
 
@@ -455,26 +504,55 @@ void main() {
       return (hi + 0.05) / (lo + 0.05);
     }
 
-    test('white button text on the deeper sapphire fill meets AA', () {
-      expect(contrast(Colors.white, HomePalette.primaryDeep),
+    test('white button text meets AA across the ENTIRE gradient', () {
+      // #3978F5 alone is only ≈4.05:1 with white; the filled button uses
+      // the deeper brand-compatible stops — both gradient endpoints at
+      // or above 4.5 keeps every interpolated point AA-compliant, while
+      // the accent ink stays out of white-text fills.
+      expect(contrast(Colors.white, HomePalette.buttonFill),
           greaterThanOrEqualTo(4.5));
+      expect(contrast(Colors.white, HomePalette.buttonFillDeep),
+          greaterThanOrEqualTo(4.5));
+      expect(contrast(Colors.white, HomePalette.dark.primary), lessThan(4.5));
+    });
+
+    test('light variant text meets AA on white/graphite surfaces', () {
+      for (final Color surface in <Color>[
+        HomePalette.light.background,
+        HomePalette.light.card,
+      ]) {
+        expect(contrast(HomePalette.light.textPrimary, surface),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(HomePalette.light.textSecondary, surface),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(HomePalette.light.success, surface),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(HomePalette.light.warning, surface),
+            greaterThanOrEqualTo(4.5));
+        expect(contrast(HomePalette.light.danger, surface),
+            greaterThanOrEqualTo(4.5));
+      }
+      expect(contrast(HomePalette.light.primary, HomePalette.light.card),
+          greaterThanOrEqualTo(3.0));
     });
 
     test('primary and secondary text meet AA on Obsidian surfaces', () {
-      expect(contrast(HomePalette.textPrimary, HomePalette.background),
+      expect(
+          contrast(HomePalette.dark.textPrimary, HomePalette.dark.background),
           greaterThanOrEqualTo(4.5));
-      expect(contrast(HomePalette.textPrimary, HomePalette.card),
+      expect(contrast(HomePalette.dark.textPrimary, HomePalette.dark.card),
           greaterThanOrEqualTo(4.5));
-      expect(contrast(HomePalette.textSecondary, HomePalette.background),
+      expect(
+          contrast(HomePalette.dark.textSecondary, HomePalette.dark.background),
           greaterThanOrEqualTo(4.5));
-      expect(contrast(HomePalette.textSecondary, HomePalette.card),
+      expect(contrast(HomePalette.dark.textSecondary, HomePalette.dark.card),
           greaterThanOrEqualTo(4.5));
     });
 
     test('sapphire icon ink keeps graphical contrast on card surfaces', () {
-      expect(contrast(HomePalette.primary, HomePalette.card),
+      expect(contrast(HomePalette.dark.primary, HomePalette.dark.card),
           greaterThanOrEqualTo(3.0));
-      expect(contrast(HomePalette.success, HomePalette.card),
+      expect(contrast(HomePalette.dark.success, HomePalette.dark.card),
           greaterThanOrEqualTo(3.0));
     });
   });
@@ -538,6 +616,38 @@ void main() {
       expect(find.byKey(const Key('quick_access_settings')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets(
+        'three statistic columns stay EQUAL and horizontal at '
+        '360dp and 390dp', (WidgetTester tester) async {
+      // Item 1 (final): the row/stack decision uses the width available
+      // to the cells AFTER every padding — both normal phone widths keep
+      // three equal horizontal columns.
+      for (final Size size in <Size>[
+        const Size(360, 800),
+        const Size(390, 844),
+      ]) {
+        await pumpHome(tester, size: size);
+        final Rect a =
+            tester.getRect(find.byKey(const Key('home_selected_apps_count')));
+        final Rect r =
+            tester.getRect(find.byKey(const Key('home_rules_count')));
+        final Rect h =
+            tester.getRect(find.byKey(const Key('home_health_issue_count')));
+        expect(a.top, closeTo(r.top, 0.01),
+            reason: '${size.width.toInt()}dp keeps row 1 on one line');
+        expect(r.top, closeTo(h.top, 0.01),
+            reason: '${size.width.toInt()}dp keeps row 1 on one line');
+        expect(a.left, lessThan(r.left),
+            reason: 'three distinct columns, left to right');
+        expect(r.left, lessThan(h.left));
+        expect(a.width, closeTo(r.width, 0.01),
+            reason: 'columns are equal width');
+        expect(r.width, closeTo(h.width, 0.01),
+            reason: 'columns are equal width');
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 
   group('Phase 1 palette scope (source)', () {
@@ -546,9 +656,13 @@ void main() {
     test('Obsidian palette is scoped to Home and the shell navigation', () {
       final String home = read('lib/ui/screens/home/home_screen.dart');
       final String shell = read('lib/ui/shell/main_shell.dart');
-      expect(home, contains('HomePalette.background'));
-      expect(shell, contains('HomePalette.background'));
-      expect(shell, contains('HomePalette.primary'));
+      expect(home, contains('HomePalette.of(context)'));
+      expect(shell, contains('HomePalette.of(context)'));
+      expect(shell, contains('HomePalette.dark.primary'));
+      // Home's filled button uses the deep gradient stops (white text
+      // stays ≥4.5:1 across the ENTIRE gradient).
+      expect(home, contains('HomePalette.buttonFill'));
+      expect(home, contains('HomePalette.buttonFillDeep'));
 
       // No unapproved screen adopts the new palette…
       for (final String path in <String>[
@@ -579,6 +693,10 @@ void main() {
         '0xFF3978F5',
         '0xFFF4F6FA',
         '0xFFA7B1C0',
+        // Neutral light variant + deep button stop.
+        '0xFFF4F6F9',
+        '0xFF5A6472',
+        '0xFF2756BC',
       ]) {
         expect(palette, contains(hex));
       }
@@ -620,6 +738,111 @@ void main() {
       await tester.tap(find.byKey(const Key('home_get_started')));
       await tester.pumpAndSettle();
       expect(navigated, <int>[1]);
+    });
+  });
+
+  group('Phase 1 genuine Protection Off artwork (item 5)', () {
+    testWidgets(
+        'protection Off shows the reference padlock shield and NEVER the '
+        'success-check illustration', (WidgetTester tester) async {
+      // First-time setup (no PIN, no apps): configured protection is
+      // unavailable — the genuine OFF state.
+      final AppContainer c = await _healthyContainer(pin: false, app: false);
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          container: c,
+          child: MaterialApp(
+            theme: DsThemes.build(Brightness.dark),
+            home: const HomeScreen(isActive: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Finder hero = find.byKey(const Key('home_protection_status'));
+      expect(find.descendant(of: hero, matching: find.text('Protection Off')),
+          findsOneWidget);
+      expect(find.text('Protection On'), findsNothing);
+
+      // Reference OFF artwork: padlock shield with its subtle glow.
+      expect(
+        find.descendant(
+          of: hero,
+          matching: find.byWidgetPredicate(
+            (Widget w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName ==
+                    'assets/illustrations/shield_padlock_hero.png',
+          ),
+        ),
+        findsOneWidget,
+      );
+      // NEVER the verified success-check shield while protection is off.
+      expect(
+        find.descendant(
+          of: hero,
+          matching: find.byWidgetPredicate(
+            (Widget w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName ==
+                    'assets/home_status/hero_secure.png',
+          ),
+        ),
+        findsNothing,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('Phase 1 bottom-row priority (item 6)', () {
+    testWidgets(
+        'a genuine recommendation is never suppressed by the decorative '
+        'verified-active row', (WidgetTester tester) async {
+      final AppContainer c = await _healthyContainer();
+      // A real catalog suggestion (WhatsApp → raise to Sensitive) makes
+      // the Security Center's own assessment produce a genuine item
+      // while protection stays verified.
+      await c.protectedApps.add(
+        ProtectedApp(
+          packageName: 'com.whatsapp',
+          label: 'WhatsApp',
+          addedAt: DateTime(2026, 11, 1),
+        ),
+      );
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          container: c,
+          child: MaterialApp(
+            theme: DsThemes.build(Brightness.dark),
+            home: const HomeScreen(isActive: true),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // The genuine recommendation wins the single bottom row…
+      expect(find.byKey(const Key('home_recommendation')), findsOneWidget);
+      // …the decorative verified-active row does NOT suppress it…
+      expect(find.byKey(const Key('home_status_active_row')), findsNothing);
+      expect(find.text('Protection is active'), findsNothing);
+      expect(find.byKey(const Key('home_get_started')), findsNothing);
+      // …and the verified state itself stays honest in the hero.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home_protection_status')),
+          matching: find.text('Protection On'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
     });
   });
 }

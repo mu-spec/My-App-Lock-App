@@ -18,6 +18,7 @@ import 'package:smart_app_lock/app/app_container.dart';
 import 'package:smart_app_lock/app/app_scope.dart';
 import 'package:smart_app_lock/data/models/protected_app.dart';
 import 'package:smart_app_lock/design_system/design_system.dart';
+import 'package:smart_app_lock/ui/screens/home/home_palette.dart';
 import 'package:smart_app_lock/ui/screens/home/home_screen.dart';
 import 'package:smart_app_lock/ui/shell/main_shell.dart';
 
@@ -178,12 +179,23 @@ void main() {
           ),
         );
         expect(region, isNotNull);
-        expect(
-          region.value,
-          brightness == Brightness.dark
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark,
-        );
+        // Phase 1 (final): the explicit style is derived from the ACTIVE
+        // HomePalette variant, so bar icons always match the ACTUALLY
+        // rendered background — light icons on Obsidian, dark icons on
+        // the white/graphite light variant — and the navigation-bar
+        // colour and icon brightness are pinned to that surface.
+        final SystemUiOverlayStyle style = region.value;
+        if (brightness == Brightness.dark) {
+          expect(style.statusBarIconBrightness, Brightness.light);
+          expect(style.statusBarBrightness, Brightness.dark);
+          expect(style.systemNavigationBarColor, HomePalette.dark.background);
+          expect(style.systemNavigationBarIconBrightness, Brightness.light);
+        } else {
+          expect(style.statusBarIconBrightness, Brightness.dark);
+          expect(style.statusBarBrightness, Brightness.light);
+          expect(style.systemNavigationBarColor, HomePalette.light.background);
+          expect(style.systemNavigationBarIconBrightness, Brightness.dark);
+        }
       });
     }
   });

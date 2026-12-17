@@ -48,21 +48,33 @@ class _MainShellState extends State<MainShell> {
   @override
   Widget build(BuildContext context) {
     final bool brandedDark = Theme.of(context).brightness == Brightness.dark;
+    // Phase 1 (final): every shell surface resolves the active HomePalette
+    // variant (Obsidian dark default, neutral white/graphite light).
+    final HomePalette p = HomePalette.of(context);
     // Phase 1 (Obsidian & Sapphire): Home renders its own branded
     // header, so the shell carries no AppBar; the other four screens
     // keep their own titles untouched. Exactly ONE active indicator —
     // the rounded-square sapphire tile behind the selected glyph, white
     // selected icon/label, soft-gray `#A7B1C0` inactive states, on the
     // approved obsidian bar with a subtle `#303844` top hairline.
-    final Color inactive = HomePalette.textSecondary;
-    final Color activeLabel = HomePalette.textPrimary;
-    // Stage 2 — Android system-bar integration: the status bar follows
-    // the shell's theme (white icons on the midnight-navy dark theme,
-    // dark icons on the icy-white light theme). Splash/onboarding keep
-    // their own approved AnnotatedRegion values.
+    final Color inactive = p.textSecondary;
+    final Color activeLabel = p.textPrimary;
+    // Stage 2 — Android system-bar integration (Phase 1 final): icon
+    // contrast is set against the ACTUAL rendered background of the
+    // active palette variant — light icons on Obsidian, dark icons on
+    // white/graphite — including the navigation-bar icons. The status-bar
+    // colour is left untouched (platform-controlled) while its icon
+    // brightness is pinned to the rendered surface. Splash/onboarding
+    // keep their own approved AnnotatedRegion values.
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value:
-          brandedDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+      value: SystemUiOverlayStyle(
+        statusBarIconBrightness:
+            brandedDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: brandedDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: p.background,
+        systemNavigationBarIconBrightness:
+            brandedDark ? Brightness.light : Brightness.dark,
+      ),
       child: Scaffold(
         body: IndexedStack(index: _selectedIndex, children: _screens),
         // NavigationBar has no iconTheme/navigationBarTheme parameters; icon
@@ -70,12 +82,12 @@ class _MainShellState extends State<MainShell> {
         // (closest NavigationBarThemeData wins over ThemeData's).
         bottomNavigationBar: Container(
           decoration: BoxDecoration(
-            border: Border(top: BorderSide(color: HomePalette.border)),
+            border: Border(top: BorderSide(color: p.border)),
           ),
           child: NavigationBarTheme(
             data: NavigationBarThemeData(
-              backgroundColor: HomePalette.background,
-              indicatorColor: HomePalette.primary,
+              backgroundColor: p.background,
+              indicatorColor: p.primary,
               // Approved compact rounded-square tile behind the selected
               // glyph — not the default 64x32 horizontal pill.
               indicatorShape: const _CompactNavIndicator(),
@@ -194,7 +206,10 @@ class _CompactNavIndicator extends ShapeBorder {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: <Color>[HomePalette.primary, HomePalette.primaryDeep],
+        colors: <Color>[
+          HomePalette.dark.primary,
+          HomePalette.dark.primaryDeep,
+        ],
       ).createShader(square);
     canvas.drawPath(
       Path()
