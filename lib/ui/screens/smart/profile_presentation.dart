@@ -136,9 +136,6 @@ abstract final class ProfileText {
       'This profile is active. Deleting it switches to Normal.';
   static const String deleteBody = 'This profile will be removed.';
   static const String cancel = 'Cancel';
-  static const String suggestionNote =
-      'Tip: you may also want to protect Settings, Play Store or payment '
-      'apps. Profiles never add apps to protection for you.';
 
   static String levelName(AppSecurityLevel? level) => switch (level) {
         AppSecurityLevel.critical => 'Critical',

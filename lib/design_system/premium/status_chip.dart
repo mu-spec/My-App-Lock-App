@@ -28,7 +28,7 @@ class StatusChip extends StatelessWidget {
     final Color background = filled ? color.withValues(alpha: 0.15) : color;
     final Color ink = filled ? color : Colors.white;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(DsRadii.pill),
@@ -46,11 +46,11 @@ class StatusChip extends StatelessWidget {
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 8),
           Text(
             label,
             style: TextStyle(
-              fontSize: 11.5,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               height: 1.1,
               letterSpacing: 0.2,

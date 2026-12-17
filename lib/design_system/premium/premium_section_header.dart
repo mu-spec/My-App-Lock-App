@@ -50,7 +50,7 @@ class PremiumSectionHeader extends StatelessWidget {
               ),
               if (subtitle != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 3),
+                  padding: const EdgeInsets.only(top: 4),
                   child: Text(
                     subtitle!,
                     style: TextStyle(

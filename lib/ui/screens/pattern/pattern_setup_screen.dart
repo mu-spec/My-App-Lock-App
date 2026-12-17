@@ -217,7 +217,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                 : Theme.of(context)
                     .textTheme
                     .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w700)),
         // Onboarding keeps its approved surface; the operational flow uses
         // the identity app bar (Stage 7).
         backgroundColor: widget.onboardingStyle
@@ -267,7 +267,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                 confirming ? 'STEP 2 OF 2 · CONFIRM' : 'STEP 1 OF 2 · CREATE',
                 style: theme.textTheme.labelMedium?.copyWith(
                     color: palette.primary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: .6))),
         const SizedBox(height: DsSpacing.md),
         Center(
@@ -277,7 +277,7 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
                 : PatternSetupScreen.enterTitle,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: DsSpacing.xs),
@@ -508,17 +508,17 @@ class _PatternSetupScreenState extends State<PatternSetupScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _PatternStage(confirming: confirming),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 const Center(
                     child: GroupTwoAmbientGlow(child: PatternSetupArtwork())),
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 Text(
                     confirming
                         ? PatternSetupScreen.confirmTitle
                         : PatternSetupScreen.enterTitle,
                     textAlign: TextAlign.center,
                     style: OnboardingType.mainHeading(context)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                     confirming
                         ? 'Draw the same pattern again'
@@ -679,7 +679,7 @@ class _PatternStage extends StatelessWidget {
                 decoration: BoxDecoration(
                     color: confirming ? inactiveBar : palette.primary,
                     borderRadius: BorderRadius.circular(4)))),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Expanded(
             child: Container(
                 height: 4,
@@ -701,7 +701,7 @@ class _ErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: palette.danger.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(DsRadii.md),

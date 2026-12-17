@@ -144,7 +144,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
         child: ListView(
           padding: DsInsets.screen,
           children: <Widget>[
-            Text('App notification permissions',
+            Text('Android permissions',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -180,13 +180,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
                 ),
               ]),
             ),
-            const SizedBox(height: DsSpacing.lg),
-            Text('Notification access',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleMedium
-                    ?.copyWith(fontWeight: FontWeight.w600)),
-            const SizedBox(height: DsSpacing.xs),
+            const SizedBox(height: DsSpacing.sm),
             Text(
                 'Android must allow notification access before Smart App '
                 'Lock can replace protected notifications.',
@@ -216,7 +210,7 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               ]),
             ),
             const SizedBox(height: DsSpacing.lg),
-            Text('Notification Privacy',
+            Text('Privacy controls',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
@@ -226,12 +220,12 @@ class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
               key: const Key('notif_settings_privacy'),
               color: surface,
               borderColor: border,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               onTap: c == null ? null : () => _openPrivacy(c),
               child: Row(children: <Widget>[
                 PremiumIconTile(
                     icon: Icons.notifications_off_rounded,
-                    size: 48,
+                    size: 44,
                     accent: context.dsColors.primary),
                 const SizedBox(width: 12),
                 Expanded(
@@ -289,8 +283,8 @@ class _NotificationPermissionCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               PremiumIconTile(
-                  icon: icon, size: 48, accent: context.dsColors.primary),
-              const SizedBox(width: 14),
+                  icon: icon, size: 44, accent: context.dsColors.primary),
+              const SizedBox(width: 16),
               Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,7 +294,7 @@ class _NotificationPermissionCard extends StatelessWidget {
                             .textTheme
                             .titleMedium
                             ?.copyWith(fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     status,
                     const SizedBox(height: 8),
                     Text(description,
@@ -318,7 +312,7 @@ class _NotificationPermissionCard extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
                             Flexible(child: Text(actionLabel)),
-                            const SizedBox(width: 6),
+                            const SizedBox(width: 8),
                             const Icon(Icons.arrow_outward_rounded, size: 17),
                           ]),
                     ),

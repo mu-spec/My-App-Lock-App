@@ -257,7 +257,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                 : Theme.of(context)
                     .textTheme
                     .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w700)),
         backgroundColor: widget.onboardingStyle
             ? PremiumTokens.background
             : Theme.of(context).brightness == Brightness.dark
@@ -305,7 +305,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
         Text(
           PinSetupScreen.chooseLengthTitle,
           style: theme.textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800),
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: DsSpacing.sm),
         Text(
@@ -350,7 +350,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                 confirming ? 'STEP 2 OF 2 · CONFIRM' : 'STEP 1 OF 2 · CREATE',
                 style: theme.textTheme.labelMedium?.copyWith(
                     color: palette.primary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: .6))),
         const SizedBox(height: DsSpacing.md),
         Center(
@@ -360,7 +360,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                 : PinSetupScreen.enterPinTitle,
             textAlign: TextAlign.center,
             style: theme.textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
         ),
         const SizedBox(height: DsSpacing.xs),
@@ -557,13 +557,13 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                 const SizedBox(height: 4),
                 const SetupIllustration(
                   asset: 'assets/illustrations/onboarding/pin_length.png',
-                  height: 120,
+                  height: 96,
                 ),
                 const SizedBox(height: 12),
                 Text(PinSetupScreen.chooseLengthTitle,
                     textAlign: TextAlign.center,
                     style: OnboardingType.mainHeading(context)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text('Pick a PIN length for your protected apps.',
                     textAlign: TextAlign.center,
                     style: OnboardingType.body(context)
@@ -573,7 +573,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                     length: 4,
                     subtitle: 'Quick to enter',
                     onTap: () => _chooseLength(4)),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 _OnboardingLengthOption(
                     length: 6,
                     subtitle: 'More combinations',
@@ -608,14 +608,14 @@ class _PinSetupScreenState extends State<PinSetupScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _PinStage(confirming: confirming),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Text(
                     confirming
                         ? PinSetupScreen.confirmPinTitle
                         : PinSetupScreen.enterPinTitle,
                     textAlign: TextAlign.center,
                     style: OnboardingType.mainHeading(context)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 8),
                 Text(
                     confirming
                         ? 'Enter the same $length-digit PIN again'
@@ -624,7 +624,7 @@ class _PinSetupScreenState extends State<PinSetupScreen>
                     style: OnboardingType.body(context)
                         .copyWith(color: palette.textSecondary)),
                 if (_error != null) ...<Widget>[
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                   _ErrorBanner(message: _error!)
                 ],
                 const SizedBox(height: 20),
@@ -763,7 +763,7 @@ class _OnboardingLengthOption extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(16),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
             child: Row(children: <Widget>[
               Container(
                   width: 48,
@@ -779,7 +779,7 @@ class _OnboardingLengthOption extends StatelessWidget {
                           : GroupOneGlyph.pinSix,
                       size: 30,
                       color: palette.primary)),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -844,7 +844,7 @@ class _PinStage extends StatelessWidget {
                         : null,
                     color: !confirming ? null : palette.border,
                     borderRadius: BorderRadius.circular(4)))),
-        const SizedBox(width: 6),
+        const SizedBox(width: 8),
         Expanded(
             child: Container(
                 height: 4,
@@ -893,7 +893,7 @@ class _LengthCard extends StatelessWidget {
           : dark
               ? const Color(0xFF183A70)
               : const Color(0xFFC5D6EC),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       onTap: onTap,
       child: Row(children: <Widget>[
         PremiumIconTile(
@@ -908,7 +908,7 @@ class _LengthCard extends StatelessWidget {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800)),
+                      ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
               Text(subtitle,
                   style: Theme.of(context)
@@ -934,7 +934,7 @@ class _ErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final DsPalette palette = context.dsColors;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: palette.danger.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(DsRadii.md),

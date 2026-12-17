@@ -777,7 +777,7 @@ class _ErrorBanner extends StatelessWidget {
     final ThemeData theme = Theme.of(context);
     final DsPalette palette = context.dsColors;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: palette.danger.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(DsRadii.md),

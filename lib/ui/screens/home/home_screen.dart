@@ -507,7 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
     // "Manage apps ›" action (same navigation callback as before).
     final Widget header = PremiumSectionHeader(
       title: 'Selected apps',
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 8),
       trailing: summaryReady
           ? Row(
               mainAxisSize: MainAxisSize.min,
@@ -515,7 +515,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   key: const Key('home_apps_selected_label'),
                   padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                   decoration: BoxDecoration(
                     color: (dark
                             ? PremiumTokens.primaryLight
@@ -600,7 +600,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           children: <Widget>[
             for (int i = 0; i < 3; i++) ...<Widget>[
-              if (i > 0) const SizedBox(width: 10),
+              if (i > 0) const SizedBox(width: 8),
               Container(
                 width: 44,
                 height: 44,
@@ -611,7 +611,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             ],
-            const SizedBox(width: 14),
+            const SizedBox(width: 16),
             Expanded(
               child: Container(
                 height: 12,
@@ -734,7 +734,7 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const Key('home_held_stricter'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: context.dsColors.textSecondary,
-                fontSize: 12.5,
+                fontSize: 13,
               ),
         ),
       ],
@@ -818,7 +818,7 @@ class _ProtectionStatusCard extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Semantics(
           container: true,
           label: 'Protection status: ${status.title}',
@@ -885,7 +885,7 @@ class _ProtectionStatusCard extends StatelessWidget {
                         },
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     // Approved concept: the secondary action reads as a
                     // neutral outlined pill (icy ink on navy, navy ink on
                     // white) — the primary stays the filled blue DsButton.
@@ -953,7 +953,7 @@ class _ProtectionStatusCard extends StatelessWidget {
                 )
               : heroBody,
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         _StatsPanel(
           report: report,
           appSummary: appSummary,
@@ -1029,13 +1029,13 @@ class _StatusCopy extends StatelessWidget {
           style: theme.textTheme.bodyMedium?.copyWith(
             color: palette.textSecondary,
             height: 1.4,
-            fontSize: 14.5,
+            fontSize: 15,
           ),
         ),
         if (problems.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
               color: color.withValues(alpha: .10),
               borderRadius: BorderRadius.circular(12),
@@ -1204,7 +1204,7 @@ class _StatsPanel extends StatelessWidget {
   }
 
   static Widget _separator(bool dark, DsPalette palette) => Padding(
-        padding: const EdgeInsets.only(top: 6, bottom: 6),
+        padding: const EdgeInsets.only(top: 8, bottom: 8),
         child: Container(
           width: 1,
           height: 44,
@@ -1239,7 +1239,7 @@ class _StatCell extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -1331,7 +1331,7 @@ class _ProtectedAppsCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelMedium?.copyWith(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.w500,
                       height: 1.2,
                       color: palette.textSecondary,
@@ -1455,7 +1455,7 @@ class _RecommendationCard extends StatelessWidget {
                         rec.title,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          fontSize: 15.5,
+                          fontSize: 16,
                           color: palette.textPrimary,
                         ),
                       ),
@@ -1467,7 +1467,7 @@ class _RecommendationCard extends StatelessWidget {
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: palette.textSecondary,
                           height: 1.35,
-                          fontSize: 13.5,
+                          fontSize: 14,
                         ),
                       ),
                     ],

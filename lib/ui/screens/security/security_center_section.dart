@@ -721,14 +721,6 @@ class _SecurityOverviewHero extends StatelessWidget {
       child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
-            Align(
-                alignment: Alignment.centerLeft,
-                child: Text('Security assessment',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600))),
-            const SizedBox(height: 16),
             Semantics(
               container: true,
               label:
@@ -775,12 +767,12 @@ class _SecurityOverviewHero extends StatelessWidget {
                   ]),
                 ),
                 if (hasScore) ...<Widget>[
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 8),
                   Text('${assessment.points}',
                       key: const Key('security_hero_score'),
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
                           color: colors.textPrimary,
-                          fontWeight: FontWeight.w800)),
+                          fontWeight: FontWeight.w700)),
                   Text('out of 100 points',
                       style: Theme.of(context).textTheme.labelLarge),
                 ],
@@ -1261,7 +1253,7 @@ class _StatusTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = tone.colorOf(context.dsColors);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(DsRadii.pill),
@@ -1271,7 +1263,7 @@ class _StatusTag extends StatelessWidget {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
       ),

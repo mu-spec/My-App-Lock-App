@@ -342,7 +342,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   )),
               const SizedBox(height: DsSpacing.xs),
               _profileSurface(
@@ -361,7 +361,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleSmall
-                                      ?.copyWith(fontWeight: FontWeight.w800))),
+                                      ?.copyWith(fontWeight: FontWeight.w700))),
                         ]),
                         const SizedBox(height: DsSpacing.sm),
                         _levelChoice(
@@ -380,7 +380,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   )),
               const SizedBox(height: DsSpacing.xs),
               if (widget.protectedApps.isEmpty)
@@ -415,7 +415,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                                           .textTheme
                                           .titleSmall
                                           ?.copyWith(
-                                              fontWeight: FontWeight.w800)),
+                                              fontWeight: FontWeight.w700)),
                                   Text(
                                       'Saved level: ${ProfileText.levelName(app.securityLevel)}',
                                       style: secondary),
@@ -444,8 +444,6 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
                   key: const Key('profile_editor_kept'),
                   style: secondary,
                 ),
-              const SizedBox(height: DsSpacing.sm),
-              Text(ProfileText.suggestionNote, style: secondary),
               if (_message case final String message) ...<Widget>[
                 const SizedBox(height: DsSpacing.md),
                 Text(
@@ -474,7 +472,7 @@ class _ProfileEditorScreenState extends State<ProfileEditorScreen> {
     return DsCard(
       color: dark ? const Color(0xFF0A1D43) : Colors.white,
       borderColor: dark ? const Color(0xFF183A70) : const Color(0xFFC5D6EC),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       child: child,
     );
   }

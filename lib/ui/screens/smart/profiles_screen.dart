@@ -196,7 +196,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800)),
+                  ?.copyWith(fontWeight: FontWeight.w700)),
           backgroundColor: Theme.of(context).brightness == Brightness.dark
               ? const Color(0xFF061638)
               : null),
@@ -277,7 +277,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
-                  ?.copyWith(fontWeight: FontWeight.w800))),
+                  ?.copyWith(fontWeight: FontWeight.w700))),
       const SizedBox(height: DsSpacing.sm),
       for (final SecurityProfile p in set.profiles) ...<Widget>[
         _tile(context, set, p, status),
@@ -349,7 +349,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800),
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: DsSpacing.xxs),
                 Text(ProfileText.summary(active), style: secondary),
@@ -424,7 +424,7 @@ class _ProfilesScreenState extends State<ProfilesScreen> {
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w800),
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   const SizedBox(height: DsSpacing.xxs),

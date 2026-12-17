@@ -12,13 +12,13 @@ abstract final class DsTypography {
     return TextTheme(
       displayLarge: const TextStyle(
         fontSize: 44,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         height: 1.1,
         letterSpacing: -0.5,
       ),
       displaySmall: const TextStyle(
         fontSize: 36,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w700,
         height: 1.15,
         letterSpacing: -0.3,
       ),

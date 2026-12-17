@@ -1123,7 +1123,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                   'New Apps to Review',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w700,
-                        fontSize: 15.5,
+                        fontSize: 16,
                         color: context.dsColors.textPrimary,
                       ),
                 ),
@@ -1400,7 +1400,7 @@ class _AppsScreenState extends State<AppsScreen> with WidgetsBindingObserver {
                       style: ButtonStyle(
                         padding:
                             const WidgetStatePropertyAll<EdgeInsetsGeometry>(
-                                EdgeInsets.symmetric(horizontal: 10)),
+                                EdgeInsets.symmetric(horizontal: 8)),
                         textStyle: WidgetStatePropertyAll<TextStyle?>(
                           // Fits All/Protected/Unprotected with counts on a
                           // 360dp screen without clipping; button role
@@ -2133,7 +2133,7 @@ class _AppRowSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: 5),
+        margin: const EdgeInsets.only(bottom: 4),
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(14),
@@ -2181,11 +2181,11 @@ class _MessageCard extends StatelessWidget {
                 ExcludeSemantics(
                   child: Image.asset(
                     asset!,
-                    width: 132,
-                    height: 132,
+                    width: 96,
+                    height: 96,
                     fit: BoxFit.contain,
                     cacheWidth:
-                        (132 * MediaQuery.devicePixelRatioOf(context)).round(),
+                        (96 * MediaQuery.devicePixelRatioOf(context)).round(),
                     filterQuality: FilterQuality.medium,
                   ),
                 )

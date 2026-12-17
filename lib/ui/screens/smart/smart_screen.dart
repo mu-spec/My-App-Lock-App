@@ -255,7 +255,7 @@ class _SmartScreenState extends State<SmartScreen> {
                                   fontSize: 26,
                                   fontWeight: FontWeight.w700,
                                 )),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 8),
                         Text(SmartScreen.description,
                             style: Theme.of(context)
                                 .textTheme
@@ -400,7 +400,7 @@ class _SmartScreenState extends State<SmartScreen> {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800)),
+                      ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: DsSpacing.xs),
               Text(SmartRuleText.emptyBody,
                   textAlign: TextAlign.center,
@@ -517,7 +517,7 @@ class _SmartScreenState extends State<SmartScreen> {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800)),
+                      ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: DsSpacing.xxs),
               Text(detail,
                   key: const Key('smart_profile_detail'), style: secondary),
@@ -619,7 +619,7 @@ class _SmartScreenState extends State<SmartScreen> {
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w800)),
+                      ?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 3),
               Text(
                   '${SmartRuleText.days(rule.days)} · ${SmartRuleText.time(rule.time)}',
@@ -687,7 +687,7 @@ class _SmartSections extends StatelessWidget {
             child: Semantics(
                 selected: true,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
                       gradient: LinearGradient(colors: <Color>[

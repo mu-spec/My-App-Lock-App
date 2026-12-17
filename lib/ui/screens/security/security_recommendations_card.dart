@@ -319,7 +319,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     final Color color = tone.colorOf(context.dsColors);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(DsRadii.pill),
@@ -329,7 +329,7 @@ class _Tag extends StatelessWidget {
         label,
         style: TextStyle(
           color: color,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w600,
         ),
       ),

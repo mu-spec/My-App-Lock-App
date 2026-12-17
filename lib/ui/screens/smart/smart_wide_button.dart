@@ -55,7 +55,7 @@ class SmartWideButton extends StatelessWidget {
             : Icon(icon, size: 18),
         label: Text(label,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w800)),
+            style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     );
   }

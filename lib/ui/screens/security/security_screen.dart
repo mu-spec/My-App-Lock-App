@@ -1367,7 +1367,7 @@ class _SecurityNavRow extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(15),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(children: <Widget>[
               if (!large) ...<Widget>[
                 PremiumIconTile(icon: icon, size: 44, accent: palette.primary),

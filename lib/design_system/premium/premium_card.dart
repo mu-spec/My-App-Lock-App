@@ -49,7 +49,7 @@ class PremiumCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: isDark
-              ? const <Color>[Color(0xFF0A1D43), Color(0xFF071431)]
+              ? const <Color>[Color(0xFF0A1D43), Color(0xFF061638)]
               : const <Color>[Color(0xFFFFFFFF), Color(0xFFF6F9FF)],
         ),
         borderRadius: BorderRadius.circular(borderRadius),

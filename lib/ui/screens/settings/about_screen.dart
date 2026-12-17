@@ -94,7 +94,7 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Text(appName,
                     textAlign: TextAlign.center,
                     style: Theme.of(context)
@@ -145,7 +145,7 @@ class AboutScreen extends StatelessWidget {
               key: const Key('about_licenses'),
               color: surface,
               borderColor: border,
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               onTap: () => showLicensePage(
                   context: context,
                   applicationName: appName,

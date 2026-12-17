@@ -47,7 +47,7 @@ abstract final class DsInputDecor {
       focusedErrorBorder: base.copyWith(
         borderSide: BorderSide(color: palette.danger, width: 1.6),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     );
   }
 

@@ -8,14 +8,10 @@ import 'smart_rule_change.dart';
 /// and confirmed facts only; nothing here claims a rule is active now.
 abstract final class SmartRuleText {
   static const String heading = 'Smart Rules';
-  static const String intro =
-      'Raise protection on a schedule. Rules never unlock apps or lower '
-      'saved levels.';
+  static const String intro = 'Rules never lower protection.';
   static const String create = 'Create Smart Rule';
-  static const String emptyTitle = 'No Smart Rules yet';
-  static const String emptyBody =
-      'Create a rule to require Sensitive or Critical protection at set '
-      'times, for example for banking apps on weekdays.';
+  static const String emptyTitle = 'No rules yet';
+  static const String emptyBody = 'Schedule stronger protection for your apps.';
   static const String loading = 'Loading Smart Rules';
   static const String loadFailed = 'Couldn\'t load your Smart Rules.';
   static const String corrupt =

@@ -455,7 +455,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800)),
+                  ?.copyWith(fontWeight: FontWeight.w700)),
         ),
         body: DecoratedBox(
           decoration: BoxDecoration(
@@ -680,7 +680,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
           onTap: _saving ? null : toggle,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Row(children: <Widget>[
@@ -702,7 +702,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
                           style: Theme.of(context)
                               .textTheme
                               .titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w800)),
+                              ?.copyWith(fontWeight: FontWeight.w700)),
                       Text(subtitle,
                           style: Theme.of(context)
                               .textTheme
@@ -774,14 +774,14 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
           child: Text(SmartRuleText.dayShort(day),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: _days.contains(day)
                     ? context.dsColors.onPrimary
                     : context.dsColors.textPrimary,
               )),
         ),
         labelPadding:
-            compact ? const EdgeInsets.symmetric(horizontal: 6) : null,
+            compact ? const EdgeInsets.symmetric(horizontal: 8) : null,
         padding: compact ? EdgeInsets.zero : null,
         showCheckmark: false,
         selectedColor: context.dsColors.primary,
@@ -831,7 +831,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
                 style: Theme.of(context)
                     .textTheme
                     .titleSmall
-                    ?.copyWith(fontWeight: FontWeight.w800)),
+                    ?.copyWith(fontWeight: FontWeight.w700)),
             value: _allDay,
             onChanged: _saving ? null : (bool v) => setState(() => _allDay = v),
           ),
@@ -863,7 +863,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
       required VoidCallback? onTap}) {
     return ListTile(
       key: key,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
       title: Text(title,
           style: Theme.of(context)
               .textTheme
@@ -873,7 +873,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
           style: Theme.of(context)
               .textTheme
               .titleMedium
-              ?.copyWith(fontWeight: FontWeight.w800)),
+              ?.copyWith(fontWeight: FontWeight.w700)),
       trailing:
           Icon(Icons.expand_more_rounded, color: context.dsColors.primary),
       onTap: onTap,
@@ -914,7 +914,7 @@ class _SmartRuleEditorScreenState extends State<SmartRuleEditorScreen> {
               ),
               title: Text(action.label,
                   style: TextStyle(
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: _levelAccent(context, action),
                   )),
               subtitle: Text(SmartRuleText.actionDescription(action)),

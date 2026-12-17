@@ -85,7 +85,7 @@ class DsSegmented<T> extends StatelessWidget {
         ),
         textStyle: WidgetStatePropertyAll<TextStyle?>(
           Theme.of(context).textTheme.labelMedium?.copyWith(
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
         ),
