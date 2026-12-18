@@ -728,7 +728,7 @@ class _ProtectionStatusCard extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         LayoutBuilder(builder: (context, constraints) {
           // Side-by-side wherever the artwork and copy genuinely fit
           // (measured AFTER the card's own padding — a normal 360dp
@@ -785,91 +785,110 @@ class _ProtectionStatusCard extends StatelessWidget {
                   ),
                 )
               : null;
-          final Widget actions = Wrap(
-            alignment: WrapAlignment.start,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 6,
-            runSpacing: 4,
-            children: <Widget>[
-              if (available && primaryLabel.isNotEmpty)
-                _HomePrimaryButton(
+          final Widget? primary = available && primaryLabel.isNotEmpty
+              ? _HomePrimaryButton(
                   label: primaryLabel,
                   chevron: primaryOpensApps,
                   onPressed: primaryOpensApps
                       ? () => onNavigate?.call(1)
                       : onOpenDetails,
-                ),
-              if (secured)
-                _HomeTextAction(
-                  label: 'View details',
-                  onPressed: onOpenDetails,
                 )
-              else if (noApps && report != null)
-                _HomeTextAction(
-                  label: 'Fix protection',
-                  onPressed: onOpenDetails,
-                ),
-              if (available)
-                TextButton(
-                  key: const Key('home_check_again'),
-                  onPressed: checking
-                      ? null
-                      : () {
-                          unawaited(health!.refresh(afterChange: true));
-                          unawaited(onRefreshSummary());
-                        },
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    foregroundColor: p.textSecondary,
-                    // Compact secondary text action — no border or fill;
-                    // the primary pill keeps the emphasis (48dp target).
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    textStyle: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600),
+              : null;
+          final List<Widget> secondaries = <Widget>[
+            if (secured)
+              _HomeTextAction(
+                label: 'View details',
+                onPressed: onOpenDetails,
+              )
+            else if (noApps && report != null)
+              _HomeTextAction(
+                label: 'Fix protection',
+                onPressed: onOpenDetails,
+              ),
+            if (available)
+              TextButton(
+                key: const Key('home_check_again'),
+                onPressed: checking
+                    ? null
+                    : () {
+                        unawaited(health!.refresh(afterChange: true));
+                        unawaited(onRefreshSummary());
+                      },
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  foregroundColor: p.textSecondary,
+                  // Compact secondary text action — no border or fill;
+                  // the primary pill keeps the emphasis (48dp target).
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(checking ? 'Checking…' : 'Check again'),
+                  textStyle: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600),
                 ),
-            ],
-          );
+                child: Text(checking ? 'Checking…' : 'Check again'),
+              ),
+          ];
           final Widget art = _StatusArt(asset: _artPath(status));
-          if (wide) {
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      message,
-                      if (issueChip != null) ...<Widget>[
-                        const SizedBox(height: 6),
-                        issueChip,
-                      ],
-                      const SizedBox(height: 8),
-                      actions,
+          // Main content: supporting message and primary action on the
+          // left, premium shield artwork on the right (stacked for
+          // accessibility / narrow-viewport reflow).
+          final Widget mainContent = wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          message,
+                          if (issueChip != null) ...<Widget>[
+                            const SizedBox(height: 6),
+                            issueChip,
+                          ],
+                          if (primary != null) ...<Widget>[
+                            const SizedBox(height: 6),
+                            primary,
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    art,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    message,
+                    if (issueChip != null) ...<Widget>[
+                      const SizedBox(height: 6),
+                      issueChip,
                     ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                art,
-              ],
-            );
-          }
+                    if (primary != null) ...<Widget>[
+                      const SizedBox(height: 6),
+                      primary,
+                    ],
+                    const SizedBox(height: 8),
+                    Center(child: art),
+                  ],
+                );
+          if (secondaries.isEmpty) return mainContent;
+          // ONE horizontal row of secondary actions spans the full card
+          // width below the main content, under a subtle separator —
+          // never stacked vertically at normal widths. Wrap reflows for
+          // accessibility while every action keeps its 48dp target.
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              message,
-              if (issueChip != null) ...<Widget>[
-                const SizedBox(height: 6),
-                issueChip,
-              ],
-              const SizedBox(height: 8),
-              actions,
-              const SizedBox(height: 10),
-              Center(child: art),
+              mainContent,
+              const SizedBox(height: 4),
+              Divider(height: 1, thickness: 1, color: p.border),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                runSpacing: 4,
+                children: secondaries,
+              ),
             ],
           );
         }),
@@ -897,7 +916,7 @@ class _ProtectionStatusCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: motion
           ? TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: 1),
@@ -952,8 +971,10 @@ class _StatusArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double dpr = MediaQuery.devicePixelRatioOf(context);
-    // ~100dp artwork bounds (reference scale) with restrained lighting.
-    final double size = 100;
+    // ~88dp artwork bounds — keeps the ordinary hero near the
+    // approved 180-200dp height without shrinking the shield's
+    // presence beside the copy.
+    final double size = 88;
     return ExcludeSemantics(
       child: Image.asset(
         asset,
@@ -993,10 +1014,18 @@ class _StatsPanel extends StatelessWidget {
     final String appsValue = appsKnown ? (appSummary!.total.toString()) : '—';
     final String rulesValue = ruleCount?.toString() ?? '—';
 
-    // Genuine issue findings: a verified zero reads as an applicable
-    // status, unknown stays "—" — never a fabricated zero. The label is
-    // the single column identity ("Issues"/"Issue") in every state so
-    // the row reads cleanly without repeating the value.
+    // Genuine protection failures only. Advisory findings (battery-
+    // saver notes, biometric availability) never change the health
+    // state — they are optional limitations surfaced in the Security
+    // Center, not protection issues — so this column counts what
+    // actually limits protection, never reads a failure as "All Good"
+    // and never fabricates a zero: unknown stays "—".
+    final List<HealthIssue> failures = report == null
+        ? const <HealthIssue>[]
+        : report.issues
+            .where(
+                (HealthIssue i) => i.severity != HealthIssueSeverity.advisory)
+            .toList();
     final String issuesValue;
     final String issuesLabel;
     final Color issuesColor;
@@ -1004,13 +1033,13 @@ class _StatsPanel extends StatelessWidget {
       issuesValue = '—';
       issuesLabel = 'Issues';
       issuesColor = p.textSecondary;
-    } else if (report.issues.isEmpty) {
+    } else if (failures.isEmpty) {
       issuesValue = 'All Good';
       issuesLabel = 'Issues';
       issuesColor = p.success;
     } else {
-      issuesValue = report.issues.length.toString();
-      issuesLabel = report.issues.length == 1 ? 'Issue' : 'Issues';
+      issuesValue = failures.length.toString();
+      issuesLabel = failures.length == 1 ? 'Issue' : 'Issues';
       issuesColor = p.warning;
     }
 
@@ -1038,7 +1067,7 @@ class _StatsPanel extends StatelessWidget {
         value: issuesValue,
         label: issuesLabel,
         valueColor: report == null ? p.textSecondary : issuesColor,
-        statusValue: report != null && report.issues.isEmpty,
+        statusValue: report != null && failures.isEmpty,
       ),
     ];
 
