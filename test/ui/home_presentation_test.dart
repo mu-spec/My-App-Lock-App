@@ -135,11 +135,18 @@ void main() {
       expect(find.byKey(const Key('quick_access_smart')), findsOneWidget);
       expect(find.byKey(const Key('quick_access_security')), findsOneWidget);
       expect(find.byKey(const Key('quick_access_settings')), findsOneWidget);
-      // Smart Rules uses the automation/scheduling symbol family.
+      // Smart Rules uses the premium dimensional sapphire icon family
+      // (the clock asset matches the reference's Quick Action icons).
       expect(
         find.descendant(
           of: find.byKey(const Key('quick_access_smart')),
-          matching: find.byIcon(Icons.schedule_rounded),
+          matching: find.byWidgetPredicate(
+            (Widget w) =>
+                w is Image &&
+                w.image is AssetImage &&
+                (w.image as AssetImage).assetName ==
+                    'assets/home_quick_actions/qa_clock.png',
+          ),
         ),
         findsOneWidget,
       );

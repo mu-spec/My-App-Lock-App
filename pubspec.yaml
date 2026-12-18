@@ -56,7 +56,13 @@ flutter:
   assets:
     - assets/branding/launcher_foreground.png
     - assets/home_status/hero_secure.png
+    - assets/home_status/hero_shield_on.png
+    - assets/home_status/hero_shield_off.png
     - assets/home_status/status_attention.png
+    - assets/home_quick_actions/qa_padlock.png
+    - assets/home_quick_actions/qa_clock.png
+    - assets/home_quick_actions/qa_shield.png
+    - assets/home_quick_actions/qa_gear.png
     - assets/home_status/status_offline.png
     - assets/home_status/status_checking.png
     - assets/home_status/status_pending.png

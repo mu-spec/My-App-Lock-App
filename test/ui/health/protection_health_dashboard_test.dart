@@ -287,8 +287,7 @@ void main() {
         (WidgetTester tester) async {
       final _Fx fx = await _Fx.create(app: false);
       await _pumpShell(tester, fx.container);
-      expect(_inHome(find.textContaining('No apps are protected right now')),
-          findsOneWidget);
+      expect(_inHome(find.text('No apps are locked yet')), findsOneWidget);
       await _openDetails(tester);
       expect(_inDetails(find.text('Your choice')), findsOneWidget);
       expect(_inDetails(find.text('Choose apps')), findsOneWidget);

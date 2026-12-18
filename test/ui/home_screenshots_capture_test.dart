@@ -252,7 +252,7 @@ void main() {
     await pumpShell(tester, fx.container);
 
     expect(inStatus(find.text('Protection On')), findsOneWidget);
-    expect(heroAsset('assets/home_status/hero_secure.png'), findsOneWidget);
+    expect(heroAsset('assets/home_status/hero_shield_on.png'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
     final NavigationBar nav =
         tester.widget<NavigationBar>(find.byType(NavigationBar));

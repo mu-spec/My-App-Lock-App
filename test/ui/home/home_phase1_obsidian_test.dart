@@ -223,7 +223,7 @@ void main() {
                 w is Image &&
                 w.image is AssetImage &&
                 (w.image as AssetImage).assetName ==
-                    'assets/home_status/hero_secure.png',
+                    'assets/home_status/hero_shield_on.png',
           ),
         ),
         findsOneWidget,
@@ -708,10 +708,10 @@ void main() {
     });
   });
 
-  group('Phase 1 Get Started row', () {
+  group('Phase 1 empty state owned by the hero', () {
     testWidgets(
-        'appears only when genuinely no app is selected and '
-        'opens Apps', (WidgetTester tester) async {
+        'no apps: short hero copy + Choose apps, and the bottom row never '
+        'repeats it', (WidgetTester tester) async {
       final AppContainer c = await _healthyContainer(app: false);
       final List<int> navigated = <int>[];
       tester.view.physicalSize = const Size(360, 800);
@@ -728,14 +728,26 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('home_get_started')), findsOneWidget);
-      expect(find.text('Get Started'), findsOneWidget);
+      final Finder hero = find.byKey(const Key('home_protection_status'));
+      // Approved short copy for the genuine no-apps state.
+      expect(
+        find.descendant(
+            of: hero, matching: find.text('No apps are locked yet')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: hero, matching: find.text('Choose apps')),
+        findsOneWidget,
+      );
+      // "Choose apps" is never repeated across sections, and the
+      // decorative active row never appears without a verified report.
       expect(find.text('Choose apps to lock and keep them private.'),
-          findsOneWidget);
-      // Never the verified-active row without a verified report.
+          findsNothing);
+      expect(find.byKey(const Key('home_get_started')), findsNothing);
       expect(find.byKey(const Key('home_status_active_row')), findsNothing);
 
-      await tester.tap(find.byKey(const Key('home_get_started')));
+      await tester
+          .tap(find.descendant(of: hero, matching: find.text('Choose apps')));
       await tester.pumpAndSettle();
       expect(navigated, <int>[1]);
     });
@@ -776,7 +788,7 @@ void main() {
                 w is Image &&
                 w.image is AssetImage &&
                 (w.image as AssetImage).assetName ==
-                    'assets/illustrations/shield_padlock_hero.png',
+                    'assets/home_status/hero_shield_off.png',
           ),
         ),
         findsOneWidget,
@@ -790,7 +802,7 @@ void main() {
                 w is Image &&
                 w.image is AssetImage &&
                 (w.image as AssetImage).assetName ==
-                    'assets/home_status/hero_secure.png',
+                    'assets/home_status/hero_shield_on.png',
           ),
         ),
         findsNothing,

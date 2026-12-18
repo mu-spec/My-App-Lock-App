@@ -310,10 +310,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     const SizedBox(height: 12),
                     _quickActions(onNavigate),
                     const SizedBox(height: 12),
-                    // One compact bottom row: Get Started (genuinely no
-                    // apps), a genuine Security Center recommendation, or
-                    // Protection is active (verified only, never over a
-                    // genuine recommendation).
+                    // One compact bottom row: a genuine Security Center
+                    // recommendation, Protection is active (verified
+                    // only, never over a recommendation), or Get Started
+                    // when the hero cannot act — the hero owns the empty
+                    // state so "Choose apps" is never repeated across
+                    // sections.
                     ..._bottomRow(onNavigate, p),
                     // Developer diagnostics — gated exactly as before
                     // (the gate check must precede the card in source).
@@ -446,25 +448,43 @@ class _HomeScreenState extends State<HomeScreen> {
       final double width =
           columns == 1 ? available : (available - gap) / columns;
 
-      const List<(Key, IconData, String, int)> actions =
-          <(Key, IconData, String, int)>[
-        (Key('quick_access_apps'), Icons.lock_rounded, 'Lock Apps', 1),
-        (Key('quick_access_smart'), Icons.schedule_rounded, 'Smart Rules', 2),
+      // One premium dimensional sapphire icon family (padlock, clock,
+      // shield, gear) — same material, perspective and size, matching
+      // the approved reference instead of flat generic glyphs.
+      const List<(Key, String, String, int)> actions =
+          <(Key, String, String, int)>[
+        (
+          Key('quick_access_apps'),
+          'assets/home_quick_actions/qa_padlock.png',
+          'Lock Apps',
+          1
+        ),
+        (
+          Key('quick_access_smart'),
+          'assets/home_quick_actions/qa_clock.png',
+          'Smart Rules',
+          2
+        ),
         (
           Key('quick_access_security'),
-          Icons.shield_rounded,
+          'assets/home_quick_actions/qa_shield.png',
           'Security Center',
           3
         ),
-        (Key('quick_access_settings'), Icons.settings_rounded, 'Settings', 4),
+        (
+          Key('quick_access_settings'),
+          'assets/home_quick_actions/qa_gear.png',
+          'Settings',
+          4
+        ),
       ];
 
-      Widget tile((Key, IconData, String, int) action) => SizedBox(
+      Widget tile((Key, String, String, int) action) => SizedBox(
             key: action.$1,
             width: columns == 1 ? null : width,
             height: largeText ? null : 80,
             child: _QuickTile(
-              icon: action.$2,
+              asset: action.$2,
               label: action.$3,
               onTap: () => onNavigate?.call(action.$4),
             ),
@@ -505,8 +525,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   /// The single compact bottom row, in priority order:
-  /// 1. Get Started — only when genuinely no app is selected (reference
-  ///    off-state action);
+  /// 1. genuinely no app selected while the hero cannot act — Get
+  ///    Started; otherwise the hero owns the empty state ("No apps are
+  ///    locked yet" + Choose apps) so "Choose apps" is never repeated
+  ///    across sections (a distinct PIN-setup recommendation may still
+  ///    appear beside it);
   /// 2. a genuine Security Center recommendation — never suppressed by
   ///    the decorative verified-active row;
   /// 3. "Protection is active" — only when the health monitor has
@@ -514,20 +537,31 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 4. nothing at all.
   List<Widget> _bottomRow(ValueChanged<int>? onNavigate, HomePalette p) {
     final bool appsReady = _appsLoad == ScoreSourceState.loaded;
-    if (appsReady && (_levelSummary?.isEmpty ?? false)) {
-      return <Widget>[
-        _StatusRow(
-          key: const Key('home_get_started'),
-          icon: Icons.lightbulb_rounded,
-          accent: p.warning,
-          title: 'Get Started',
-          message: 'Choose apps to lock and keep them private.',
-          onTap: () => onNavigate?.call(1),
-        ),
-      ];
-    }
+    final bool noApps = appsReady && (_levelSummary?.isEmpty ?? false);
     final SecurityCenterRecommendation? rec = _topRecommendation(_health);
-    if (rec != null) {
+    if (noApps) {
+      if (!(_health?.available ?? false)) {
+        return <Widget>[
+          _StatusRow(
+            key: const Key('home_get_started'),
+            icon: Icons.lightbulb_rounded,
+            accent: p.warning,
+            title: 'Get Started',
+            message: 'Choose apps to lock and keep them private.',
+            onTap: () => onNavigate?.call(1),
+          ),
+        ];
+      }
+      // Distinct setup advice (PIN/pattern) may still appear; app-
+      // selection advice never repeats what the hero already offers.
+      if (rec != null && rec.kind == RecommendationKind.setupCredential) {
+        return <Widget>[
+          _RecommendationCard(rec: rec, onNavigate: onNavigate),
+        ];
+      }
+      return const <Widget>[];
+    }
+    if (rec != null && rec.kind != RecommendationKind.setupApps) {
       return <Widget>[_RecommendationCard(rec: rec, onNavigate: onNavigate)];
     }
     final HealthStatusView status = HealthPresentation.status(
@@ -629,6 +663,20 @@ class _ProtectionStatusCard extends StatelessWidget {
             _ => p.textSecondary,
           };
     final bool motion = !MediaQuery.disableAnimationsOf(context);
+    final bool largeText = MediaQuery.textScalerOf(context).scale(14) > 18;
+    // One short supporting message: the genuine health copy, with the
+    // lengthy no-apps paragraph replaced by the approved short form when
+    // (and only when) no app is genuinely selected.
+    String displayMessage = status.message;
+    final bool userChoiceNoApps =
+        noApps && status.message.startsWith('No apps are protected');
+    if (userChoiceNoApps) displayMessage = 'No apps are locked yet';
+    // The top-issue chip is dropped when it only repeats what the status
+    // message already says (setup / no-apps states); distinct actionable
+    // findings stay available through the protection details screen.
+    final bool chipRedundant =
+        userChoiceNoApps || status.message.startsWith('Setup is not finished');
+    final bool showChip = problems.isNotEmpty && !chipRedundant;
 
     final Widget heroBody = Column(
       key: const Key('home_protection_status'),
@@ -651,52 +699,99 @@ class _ProtectionStatusCard extends StatelessWidget {
         Semantics(
           container: true,
           label: 'Protection status: ${displayTitle(status)}',
-          child: LayoutBuilder(builder: (context, constraints) {
-            // Side-by-side wherever the artwork and copy genuinely fit
-            // (measured AFTER the card's own padding — a normal 360dp
-            // phone qualifies); stack only when text scale or a narrow
-            // viewport truly requires it.
-            final bool largeText =
-                MediaQuery.textScalerOf(context).scale(14) > 18;
-            final bool wide = constraints.maxWidth >= 270 && !largeText;
-            final Widget textCol = _StatusCopy(
-              status: status,
-              displayTitle: displayTitle(status),
-              color: tone,
-              problems: problems,
-              motion: motion,
-              secured: secured,
-            );
-            final Widget art = _StatusArt(asset: _artPath(status));
-            if (wide) {
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(child: textCol),
-                  const SizedBox(width: 12),
-                  art,
-                ],
-              );
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                textCol,
-                const SizedBox(height: 12),
-                Center(child: art),
+          child: Row(
+            children: <Widget>[
+              if (secured) ...<Widget>[
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 24,
+                  color: p.success,
+                ),
+                const SizedBox(width: 8),
               ],
-            );
-          }),
+              Flexible(
+                child: Text(
+                  displayTitle(status),
+                  // One line at normal widths — the heading spans the
+                  // full card, never the narrow illustration column.
+                  maxLines: largeText ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    // Protection-status role: 24sp, weight 700.
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                    color: p.textPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
-        if (available && primaryLabel.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Wrap(
-              alignment: WrapAlignment.start,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 10,
-              runSpacing: 8,
-              children: <Widget>[
+        const SizedBox(height: 6),
+        LayoutBuilder(builder: (context, constraints) {
+          // Side-by-side wherever the artwork and copy genuinely fit
+          // (measured AFTER the card's own padding — a normal 360dp
+          // phone qualifies); stack only when text scale or a narrow
+          // viewport truly requires it.
+          final bool wide = constraints.maxWidth >= 270 && !largeText;
+          final Widget messageText = Text(
+            displayMessage,
+            key: const Key('home_status_message'),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              // Supporting text: 14sp, weight 400.
+              fontSize: 14,
+              fontWeight: FontWeight.w400,
+              height: 1.4,
+              color: p.textSecondary,
+            ),
+          );
+          final Widget message = motion
+              ? AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  switchInCurve: Curves.easeOut,
+                  switchOutCurve: Curves.easeIn,
+                  transitionBuilder: (Widget child, Animation<double> a) =>
+                      FadeTransition(opacity: a, child: child),
+                  child: KeyedSubtree(
+                    key: ValueKey<String>(displayMessage),
+                    child: messageText,
+                  ),
+                )
+              : messageText;
+          final Widget? issueChip = showChip
+              ? Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: tone.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: tone.withValues(alpha: .35)),
+                  ),
+                  child: Text(
+                    problems.length == 1
+                        ? HealthPresentation.issue(problems.first).title
+                        : '${HealthPresentation.issue(problems.first).title} '
+                            '(+${problems.length - 1} more)',
+                    key: const Key('home_top_issue'),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.3,
+                      color: tone == p.textSecondary ? p.textPrimary : tone,
+                    ),
+                  ),
+                )
+              : null;
+          final Widget actions = Wrap(
+            alignment: WrapAlignment.start,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 6,
+            runSpacing: 4,
+            children: <Widget>[
+              if (available && primaryLabel.isNotEmpty)
                 _HomePrimaryButton(
                   label: primaryLabel,
                   chevron: primaryOpensApps,
@@ -704,16 +799,17 @@ class _ProtectionStatusCard extends StatelessWidget {
                       ? () => onNavigate?.call(1)
                       : onOpenDetails,
                 ),
-                if (secured)
-                  _HomeOutlinedButton(
-                    label: 'View details',
-                    onPressed: onOpenDetails,
-                  )
-                else if (noApps && report != null)
-                  _HomeOutlinedButton(
-                    label: 'Fix protection',
-                    onPressed: onOpenDetails,
-                  ),
+              if (secured)
+                _HomeTextAction(
+                  label: 'View details',
+                  onPressed: onOpenDetails,
+                )
+              else if (noApps && report != null)
+                _HomeTextAction(
+                  label: 'Fix protection',
+                  onPressed: onOpenDetails,
+                ),
+              if (available)
                 TextButton(
                   key: const Key('home_check_again'),
                   onPressed: checking
@@ -724,24 +820,59 @@ class _ProtectionStatusCard extends StatelessWidget {
                         },
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 18),
-                    foregroundColor: p.textPrimary,
-                    side: BorderSide(
-                      color: p.textSecondary.withValues(alpha: .40),
-                      width: 1.25,
-                    ),
-                    // Premium rounded-rectangle secondary button (r12).
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    foregroundColor: p.textSecondary,
+                    // Compact secondary text action — no border or fill;
+                    // the primary pill keeps the emphasis (48dp target).
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                     ),
                     textStyle: const TextStyle(
-                        fontSize: 15, fontWeight: FontWeight.w600),
+                        fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                   child: Text(checking ? 'Checking…' : 'Check again'),
                 ),
+            ],
+          );
+          final Widget art = _StatusArt(asset: _artPath(status));
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      message,
+                      if (issueChip != null) ...<Widget>[
+                        const SizedBox(height: 6),
+                        issueChip,
+                      ],
+                      const SizedBox(height: 8),
+                      actions,
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                art,
               ],
-            ),
-          ),
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              message,
+              if (issueChip != null) ...<Widget>[
+                const SizedBox(height: 6),
+                issueChip,
+              ],
+              const SizedBox(height: 8),
+              actions,
+              const SizedBox(height: 10),
+              Center(child: art),
+            ],
+          );
+        }),
       ],
     );
 
@@ -766,7 +897,7 @@ class _ProtectionStatusCard extends StatelessWidget {
           ),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: motion
           ? TweenAnimationBuilder<double>(
               tween: Tween<double>(begin: 0, end: 1),
@@ -785,15 +916,15 @@ class _ProtectionStatusCard extends StatelessWidget {
     );
   }
 
-  /// Genuine artwork per state, inspected from the PNG contents: the
-  /// verified state shows the check-mark shield (`hero_secure.png`); the
-  /// reference's padlock shield with its subtle glow represents the off
-  /// state (`shield_padlock_hero.png`) — Protection Off never shows a
-  /// success-check illustration; every other state keeps its own genuine
-  /// illustration.
+  /// Genuine artwork per state. On and Off share one premium
+  /// dimensional sapphire shield family (same geometry, perspective,
+  /// material, scale and lighting — generated Home assets); only the
+  /// central symbol changes: success check for verified, padlock for
+  /// every genuine Protection Off state. Checking / attention / pending
+  /// keep their own genuine illustrations.
   static String _artPath(HealthStatusView status) {
     if (status.title == HealthPresentation.secureTitle) {
-      return 'assets/home_status/hero_secure.png';
+      return 'assets/home_status/hero_shield_on.png';
     }
     return switch (status.title) {
       HealthPresentation.checkingTitle =>
@@ -801,9 +932,7 @@ class _ProtectionStatusCard extends StatelessWidget {
       HealthPresentation.attentionTitle =>
         'assets/home_status/status_attention.png',
       HealthPresentation.offlineTitle =>
-        status.level == SecurityLevel.vulnerable
-            ? 'assets/home_status/status_offline.png'
-            : 'assets/illustrations/shield_padlock_hero.png',
+        'assets/home_status/hero_shield_off.png',
       // "Status unavailable": a failed check reads as unable-to-verify,
       // while "has not been checked yet" is genuinely pending.
       HealthPresentation.unavailableTitle =>
@@ -815,112 +944,6 @@ class _ProtectionStatusCard extends StatelessWidget {
   }
 }
 
-/// Heading + genuine message + top-issue chip. The heading wraps naturally
-/// (long state titles must never clip) and cross-fades on state changes.
-class _StatusCopy extends StatelessWidget {
-  const _StatusCopy({
-    required this.status,
-    required this.displayTitle,
-    required this.color,
-    required this.problems,
-    required this.motion,
-    required this.secured,
-  });
-
-  final HealthStatusView status;
-  final String displayTitle;
-  final Color color;
-  final List<HealthIssue> problems;
-  final bool motion;
-  final bool secured;
-
-  @override
-  Widget build(BuildContext context) {
-    final HomePalette p = HomePalette.of(context);
-    final Widget heading = Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: <Widget>[
-        if (secured) ...<Widget>[
-          Icon(
-            Icons.check_circle_rounded,
-            size: 24,
-            color: p.success,
-          ),
-          const SizedBox(width: 8),
-        ],
-        Flexible(
-          child: Text(
-            displayTitle,
-            style: TextStyle(
-              // Protection-status role: 24sp, weight 700.
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              height: 1.15,
-              color: p.textPrimary,
-            ),
-          ),
-        ),
-      ],
-    );
-    final Widget column = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        heading,
-        const SizedBox(height: 8),
-        Text(
-          status.message,
-          style: TextStyle(
-            // Supporting text: 14sp, weight 400.
-            fontSize: 14,
-            fontWeight: FontWeight.w400,
-            height: 1.4,
-            color: p.textSecondary,
-          ),
-        ),
-        if (problems.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .14),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: color.withValues(alpha: .35)),
-            ),
-            child: Text(
-              problems.length == 1
-                  ? HealthPresentation.issue(problems.first).title
-                  : '${HealthPresentation.issue(problems.first).title} '
-                      '(+${problems.length - 1} more)',
-              key: const Key('home_top_issue'),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-                color: color == p.textSecondary ? p.textPrimary : color,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-    if (!motion) return column;
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
-      switchInCurve: Curves.easeOut,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: child,
-      ),
-      child: KeyedSubtree(
-        key: ValueKey<String>('${status.title}|${status.message}'),
-        child: column,
-      ),
-    );
-  }
-}
-
 /// Decorative 3D state illustration (genuine RGBA asset, no background).
 class _StatusArt extends StatelessWidget {
   const _StatusArt({required this.asset});
@@ -929,7 +952,8 @@ class _StatusArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final double dpr = MediaQuery.devicePixelRatioOf(context);
-    final double size = 120;
+    // ~100dp artwork bounds (reference scale) with restrained lighting.
+    final double size = 100;
     return ExcludeSemantics(
       child: Image.asset(
         asset,
@@ -970,17 +994,19 @@ class _StatsPanel extends StatelessWidget {
     final String rulesValue = ruleCount?.toString() ?? '—';
 
     // Genuine issue findings: a verified zero reads as an applicable
-    // status, unknown stays "—" — never a fabricated zero.
+    // status, unknown stays "—" — never a fabricated zero. The label is
+    // the single column identity ("Issues"/"Issue") in every state so
+    // the row reads cleanly without repeating the value.
     final String issuesValue;
     final String issuesLabel;
     final Color issuesColor;
     if (report == null) {
       issuesValue = '—';
-      issuesLabel = 'Health findings';
+      issuesLabel = 'Issues';
       issuesColor = p.textSecondary;
     } else if (report.issues.isEmpty) {
       issuesValue = 'All Good';
-      issuesLabel = 'No issues';
+      issuesLabel = 'Issues';
       issuesColor = p.success;
     } else {
       issuesValue = report.issues.length.toString();
@@ -1119,18 +1145,25 @@ class _StatCell extends StatelessWidget {
         children: <Widget>[
           Icon(icon, size: 20, color: iconColor),
           const SizedBox(height: 6),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.fade,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              // Statistics number: 24sp, weight 700 (status text steps
-              // down so it never clips in one column).
-              fontSize: statusValue ? 16 : 24,
-              fontWeight: FontWeight.w700,
-              color: valueColor,
-              height: 1.1,
+          // Fixed-height value band: 24sp numbers and the 16sp status
+          // text share one row, so all three columns align exactly.
+          SizedBox(
+            height: 28,
+            child: Center(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  // Statistics number: 24sp, weight 700 (status text
+                  // steps down so it never clips in one column).
+                  fontSize: statusValue ? 16 : 24,
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                  height: 1.1,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 4),
@@ -1237,23 +1270,45 @@ class _StatusRow extends StatelessWidget {
   }
 }
 
-/// Genuine recommendation row — the Security Center's first item, same
-/// wording; the action opens the Security tab where it is handled.
+/// Genuine recommendation row — concise everyday wording for Home; the
+/// full recommendation rationale and every action stay in the Security
+/// Center (this row's destination).
 class _RecommendationCard extends StatelessWidget {
   const _RecommendationCard({required this.rec, required this.onNavigate});
 
   final SecurityCenterRecommendation rec;
   final ValueChanged<int>? onNavigate;
 
+  static String _firstSentence(String reason) {
+    final String first = reason.split('. ').first;
+    return first.endsWith('.') ? first : '$first.';
+  }
+
   @override
   Widget build(BuildContext context) {
     final HomePalette p = HomePalette.of(context);
+    final (String title, String message) = switch (rec.kind) {
+      RecommendationKind.levels => (
+          'Improve protection',
+          rec.levels.length == 1
+              ? 'Review protection for 1 app'
+              : 'Review protection for ${rec.levels.length} apps',
+        ),
+      RecommendationKind.relock => (
+          'Improve protection',
+          (rec.relock?.affectedApps ?? 1) == 1
+              ? 'Review protection for 1 app'
+              : 'Review protection for ${rec.relock?.affectedApps ?? 1} apps',
+        ),
+      RecommendationKind.health => ('Improve protection', rec.title),
+      _ => (rec.title, _firstSentence(rec.reason)),
+    };
     return _StatusRow(
       key: const Key('home_recommendation'),
       icon: Icons.lightbulb_rounded,
       accent: p.primary,
-      title: rec.title,
-      message: rec.reason,
+      title: title,
+      message: message,
       onTap: () => onNavigate?.call(3),
     );
   }
@@ -1261,11 +1316,11 @@ class _RecommendationCard extends StatelessWidget {
 
 class _QuickTile extends StatelessWidget {
   const _QuickTile({
-    required this.icon,
+    required this.asset,
     required this.label,
     required this.onTap,
   });
-  final IconData icon;
+  final String asset;
   final String label;
   final VoidCallback onTap;
 
@@ -1292,7 +1347,7 @@ class _QuickTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
                 _HomeIconTile(
-                  icon: icon,
+                  asset: asset,
                   accent: p.primary,
                   size: 44,
                 ),
@@ -1397,10 +1452,11 @@ class _HomePrimaryButton extends StatelessWidget {
   }
 }
 
-/// Outlined secondary action (Home only): ≥48dp, r12, neutral ink on a
-/// subtle hairline.
-class _HomeOutlinedButton extends StatelessWidget {
-  const _HomeOutlinedButton({required this.label, required this.onPressed});
+/// Compact secondary text action (Home only): ≥48dp touch target, no
+/// border or fill — the primary pill keeps the emphasis; 13sp w600 in
+/// the secondary ink of the active palette variant.
+class _HomeTextAction extends StatelessWidget {
+  const _HomeTextAction({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
@@ -1414,25 +1470,18 @@ class _HomeOutlinedButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(8),
           onTap: onPressed,
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: p.textSecondary.withValues(alpha: .45),
-                width: 1.25,
-              ),
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 height: 1.2,
-                color: p.textPrimary,
+                color: p.textSecondary,
               ),
             ),
           ),
@@ -1448,12 +1497,14 @@ class _HomeOutlinedButton extends StatelessWidget {
 /// brand-accent based and works on both palette variants.
 class _HomeIconTile extends StatelessWidget {
   const _HomeIconTile({
-    required this.icon,
+    this.icon,
+    this.asset,
     required this.accent,
     required this.size,
   });
 
-  final IconData icon;
+  final IconData? icon;
+  final String? asset;
   final Color accent;
   final double size;
 
@@ -1468,21 +1519,30 @@ class _HomeIconTile extends StatelessWidget {
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: <Color>[
-              accent.withValues(alpha: .20),
-              accent.withValues(alpha: .08),
+              accent.withValues(alpha: .16),
+              accent.withValues(alpha: .06),
             ],
           ),
           borderRadius: BorderRadius.circular(size * .30),
-          border: Border.all(color: accent.withValues(alpha: .30)),
+          border: Border.all(color: accent.withValues(alpha: .28)),
+          // Restrained depth — no heavy blue glow around the tile.
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: accent.withValues(alpha: .18),
-              blurRadius: 8,
+              color: accent.withValues(alpha: .10),
+              blurRadius: 6,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-        child: Icon(icon, size: size * .64, color: accent),
+        child: asset != null
+            ? Image.asset(
+                asset!,
+                width: size * .62,
+                height: size * .62,
+                fit: BoxFit.contain,
+                gaplessPlayback: true,
+              )
+            : Icon(icon!, size: size * .64, color: accent),
       ),
     );
   }
