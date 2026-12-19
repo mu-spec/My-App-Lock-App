@@ -58,6 +58,7 @@ flutter:
     - assets/home_status/hero_secure.png
     - assets/home_status/hero_shield_on.png
     - assets/home_status/hero_shield_off.png
+    - assets/home_status/hero_shield_attention.png
     - assets/home_status/status_attention.png
     - assets/home_quick_actions/qa_padlock.png
     - assets/home_quick_actions/qa_clock.png

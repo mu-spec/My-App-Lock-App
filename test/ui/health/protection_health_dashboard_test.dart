@@ -225,9 +225,12 @@ void main() {
       );
       expect(_inHome(find.text('Fix protection')), findsOneWidget);
       expect(
-        tester.widget<Text>(find.byKey(const Key('home_top_issue'))).data,
+        tester.widget<Text>(find.byKey(const Key('home_status_message'))).data,
         'Accessibility service is not turned on',
       );
+      // The generic explanation and its redundant chip are gone: the
+      // finding itself is the message (complete copy stays in details).
+      expect(find.byKey(const Key('home_top_issue')), findsNothing);
       expect(_inHome(find.text('Protection On')), findsNothing);
     });
 
@@ -305,9 +308,10 @@ void main() {
       );
       expect(_inHome(find.text('Protection On')), findsNothing);
       expect(
-        tester.widget<Text>(find.byKey(const Key('home_top_issue'))).data,
+        tester.widget<Text>(find.byKey(const Key('home_status_message'))).data,
         'Could not confirm the protection engine',
       );
+      expect(find.byKey(const Key('home_top_issue')), findsNothing);
       expect(find.textContaining('bridge down'), findsNothing,
           reason: 'no raw technical error text');
     });
@@ -602,9 +606,10 @@ void main() {
       fx.watcher.running = false;
       await _checkAgainOnHome(tester);
       expect(
-        tester.widget<Text>(find.byKey(const Key('home_top_issue'))).data,
+        tester.widget<Text>(find.byKey(const Key('home_status_message'))).data,
         'Protection service stopped',
       );
+      expect(find.byKey(const Key('home_top_issue')), findsNothing);
       await _openDetails(tester);
       final int starts = fx.watcher.startCalls;
       final int configures = fx.watcher.configureCalls;

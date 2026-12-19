@@ -670,12 +670,23 @@ class _ProtectionStatusCard extends StatelessWidget {
     String displayMessage = status.message;
     final bool userChoiceNoApps =
         noApps && status.message.startsWith('No apps are protected');
-    if (userChoiceNoApps) displayMessage = 'No apps are locked yet';
-    // The top-issue chip is dropped when it only repeats what the status
-    // message already says (setup / no-apps states); distinct actionable
-    // findings stay available through the protection details screen.
-    final bool chipRedundant =
-        userChoiceNoApps || status.message.startsWith('Setup is not finished');
+    if (userChoiceNoApps) {
+      displayMessage = 'No apps are locked yet';
+    } else if (status.title == HealthPresentation.attentionTitle &&
+        problems.isNotEmpty) {
+      // Attention required: show the actual actionable finding itself in
+      // concise, understandable language — never the repetitive generic
+      // explanation. The complete explanation stays at the existing
+      // detail destination; every genuine warning remains visible there.
+      displayMessage = HealthPresentation.issue(problems.first).title;
+    }
+    // The top-issue chip is dropped when the status message already
+    // carries the finding (attention) or the state names it (setup /
+    // no-apps). Distinct offline findings keep the chip; every complete
+    // explanation stays at the protection details screen.
+    final bool chipRedundant = userChoiceNoApps ||
+        status.title == HealthPresentation.attentionTitle ||
+        status.message.startsWith('Setup is not finished');
     final bool showChip = problems.isNotEmpty && !chipRedundant;
 
     final Widget heroBody = Column(
@@ -740,6 +751,9 @@ class _ProtectionStatusCard extends StatelessWidget {
             key: const Key('home_status_message'),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
+            // Supporting messages are always left-aligned, never
+            // centered by the switcher's default alignment.
+            textAlign: TextAlign.left,
             style: TextStyle(
               // Supporting text: 14sp, weight 400.
               fontSize: 14,
@@ -751,6 +765,7 @@ class _ProtectionStatusCard extends StatelessWidget {
           final Widget message = motion
               ? AnimatedSwitcher(
                   duration: const Duration(milliseconds: 240),
+                  alignment: Alignment.centerLeft,
                   switchInCurve: Curves.easeOut,
                   switchOutCurve: Curves.easeIn,
                   transitionBuilder: (Widget child, Animation<double> a) =>
@@ -886,6 +901,7 @@ class _ProtectionStatusCard extends StatelessWidget {
               Divider(height: 1, thickness: 1, color: p.border),
               Wrap(
                 alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 runSpacing: 4,
                 children: secondaries,
               ),
@@ -949,7 +965,7 @@ class _ProtectionStatusCard extends StatelessWidget {
       HealthPresentation.checkingTitle =>
         'assets/home_status/status_checking.png',
       HealthPresentation.attentionTitle =>
-        'assets/home_status/status_attention.png',
+        'assets/home_status/hero_shield_attention.png',
       HealthPresentation.offlineTitle =>
         'assets/home_status/hero_shield_off.png',
       // "Status unavailable": a failed check reads as unable-to-verify,
@@ -1018,8 +1034,8 @@ class _StatsPanel extends StatelessWidget {
     // saver notes, biometric availability) never change the health
     // state — they are optional limitations surfaced in the Security
     // Center, not protection issues — so this column counts what
-    // actually limits protection, never reads a failure as "All Good"
-    // and never fabricates a zero: unknown stays "—".
+    // actually limits protection: a verified zero reads as a green "0",
+    // unknown stays "—" (never a fabricated number).
     final List<HealthIssue> failures = report == null
         ? const <HealthIssue>[]
         : report.issues
@@ -1034,7 +1050,7 @@ class _StatsPanel extends StatelessWidget {
       issuesLabel = 'Issues';
       issuesColor = p.textSecondary;
     } else if (failures.isEmpty) {
-      issuesValue = 'All Good';
+      issuesValue = '0';
       issuesLabel = 'Issues';
       issuesColor = p.success;
     } else {
@@ -1067,7 +1083,6 @@ class _StatsPanel extends StatelessWidget {
         value: issuesValue,
         label: issuesLabel,
         valueColor: report == null ? p.textSecondary : issuesColor,
-        statusValue: report != null && failures.isEmpty,
       ),
     ];
 
@@ -1152,7 +1167,6 @@ class _StatCell extends StatelessWidget {
     required this.value,
     required this.label,
     required this.valueColor,
-    this.statusValue = false,
   });
 
   final IconData icon;
@@ -1160,9 +1174,6 @@ class _StatCell extends StatelessWidget {
   final String value;
   final String label;
   final Color valueColor;
-
-  /// True when [value] is an applicable non-numeric status ("All Good").
-  final bool statusValue;
 
   @override
   Widget build(BuildContext context) {
@@ -1185,9 +1196,8 @@ class _StatCell extends StatelessWidget {
                 overflow: TextOverflow.fade,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  // Statistics number: 24sp, weight 700 (status text
-                  // steps down so it never clips in one column).
-                  fontSize: statusValue ? 16 : 24,
+                  // Statistics number: 24sp, weight 700.
+                  fontSize: 24,
                   fontWeight: FontWeight.w700,
                   color: valueColor,
                   height: 1.1,
@@ -1503,7 +1513,11 @@ class _HomeTextAction extends StatelessWidget {
           onTap: onPressed,
           child: Container(
             constraints: const BoxConstraints(minHeight: 48),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            // Centered so Fix protection / View details share the same
+            // text baseline as the Check again TextButton in the row
+            // (48dp touch target preserved).
+            alignment: Alignment.centerLeft,
             child: Text(
               label,
               style: TextStyle(
